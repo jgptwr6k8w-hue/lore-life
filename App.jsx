@@ -1834,6 +1834,24 @@ Provide a structured report (in the same language as their entries, or English/A
     );
   }, [directMessages, selectedChatFriend, user]);
 
+  // Date/time labels for direct messages (follow the app language).
+  const dmLocale = lang === 'ar' ? 'ar' : 'en';
+  const formatDmTime = (ts) =>
+    new Date(ts).toLocaleTimeString(dmLocale, { hour: 'numeric', minute: '2-digit' });
+  const formatDmDay = (ts) => {
+    const d = new Date(ts);
+    const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diffDays = Math.round((startOf(new Date()) - startOf(d)) / 86400000);
+    if (diffDays === 0 || diffDays === 1) {
+      const word = new Intl.RelativeTimeFormat(dmLocale, { numeric: 'auto' }).format(-diffDays, 'day');
+      return word.charAt(0).toLocaleUpperCase(dmLocale) + word.slice(1);
+    }
+    return d.toLocaleDateString(dmLocale, {
+      weekday: 'long', day: 'numeric', month: 'long',
+      ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {})
+    });
+  };
+
   // ==========================================================================
   // NAVIGATION ITEMS
   // ==========================================================================
@@ -3559,20 +3577,43 @@ Provide a structured report (in the same language as their entries, or English/A
                     ) : (
                       <>
                         <div className="flex-1 overflow-y-auto space-y-2 pr-1">
-                          {activeChatMessages.map(m => (
-                            <div key={m.id} className={`flex ${m.senderUid === user?.uid ? 'justify-end' : 'justify-start'}`}>
-                              <div
-                                dir="auto"
-                                className="px-3.5 py-2 rounded-2xl text-xs max-w-[75%]"
-                                style={{
-                                  backgroundColor: m.senderUid === user?.uid ? 'var(--accent)' : currentTheme.surface,
-                                  color: m.senderUid === user?.uid ? '#ffffff' : currentTheme.text
-                                }}
-                              >
-                                {m.text}
-                              </div>
-                            </div>
-                          ))}
+                          {activeChatMessages.map((m, i) => {
+                            const mine = m.senderUid === user?.uid;
+                            const prev = activeChatMessages[i - 1];
+                            const newDay = m.createdAt && (!prev?.createdAt ||
+                              new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString());
+                            return (
+                              <React.Fragment key={m.id}>
+                                {newDay && (
+                                  <div className="flex justify-center py-1">
+                                    <span
+                                      className="px-3 py-0.5 rounded-full text-[10px] font-medium"
+                                      style={{ backgroundColor: currentTheme.surface2, color: currentTheme.muted }}
+                                    >
+                                      {formatDmDay(m.createdAt)}
+                                    </span>
+                                  </div>
+                                )}
+                                <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                                  <div
+                                    dir="auto"
+                                    className="px-3.5 py-2 rounded-2xl text-xs max-w-[75%]"
+                                    style={{
+                                      backgroundColor: mine ? 'var(--accent)' : currentTheme.surface,
+                                      color: mine ? '#ffffff' : currentTheme.text
+                                    }}
+                                  >
+                                    {m.text}
+                                  </div>
+                                  {m.createdAt && (
+                                    <span className="text-[10px] mt-0.5 px-1" style={{ color: currentTheme.muted }}>
+                                      {formatDmTime(m.createdAt)}
+                                    </span>
+                                  )}
+                                </div>
+                              </React.Fragment>
+                            );
+                          })}
                         </div>
                         <form onSubmit={handleSendDirectMessage} className="flex gap-2 pt-2">
                           <input
