@@ -188,7 +188,8 @@ const TRANSLATIONS = {
     navDashboard: 'Home',
     mlUnit: 'ml',
     navStudy: 'Study & Notes',
-    navDiary: 'Diary & Art',
+    navDiary: 'My Journal',
+    journalTabLabel: 'Diary & Drawing',
     navTherapist: 'AI Therapist',
     navFinance: 'Finance',
     navFitness: 'Fitness',
@@ -344,7 +345,8 @@ const TRANSLATIONS = {
     tagline: 'نظام حياتك الذكي',
     navDashboard: 'الرئيسية',
     navStudy: 'المذاكرة والملاحظات',
-    navDiary: 'اليوميات والرسم',
+    navDiary: 'يومياتي',
+    journalTabLabel: 'اليوميات والرسم',
     navTherapist: 'المعالج النفسي الذكي',
     navFinance: 'المالية والميزانية',
     navFitness: 'الرياضة والصحة',
@@ -942,6 +944,7 @@ export default function App() {
 
   // Navigation & Theme State
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [diarySection, setDiarySection] = useState('diary'); // 'diary' | 'study' (both live under يومياتي)
   const [lang, setLang] = useState('ar'); // 'ar' | 'en'
   const [themeKey, setThemeKey] = useState('midnight');
   const [accentColor, setAccentColor] = useState('#818cf8');
@@ -1859,7 +1862,6 @@ Provide a structured report (in the same language as their entries, or English/A
   // ==========================================================================
   const navItems = [
     { id: 'dashboard', label: t.navDashboard, icon: Sparkles },
-    { id: 'study', label: t.navStudy, icon: Calendar },
     { id: 'diary', label: t.navDiary, icon: BookOpen },
     { id: 'therapist', label: t.navTherapist, icon: HeartHandshake },
     { id: 'finance', label: t.navFinance, icon: Wallet },
@@ -2316,7 +2318,7 @@ Provide a structured report (in the same language as their entries, or English/A
                       <span>{t.appointmentsAgenda}</span>
                     </h3>
                     <button
-                      onClick={() => setActiveTab('study')}
+                      onClick={() => { setActiveTab('diary'); setDiarySection('study'); }}
                       className="text-xs font-semibold"
                       style={{ color: 'var(--accent)' }}
                     >
@@ -2454,7 +2456,30 @@ Provide a structured report (in the same language as their entries, or English/A
           {/* ================================================================ */}
           {/* TAB 2: STUDY TIMETABLE, TASKS & SMART NOTES                      */}
           {/* ================================================================ */}
-          {activeTab === 'study' && (
+          {/* يومياتي: section switch between diary/drawing and study/notes */}
+          {activeTab === 'diary' && (
+            <div className="flex gap-2 p-1 rounded-2xl border mb-6" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+              {[
+                { id: 'diary', label: t.journalTabLabel, icon: BookOpen },
+                { id: 'study', label: t.navStudy, icon: Calendar }
+              ].map((sec) => {
+                const on = diarySection === sec.id;
+                return (
+                  <button
+                    key={sec.id}
+                    onClick={() => setDiarySection(sec.id)}
+                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+                    style={on ? { backgroundColor: 'var(--accent)', color: '#fff' } : { color: currentTheme.muted }}
+                  >
+                    <sec.icon className="w-4 h-4" />
+                    <span>{sec.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {activeTab === 'diary' && diarySection === 'study' && (
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold">{t.studyHubTitle}</h2>
@@ -2722,7 +2747,7 @@ Provide a structured report (in the same language as their entries, or English/A
           {/* ================================================================ */}
           {/* TAB 3: LONG-FORM DIARY & PRO CREATIVE DRAWING STUDIO             */}
           {/* ================================================================ */}
-          {activeTab === 'diary' && (
+          {activeTab === 'diary' && diarySection === 'diary' && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
