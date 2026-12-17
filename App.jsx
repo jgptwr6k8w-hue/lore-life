@@ -944,7 +944,7 @@ export default function App() {
 
   // Navigation & Theme State
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [diarySection, setDiarySection] = useState('diary'); // 'diary' | 'study' (both live under يومياتي)
+  const [diarySection, setDiarySection] = useState('diary'); // 'diary' | 'study' | 'finance' | 'fitness' (all live under يومياتي)
   const [lang, setLang] = useState('ar'); // 'ar' | 'en'
   const [themeKey, setThemeKey] = useState('midnight');
   const [accentColor, setAccentColor] = useState('#818cf8');
@@ -1864,8 +1864,6 @@ Provide a structured report (in the same language as their entries, or English/A
     { id: 'dashboard', label: t.navDashboard, icon: Sparkles },
     { id: 'diary', label: t.navDiary, icon: BookOpen },
     { id: 'therapist', label: t.navTherapist, icon: HeartHandshake },
-    { id: 'finance', label: t.navFinance, icon: Wallet },
-    { id: 'fitness', label: t.navFitness, icon: Dumbbell },
     { id: 'social', label: t.navSocial, icon: Users }
   ];
 
@@ -2461,18 +2459,20 @@ Provide a structured report (in the same language as their entries, or English/A
             <div className="flex gap-2 p-1 rounded-2xl border mb-6" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
               {[
                 { id: 'diary', label: t.journalTabLabel, icon: BookOpen },
-                { id: 'study', label: t.navStudy, icon: Calendar }
+                { id: 'study', label: t.navStudy, icon: Calendar },
+                { id: 'finance', label: t.navFinance, icon: Wallet },
+                { id: 'fitness', label: t.navFitness, icon: Dumbbell }
               ].map((sec) => {
                 const on = diarySection === sec.id;
                 return (
                   <button
                     key={sec.id}
                     onClick={() => setDiarySection(sec.id)}
-                    className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+                    className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors"
                     style={on ? { backgroundColor: 'var(--accent)', color: '#fff' } : { color: currentTheme.muted }}
                   >
                     <sec.icon className="w-4 h-4" />
-                    <span>{sec.label}</span>
+                    <span className="truncate">{sec.label.split(' ')[0]}</span>
                   </button>
                 );
               })}
@@ -3106,7 +3106,7 @@ Provide a structured report (in the same language as their entries, or English/A
           {/* ================================================================ */}
           {/* TAB 5: FINANCE & BUDGET TRACKER                                  */}
           {/* ================================================================ */}
-          {activeTab === 'finance' && (
+          {activeTab === 'diary' && diarySection === 'finance' && (
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold">{t.financeTitle}</h2>
@@ -3227,7 +3227,7 @@ Provide a structured report (in the same language as their entries, or English/A
           {/* ================================================================ */}
           {/* TAB 6: FITNESS, WORKOUT SCHEDULE & HYDRATION                      */}
           {/* ================================================================ */}
-          {activeTab === 'fitness' && (
+          {activeTab === 'diary' && diarySection === 'fitness' && (
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold">{t.fitnessTitle}</h2>
