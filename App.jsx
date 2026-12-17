@@ -1925,7 +1925,7 @@ Provide a structured report (in the same language as their entries, or English/A
         backgroundAttachment: 'fixed',
         color: currentTheme.text
       }}
-      className={`${currentTheme.glass ? 'lore-glass' : ''} ${currentTheme.mode === 'dark' ? 'lore-dark' : ''} min-h-screen flex flex-col md:flex-row transition-colors duration-300 font-sans selection:bg-indigo-500 selection:text-white"
+      className={`${currentTheme.glass ? 'lore-glass' : ''} ${currentTheme.mode === 'dark' ? 'lore-dark' : ''} min-h-screen flex flex-col md:flex-row transition-colors duration-300 font-sans selection:bg-indigo-500 selection:text-white`}
     >
       {currentTheme.glass && (
         <div className="lore-blobs" aria-hidden="true"><i /><i /></div>
