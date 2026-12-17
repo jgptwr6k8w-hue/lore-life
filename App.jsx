@@ -71,7 +71,9 @@ import {
   Search,
   Languages,
   AtSign,
-  AlertCircle
+  AlertCircle,
+  Settings as SettingsIcon,
+  Smile
 } from 'lucide-react';
 
 // ============================================================================
@@ -221,6 +223,19 @@ const TRANSLATIONS = {
     navSocial: 'Friends & Feed',
     navProfile: 'Profile',
     navMessages: 'Messages',
+    navSettings: 'Settings',
+    addFriendsShort: 'Add friend',
+    searchChats: 'Search chats...',
+    noChatsTitle: 'No chats yet',
+    youPrefix: 'You: ',
+    startChatHint: 'Tap to start chatting',
+    sayHiHint: 'Say hi 👋',
+    messageInputPlaceholder: 'Message...',
+    stickerLabel: 'Sticker 🐱',
+    gifFromPhone: 'Pick a GIF from your phone',
+    gifLinkPlaceholder: 'or paste a GIF link (Giphy / Tenor)',
+    gifHint: 'In Giphy or Tenor: Share → Copy GIF link, then paste it here.',
+    sendBtn: 'Send',
     messagesTitle: 'Messages',
     messagesSub: 'Your private chats with friends.',
     themeAndColors: 'Theme & Colors',
@@ -382,6 +397,19 @@ const TRANSLATIONS = {
     navSocial: 'الأصدقاء',
     navProfile: 'الملف الشخصي',
     navMessages: 'الرسائل',
+    navSettings: 'الإعدادات',
+    addFriendsShort: 'إضافة صديقة',
+    searchChats: 'ابحثي عن محادثة...',
+    noChatsTitle: 'ما فيه محادثات بعد',
+    youPrefix: 'أنتِ: ',
+    startChatHint: 'اضغطي عشان تبدين المحادثة',
+    sayHiHint: 'قولي هلا 👋',
+    messageInputPlaceholder: 'رسالة...',
+    stickerLabel: 'ستيكر 🐱',
+    gifFromPhone: 'اختاري GIF من جوالك',
+    gifLinkPlaceholder: 'أو الصقي رابط GIF (Giphy / Tenor)',
+    gifHint: 'من Giphy أو Tenor: اضغطي مشاركة ← نسخ رابط الـGIF، والصقيه هنا.',
+    sendBtn: 'إرسال',
     messagesTitle: 'الرسائل',
     messagesSub: 'محادثاتك الخاصة مع صديقاتك.',
     mlUnit: 'مل',
@@ -963,6 +991,79 @@ function CreativeCanvasStudio({ onSaveArtwork, initialImage = null, theme, t }) 
 // ============================================================================
 // MAIN LORE APPLICATION
 // ============================================================================
+// ============================================================================
+// CUTE CATS + STICKERS for the chat (hand-drawn notebook style)
+// ============================================================================
+const CAT_VARIANTS = {
+  grey: { fur: '#fbf5ec', patch: '#9aa1ad', blush: '#f4a7b3' },
+  pink: { fur: '#fbf1ea', patch: '#f2a0ae', blush: '#f08da0' },
+  ginger: { fur: '#fdf3e4', patch: '#f0b36a', blush: '#f4a7b3' },
+  black: { fur: '#5b5560', patch: '#2f2b33', blush: '#f4a7b3' }
+};
+const catVariantFor = (uid = '') => {
+  const keys = Object.keys(CAT_VARIANTS);
+  let h = 0;
+  for (const ch of uid) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return keys[h % keys.length];
+};
+
+function CatFace({ size = 40, variant = 'grey', mood = 'happy' }) {
+  const c = CAT_VARIANTS[variant] || CAT_VARIANTS.grey;
+  const ink = '#2b2b2b';
+  const eyes =
+    mood === 'sleep' ? (
+      <>
+        <path d="M33 54 q5 4 10 0" stroke={ink} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+        <path d="M57 54 q5 4 10 0" stroke={ink} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      </>
+    ) : mood === 'love' ? (
+      <>
+        <path d="M38 57 l-5-5 a3 3 0 0 1 5-3 a3 3 0 0 1 5 3z" fill="#ff5d8f" stroke={ink} strokeWidth="1.2" />
+        <path d="M62 57 l-5-5 a3 3 0 0 1 5-3 a3 3 0 0 1 5 3z" fill="#ff5d8f" stroke={ink} strokeWidth="1.2" />
+      </>
+    ) : mood === 'wink' ? (
+      <>
+        <circle cx="38" cy="54" r="3.6" fill={ink} />
+        <path d="M57 55 q5 -4 10 0" stroke={ink} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      </>
+    ) : (
+      <>
+        <circle cx="38" cy="54" r="3.6" fill={ink} />
+        <circle cx="62" cy="54" r="3.6" fill={ink} />
+      </>
+    );
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M18 44 L22 12 L42 30 Z" fill={c.fur} stroke={ink} strokeWidth="2.6" strokeLinejoin="round" />
+      <path d="M82 44 L78 12 L58 30 Z" fill={c.fur} stroke={ink} strokeWidth="2.6" strokeLinejoin="round" />
+      <path d="M24 20 L27 33 L35 30 Z" fill={c.blush} opacity=".7" />
+      <path d="M76 20 L73 33 L65 30 Z" fill={c.blush} opacity=".7" />
+      <ellipse cx="50" cy="58" rx="36" ry="30" fill={c.fur} stroke={ink} strokeWidth="2.6" />
+      <path d="M30 36 q8 -6 14 2 q-6 6 -14 -2z" fill={c.patch} />
+      <path d="M64 33 q10 2 12 12 q-10 0 -12 -12z" fill={c.patch} />
+      {eyes}
+      <ellipse cx="29" cy="64" rx="5" ry="3" fill={c.blush} opacity=".75" />
+      <ellipse cx="71" cy="64" rx="5" ry="3" fill={c.blush} opacity=".75" />
+      <path d="M47 60 h6 l-3 3z" fill={ink} />
+      <path d="M44 65 q3 3 6 0 q3 3 6 0" stroke={ink} strokeWidth="2" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// "cat:<variant>:<mood>" stickers are drawn, the rest are big emoji.
+const STICKERS = [
+  'cat:grey:happy', 'cat:pink:love', 'cat:ginger:wink', 'cat:black:sleep', 'cat:pink:happy',
+  'cat:grey:love', 'cat:ginger:sleep', 'cat:black:happy', '💖', '🌸',
+  '✨', '🥺', '😹', '🙈', '🎀', '☕', '🍓', '🫶', '💌', '🌙'
+];
+const renderSticker = (st, size) => {
+  if (typeof st === 'string' && st.startsWith('cat:')) {
+    const [, variant, mood] = st.split(':');
+    return <CatFace size={size} variant={variant} mood={mood} />;
+  }
+  return <span style={{ fontSize: Math.round(size * 0.8), lineHeight: 1 }}>{st}</span>;
+};
+
 export default function App() {
   // Auth & User State
   const [user, setUser] = useState(null);
@@ -1059,6 +1160,10 @@ export default function App() {
   const [friendSearchCode, setFriendSearchCode] = useState('');
   const [selectedChatFriend, setSelectedChatFriend] = useState(null);
   const [dmInput, setDmInput] = useState('');
+  const [dmSearch, setDmSearch] = useState('');
+  const [dmPanel, setDmPanel] = useState(null); // null | 'stickers' | 'gif'
+  const [gifLinkInput, setGifLinkInput] = useState('');
+  const chatEndRef = useRef(null);
   const [sharedGoalTitle, setSharedGoalTitle] = useState('');
   const [sharedGoalFriendUid, setSharedGoalFriendUid] = useState('');
 
@@ -1846,17 +1951,61 @@ Provide a structured report (in the same language as their entries, or English/A
     });
   };
 
+  // Sends a chat message: text, a sticker, or a GIF.
+  const sendDm = async (payload) => {
+    if (!selectedChatFriend || !user) return;
+    try {
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'direct_messages'), {
+        senderUid: user.uid,
+        senderName: profile.displayName,
+        receiverUid: selectedChatFriend.uid,
+        kind: 'text',
+        text: '',
+        ...payload,
+        createdAt: Date.now()
+      });
+    } catch (err) {
+      console.error(err);
+      showToast(lang === 'ar' ? 'ما انرسلت الرسالة، جربي مرة ثانية' : 'Message not sent, try again');
+    }
+  };
+
   const handleSendDirectMessage = async (e) => {
     e.preventDefault();
-    if (!dmInput.trim() || !selectedChatFriend || !user) return;
-    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'direct_messages'), {
-      senderUid: user.uid,
-      senderName: profile.displayName,
-      receiverUid: selectedChatFriend.uid,
-      text: dmInput.trim(),
-      createdAt: Date.now()
-    });
+    if (!dmInput.trim()) return;
+    const text = dmInput.trim();
     setDmInput('');
+    await sendDm({ kind: 'text', text });
+  };
+
+  // GIF from the phone: sent as-is (keeps the animation). Firestore docs max out near 1 MB.
+  const handleGifUpload = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 700 * 1024) {
+      showToast(lang === 'ar' ? 'الـGIF كبير، اختاري واحد أصغر من 700KB' : 'GIF too big, pick one under 700KB');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      await sendDm({ kind: 'gif', gifUrl: reader.result });
+      setDmPanel(null);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // GIF from a link (Giphy / Tenor / any direct https image link).
+  const handleGifLink = async (e) => {
+    e.preventDefault();
+    const url = gifLinkInput.trim();
+    if (!/^https:\/\/\S+$/i.test(url)) {
+      showToast(lang === 'ar' ? 'الصقي رابط يبدأ بـ https' : 'Paste a link starting with https');
+      return;
+    }
+    await sendDm({ kind: 'gif', gifUrl: url });
+    setGifLinkInput('');
+    setDmPanel(null);
   };
 
   // ==========================================================================
@@ -1881,10 +2030,48 @@ Provide a structured report (in the same language as their entries, or English/A
     );
   }, [directMessages, selectedChatFriend, user]);
 
+  // Latest message with each friend, for the inbox preview.
+  const lastDmByFriend = useMemo(() => {
+    const map = {};
+    if (!user) return map;
+    for (const m of directMessages) {
+      const other = m.senderUid === user.uid ? m.receiverUid : m.senderUid;
+      if (!map[other] || (m.createdAt || 0) >= (map[other].createdAt || 0)) map[other] = m;
+    }
+    return map;
+  }, [directMessages, user]);
+
+  // Keep the open chat scrolled to the newest message.
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ block: 'end' });
+  }, [activeChatMessages.length, selectedChatFriend]);
+
+  const renderDmAvatar = (f, size) => (
+    f?.avatar ? (
+      <img src={f.avatar} alt="" className="rounded-full object-cover shrink-0" style={{ width: size, height: size }} />
+    ) : (
+      <div
+        className="rounded-full flex items-center justify-center font-bold text-white shrink-0"
+        style={{
+          width: size, height: size, fontSize: Math.round(size * 0.4),
+          background: 'linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #fff))'
+        }}
+      >
+        {(f?.displayName || '?').charAt(0).toUpperCase()}
+      </div>
+    )
+  );
+
   // Date/time labels for direct messages (follow the app language).
   const dmLocale = lang === 'ar' ? 'ar' : 'en';
   const formatDmTime = (ts) =>
     new Date(ts).toLocaleTimeString(dmLocale, { hour: 'numeric', minute: '2-digit' });
+  const formatDmListTime = (ts) => {
+    const d = new Date(ts);
+    return d.toDateString() === new Date().toDateString()
+      ? formatDmTime(ts)
+      : d.toLocaleDateString(dmLocale, { day: 'numeric', month: 'short' });
+  };
   const formatDmDay = (ts) => {
     const d = new Date(ts);
     const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
@@ -1907,7 +2094,7 @@ Provide a structured report (in the same language as their entries, or English/A
     { id: 'diary', label: t.navDiary, icon: BookOpen },
     { id: 'messages', label: t.navMessages, icon: MessageCircle },
     { id: 'therapist', label: t.navTherapist, icon: HeartHandshake },
-    { id: 'social', label: t.navSocial, icon: Users }
+    { id: 'profile', label: t.navSettings, icon: SettingsIcon }
   ];
 
   if (!authReady) {
@@ -3284,6 +3471,421 @@ Provide a structured report (in the same language as their entries, or English/A
           {/* ================================================================ */}
           {/* TAB 6: FITNESS, WORKOUT SCHEDULE & HYDRATION                      */}
           {/* ================================================================ */}
+          {/* MESSAGES: full-page private chats                                */}
+          {/* ================================================================ */}
+          {activeTab === 'messages' && (
+            <div className="space-y-5">
+              {/* Inbox header */}
+              <div className="flex items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-2xl font-bold">{t.messagesTitle}</h2>
+                  <p className="text-sm" style={{ color: currentTheme.muted }}>{t.messagesSub}</p>
+                </div>
+                <button
+                  onClick={() => setActiveTab('profile')}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border"
+                  style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
+                >
+                  <UserPlus className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                  <span>{t.addFriendsShort}</span>
+                </button>
+              </div>
+
+              {/* Search */}
+              <div
+                className="flex items-center gap-2 px-4 py-2.5 rounded-full border"
+                style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
+              >
+                <Search className="w-4 h-4 shrink-0" style={{ color: currentTheme.muted }} />
+                <input
+                  type="text"
+                  value={dmSearch}
+                  onChange={(e) => setDmSearch(e.target.value)}
+                  placeholder={t.searchChats}
+                  dir="auto"
+                  className="flex-1 bg-transparent outline-none text-sm"
+                  style={{ color: currentTheme.text }}
+                />
+              </div>
+
+              {friends.length === 0 ? (
+                <div
+                  className="p-8 rounded-3xl border text-center space-y-3"
+                  style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
+                >
+                  <div
+                    className="w-16 h-16 mx-auto rounded-full flex items-center justify-center"
+                    style={{ backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)' }}
+                  >
+                    <MessageCircle className="w-8 h-8" style={{ color: 'var(--accent)' }} />
+                  </div>
+                  <p className="font-bold">{t.noChatsTitle}</p>
+                  <p className="text-sm" style={{ color: currentTheme.muted }}>{t.friendsListEmpty}</p>
+                  <button
+                    onClick={() => setActiveTab('profile')}
+                    className="px-5 py-2.5 rounded-full text-sm font-semibold text-white"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    {t.addFriendsShort}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Story-style row of friends */}
+                  <div className="flex gap-4 overflow-x-auto pb-1 -mx-1 px-1">
+                    {friends.map((f) => (
+                      <button key={`s-${f.uid}`} onClick={() => setSelectedChatFriend(f)} className="flex flex-col items-center gap-1.5 shrink-0 w-16">
+                        <div
+                          className="p-[2.5px] rounded-full"
+                          style={{ background: 'linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 35%, #ffd6a5))' }}
+                        >
+                          <div className="p-[2px] rounded-full" style={{ backgroundColor: currentTheme.bg }}>
+                            {renderDmAvatar(f, 56)}
+                          </div>
+                        </div>
+                        <span className="text-[11px] truncate w-full text-center">{f.displayName?.split(' ')[0]}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Conversation list */}
+                  <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                    {friends
+                      .filter((f) => !dmSearch.trim() || (f.displayName || '').toLowerCase().includes(dmSearch.trim().toLowerCase()))
+                      .sort((a, b) => (lastDmByFriend[b.uid]?.createdAt || 0) - (lastDmByFriend[a.uid]?.createdAt || 0))
+                      .map((f, idx) => {
+                        const last = lastDmByFriend[f.uid];
+                        return (
+                          <button
+                            key={f.uid}
+                            onClick={() => setSelectedChatFriend(f)}
+                            className="w-full flex items-center gap-3 px-4 py-3 text-start transition-colors"
+                            style={{ borderTop: idx ? `1px solid ${currentTheme.border}` : 'none' }}
+                          >
+                            {renderDmAvatar(f, 52)}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-semibold text-sm truncate">{f.displayName}</span>
+                                {last?.createdAt && (
+                                  <span className="text-[11px] shrink-0" style={{ color: currentTheme.muted }}>
+                                    {formatDmListTime(last.createdAt)}
+                                  </span>
+                                )}
+                              </div>
+                              <p dir="auto" className="text-xs truncate mt-0.5" style={{ color: currentTheme.muted }}>
+                                {last
+                                  ? `${last.senderUid === user?.uid ? t.youPrefix : ''}${
+                                      last.kind === 'sticker' ? t.stickerLabel : last.kind === 'gif' ? 'GIF' : last.text}`
+                                  : t.startChatHint}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Full-screen conversation: cute cat notebook style */}
+          {activeTab === 'messages' && selectedChatFriend && (
+            <div className="cat-chat fixed inset-0 z-50 flex flex-col">
+              {/* Header: sketchy name + date pills */}
+              <div className="cat-chat-head flex items-center gap-2 px-3 pt-3 pb-2">
+                <button onClick={() => { setSelectedChatFriend(null); setDmPanel(null); }} className="cat-pill w-10 h-10 flex items-center justify-center shrink-0" aria-label="back">
+                  <ChevronRight className={`w-5 h-5 ${isRTL ? '' : 'rotate-180'}`} />
+                </button>
+                <div className="cat-pill flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5">
+                  <CatFace size={30} variant={catVariantFor(selectedChatFriend.uid)} />
+                  <span className="font-bold text-sm truncate">{selectedChatFriend.displayName}</span>
+                </div>
+                <div className="cat-pill px-3 py-2 text-xs font-bold shrink-0">
+                  {new Date().toLocaleDateString(dmLocale, { day: 'numeric', month: 'short' })}
+                </div>
+              </div>
+              <div className="cat-rule mx-3" />
+
+              {/* Messages */}
+              <div className="flex-1 overflow-y-auto px-3 py-4">
+                {activeChatMessages.length === 0 && (
+                  <div className="h-full flex flex-col items-center justify-center text-center gap-2">
+                    <CatFace size={96} variant={catVariantFor(selectedChatFriend.uid)} />
+                    <p className="font-bold mt-2">{selectedChatFriend.displayName}</p>
+                    <p className="text-xs opacity-70">{t.sayHiHint}</p>
+                  </div>
+                )}
+                {activeChatMessages.map((m, i) => {
+                  const mine = m.senderUid === user?.uid;
+                  const prev = activeChatMessages[i - 1];
+                  const next = activeChatMessages[i + 1];
+                  const newDay = m.createdAt && (!prev?.createdAt ||
+                    new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString());
+                  const sameAsPrev = prev && prev.senderUid === m.senderUid && !newDay;
+                  const lastOfGroup = !next || next.senderUid !== m.senderUid ||
+                    (next.createdAt && m.createdAt && new Date(next.createdAt).toDateString() !== new Date(m.createdAt).toDateString());
+                  // Visual side of the tail: friend's bubbles sit on the reading-start side.
+                  const tailSide = mine ? (isRTL ? 'left' : 'right') : (isRTL ? 'right' : 'left');
+                  const cat = (
+                    <div className="w-11 shrink-0 flex justify-center">
+                      {lastOfGroup && <CatFace size={44} variant={mine ? catVariantFor(user?.uid) : catVariantFor(selectedChatFriend.uid)} />}
+                    </div>
+                  );
+                  let body;
+                  if (m.kind === 'sticker') {
+                    body = <div className="cat-sticker">{renderSticker(m.sticker, 92)}</div>;
+                  } else if (m.kind === 'gif' && m.gifUrl) {
+                    body = (
+                      <div className={`cat-bubble cat-media ${lastOfGroup ? `tail-${tailSide}` : ''}`}>
+                        <img src={m.gifUrl} alt="GIF" className="block rounded-xl max-h-60 max-w-[220px] object-cover" loading="lazy" />
+                      </div>
+                    );
+                  } else {
+                    body = (
+                      <div dir="auto" className={`cat-bubble ${mine ? 'mine' : ''} ${lastOfGroup ? `tail-${tailSide}` : ''} px-4 py-2.5 text-[15px] leading-snug whitespace-pre-wrap break-words`}>
+                        {m.text}
+                      </div>
+                    );
+                  }
+                  return (
+                    <React.Fragment key={m.id}>
+                      {newDay && (
+                        <div className="flex justify-center py-3">
+                          <span className="cat-pill px-3 py-1 text-[11px] font-bold">{formatDmDay(m.createdAt)}</span>
+                        </div>
+                      )}
+                      <div className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${sameAsPrev ? 'mt-1' : 'mt-4'}`}>
+                        {!mine && cat}
+                        <div className={`flex flex-col max-w-[72%] ${mine ? 'items-end' : 'items-start'}`}>
+                          {body}
+                          {lastOfGroup && m.createdAt && (
+                            <span className="text-[10px] mt-1 px-1 opacity-60">{formatDmTime(m.createdAt)}</span>
+                          )}
+                        </div>
+                        {mine && cat}
+                      </div>
+                    </React.Fragment>
+                  );
+                })}
+                <div ref={chatEndRef} />
+              </div>
+
+              {/* Sticker / GIF drawer */}
+              {dmPanel === 'stickers' && (
+                <div className="cat-drawer mx-3 mb-2 p-3 grid grid-cols-5 gap-2 max-h-56 overflow-y-auto">
+                  {STICKERS.map((st) => (
+                    <button key={st} onClick={() => sendDm({ kind: 'sticker', sticker: st })} className="aspect-square flex items-center justify-center rounded-xl active:scale-90 transition-transform">
+                      {renderSticker(st, 48)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {dmPanel === 'gif' && (
+                <div className="cat-drawer mx-3 mb-2 p-3 space-y-2.5">
+                  <label className="cat-pill flex items-center justify-center gap-2 py-2.5 text-sm font-bold cursor-pointer">
+                    <ImageIcon className="w-4 h-4" />
+                    <span>{t.gifFromPhone}</span>
+                    <input type="file" accept="image/gif,image/*" className="hidden" onChange={handleGifUpload} />
+                  </label>
+                  <form onSubmit={handleGifLink} className="flex gap-2">
+                    <input
+                      type="url"
+                      value={gifLinkInput}
+                      onChange={(e) => setGifLinkInput(e.target.value)}
+                      placeholder={t.gifLinkPlaceholder}
+                      dir="ltr"
+                      className="cat-pill flex-1 min-w-0 px-3 py-2 text-xs outline-none"
+                    />
+                    <button type="submit" className="cat-pill px-3 text-xs font-bold">{t.sendBtn}</button>
+                  </form>
+                  <p className="text-[11px] opacity-70">{t.gifHint}</p>
+                </div>
+              )}
+
+              {/* Composer */}
+              <form onSubmit={handleSendDirectMessage} className="lore-chat-compose px-3 pt-1">
+                <div className="cat-pill flex items-center gap-1.5 ps-2 pe-1.5 py-1.5">
+                  <button type="button" onClick={() => setDmPanel(dmPanel === 'stickers' ? null : 'stickers')} className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" aria-label="stickers">
+                    <Smile className="w-5 h-5" />
+                  </button>
+                  <button type="button" onClick={() => setDmPanel(dmPanel === 'gif' ? null : 'gif')} className="h-7 px-2 rounded-md border-2 border-current text-[11px] font-black shrink-0" aria-label="gif">
+                    GIF
+                  </button>
+                  <input
+                    type="text"
+                    placeholder={t.messageInputPlaceholder}
+                    value={dmInput}
+                    onChange={(e) => setDmInput(e.target.value)}
+                    onFocus={() => setDmPanel(null)}
+                    dir="auto"
+                    className="flex-1 min-w-0 bg-transparent outline-none text-[15px] py-1.5"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!dmInput.trim()}
+                    className="cat-send w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-opacity disabled:opacity-40"
+                    aria-label="send"
+                  >
+                    <Send className={`w-4 h-4 ${isRTL ? '-scale-x-100' : ''}`} />
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* ================================================================ */}
+          {/* TAB 8: USER PROFILE, AVATAR UPLOAD & CUSTOM CODE SETTINGS        */}
+          {/* ================================================================ */}
+          {activeTab === 'profile' && (
+            <div className="max-w-2xl mx-auto space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-2xl font-bold">{t.profileTitle}</h2>
+                  <p className="text-sm" style={{ color: currentTheme.muted }}>
+                    {t.profileSub}
+                  </p>
+                </div>
+                <button
+                  onClick={handleToggleLanguage}
+                  className="flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold border"
+                  style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: 'var(--accent)' }}
+                >
+                  <Languages className="w-4 h-4" />
+                  <span>{lang === 'ar' ? 'English' : 'العربية'}</span>
+                </button>
+              </div>
+
+              <div className="p-6 rounded-3xl border space-y-5" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                <div className="flex items-center gap-4">
+                  {profile.avatar ? (
+                    <img src={profile.avatar} alt="Profile" className="w-20 h-20 rounded-full object-cover border-2" style={{ borderColor: 'var(--accent)' }} />
+                  ) : (
+                    <div
+                      className="w-20 h-20 rounded-full flex items-center justify-center text-white text-2xl font-bold"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {profile.displayName.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <label
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      <ImageIcon className="w-4 h-4" />
+                      <span>{t.uploadPhotoBtn}</span>
+                      <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                    </label>
+                    <p className="text-xs" style={{ color: currentTheme.muted }}>
+                      @{profile.friendCode}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Custom Friend Code Picker inside Profile */}
+                <div className="p-4 rounded-2xl border space-y-2" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold">{t.yourFriendCode}</label>
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                        codeValidationStatus === 'available' || codeValidationStatus === 'current'
+                          ? 'bg-emerald-500/15 text-emerald-400'
+                          : 'bg-rose-500/15 text-rose-400'
+                      }`}
+                    >
+                      {codeValidationStatus === 'taken'
+                        ? t.codeTaken
+                        : codeValidationStatus === 'invalid'
+                        ? t.codeInvalid
+                        : t.codeAvailable}
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      dir="ltr"
+                      maxLength={16}
+                      value={customCodeInput}
+                      onChange={(e) => setCustomCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
+                      placeholder={t.customizeCodePlaceholder}
+                      className="flex-1 px-3.5 py-2 rounded-xl border font-mono font-bold text-sm uppercase outline-none"
+                      style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: 'var(--accent)' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleClaimCustomFriendCode}
+                      disabled={savingCode || (codeValidationStatus !== 'available' && codeValidationStatus !== 'current')}
+                      className="px-4 py-2 rounded-xl text-white text-xs font-bold disabled:opacity-40"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {t.claimCodeBtn}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs font-semibold block mb-1" style={{ color: currentTheme.muted }}>{t.displayNameLabel}</label>
+                    <input
+                      type="text"
+                      value={profile.displayName}
+                      onChange={(e) => setProfile({ ...profile, displayName: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl border text-sm outline-none"
+                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold block mb-1" style={{ color: currentTheme.muted }}>{t.bioLabel}</label>
+                    <textarea
+                      rows={3}
+                      value={profile.bio}
+                      onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl border text-sm outline-none"
+                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
+                    />
+                  </div>
+                  <button
+                    onClick={() => handleSaveProfile({ displayName: profile.displayName, bio: profile.bio })}
+                    className="px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow-md"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    {t.saveProfileBtn}
+                  </button>
+                </div>
+
+                <div className="pt-4 border-t flex flex-wrap items-center justify-between gap-3" style={{ borderColor: currentTheme.border }}>
+                  <div>
+                    <p className="text-xs font-bold">{t.accountStatus}</p>
+                    <p className="text-xs" style={{ color: currentTheme.muted }}>
+                      {user?.isAnonymous ? t.guestStatusDesc : `${t.signedInAs} ${user?.email}`}
+                    </p>
+                  </div>
+                  {user?.isAnonymous ? (
+                    <button
+                      onClick={() => setAuthModalOpen(true)}
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      <LogIn className="w-4 h-4" />
+                      <span>{t.signIn} / {t.signUp}</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleSignOut}
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border text-rose-400"
+                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>{t.signOut}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================================================================ */}
           {activeTab === 'diary' && diarySection === 'fitness' && (
             <div className="space-y-6">
               <div>
@@ -3428,7 +4030,7 @@ Provide a structured report (in the same language as their entries, or English/A
           {/* ================================================================ */}
           {/* TAB 7: FRIENDS, PUBLIC DIARY FEED, SHARED GOALS & PRIVATE CHAT   */}
           {/* ================================================================ */}
-          {activeTab === 'social' && (
+          {activeTab === 'profile' && (
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold">{t.socialTitle}</h2>
@@ -3733,270 +4335,6 @@ Provide a structured report (in the same language as their entries, or English/A
             </div>
           )}
 
-          {/* ================================================================ */}
-          {/* MESSAGES: full-page private chats                                */}
-          {/* ================================================================ */}
-          {activeTab === 'messages' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold">{t.messagesTitle}</h2>
-                <p className="text-sm" style={{ color: currentTheme.muted }}>{t.messagesSub}</p>
-              </div>
-
-              {/* Private 1-on-1 Direct Messaging */}
-              <div className="p-5 rounded-3xl border space-y-4" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                <h3 className="font-bold text-base flex items-center gap-2">
-                  <MessageCircle className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                  <span>{t.privateDMsTitle} ({friends.length} {t.friendsCountLabel})</span>
-                </h3>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    {friends.length === 0 ? (
-                      <p className="text-xs p-3" style={{ color: currentTheme.muted }}>
-                        {t.friendsListEmpty}
-                      </p>
-                    ) : (
-                      friends.map(f => (
-                        <button
-                          key={f.uid}
-                          onClick={() => setSelectedChatFriend(f)}
-                          className="w-full flex items-center gap-3 p-3 rounded-2xl border text-start transition-all"
-                          style={{
-                            backgroundColor: selectedChatFriend?.uid === f.uid ? 'var(--accent)' : currentTheme.surface2,
-                            color: selectedChatFriend?.uid === f.uid ? '#ffffff' : currentTheme.text,
-                            borderColor: currentTheme.border
-                          }}
-                        >
-                          <div className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center font-bold text-xs">
-                            {f.displayName?.charAt(0).toUpperCase()}
-                          </div>
-                          <span className="text-xs font-semibold truncate">{f.displayName}</span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="md:col-span-2 rounded-2xl border p-4 flex flex-col h-[60vh] min-h-[320px]" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
-                    {!selectedChatFriend ? (
-                      <div className="flex-1 flex items-center justify-center text-xs text-center" style={{ color: currentTheme.muted }}>
-                        {t.selectFriendChat}
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex-1 overflow-y-auto space-y-2 pr-1">
-                          {activeChatMessages.map((m, i) => {
-                            const mine = m.senderUid === user?.uid;
-                            const prev = activeChatMessages[i - 1];
-                            const newDay = m.createdAt && (!prev?.createdAt ||
-                              new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString());
-                            return (
-                              <React.Fragment key={m.id}>
-                                {newDay && (
-                                  <div className="flex justify-center py-1">
-                                    <span
-                                      className="px-3 py-0.5 rounded-full text-[10px] font-medium"
-                                      style={{ backgroundColor: currentTheme.surface2, color: currentTheme.muted }}
-                                    >
-                                      {formatDmDay(m.createdAt)}
-                                    </span>
-                                  </div>
-                                )}
-                                <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                                  <div
-                                    dir="auto"
-                                    className="px-3.5 py-2 rounded-2xl text-xs max-w-[75%]"
-                                    style={{
-                                      backgroundColor: mine ? 'var(--accent)' : currentTheme.surface,
-                                      color: mine ? '#ffffff' : currentTheme.text
-                                    }}
-                                  >
-                                    {m.text}
-                                  </div>
-                                  {m.createdAt && (
-                                    <span className="text-[10px] mt-0.5 px-1" style={{ color: currentTheme.muted }}>
-                                      {formatDmTime(m.createdAt)}
-                                    </span>
-                                  )}
-                                </div>
-                              </React.Fragment>
-                            );
-                          })}
-                        </div>
-                        <form onSubmit={handleSendDirectMessage} className="flex gap-2 pt-2">
-                          <input
-                            type="text"
-                            placeholder={`${t.messagePlaceholder} ${selectedChatFriend.displayName}...`}
-                            value={dmInput}
-                            onChange={(e) => setDmInput(e.target.value)}
-                            dir="auto"
-                            className="flex-1 px-3 py-2 rounded-xl border text-xs outline-none"
-                            style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: currentTheme.text }}
-                          />
-                          <button type="submit" className="px-3.5 py-2 rounded-xl text-white" style={{ backgroundColor: 'var(--accent)' }}>
-                            <Send className="w-3.5 h-3.5" />
-                          </button>
-                        </form>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-            </div>
-          )}
-
-          {/* ================================================================ */}
-          {/* TAB 8: USER PROFILE, AVATAR UPLOAD & CUSTOM CODE SETTINGS        */}
-          {/* ================================================================ */}
-          {activeTab === 'profile' && (
-            <div className="max-w-2xl mx-auto space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-2xl font-bold">{t.profileTitle}</h2>
-                  <p className="text-sm" style={{ color: currentTheme.muted }}>
-                    {t.profileSub}
-                  </p>
-                </div>
-                <button
-                  onClick={handleToggleLanguage}
-                  className="flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold border"
-                  style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: 'var(--accent)' }}
-                >
-                  <Languages className="w-4 h-4" />
-                  <span>{lang === 'ar' ? 'English' : 'العربية'}</span>
-                </button>
-              </div>
-
-              <div className="p-6 rounded-3xl border space-y-5" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                <div className="flex items-center gap-4">
-                  {profile.avatar ? (
-                    <img src={profile.avatar} alt="Profile" className="w-20 h-20 rounded-full object-cover border-2" style={{ borderColor: 'var(--accent)' }} />
-                  ) : (
-                    <div
-                      className="w-20 h-20 rounded-full flex items-center justify-center text-white text-2xl font-bold"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {profile.displayName.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <label
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      <ImageIcon className="w-4 h-4" />
-                      <span>{t.uploadPhotoBtn}</span>
-                      <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                    </label>
-                    <p className="text-xs" style={{ color: currentTheme.muted }}>
-                      @{profile.friendCode}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Custom Friend Code Picker inside Profile */}
-                <div className="p-4 rounded-2xl border space-y-2" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold">{t.yourFriendCode}</label>
-                    <span
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                        codeValidationStatus === 'available' || codeValidationStatus === 'current'
-                          ? 'bg-emerald-500/15 text-emerald-400'
-                          : 'bg-rose-500/15 text-rose-400'
-                      }`}
-                    >
-                      {codeValidationStatus === 'taken'
-                        ? t.codeTaken
-                        : codeValidationStatus === 'invalid'
-                        ? t.codeInvalid
-                        : t.codeAvailable}
-                    </span>
-                  </div>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      dir="ltr"
-                      maxLength={16}
-                      value={customCodeInput}
-                      onChange={(e) => setCustomCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
-                      placeholder={t.customizeCodePlaceholder}
-                      className="flex-1 px-3.5 py-2 rounded-xl border font-mono font-bold text-sm uppercase outline-none"
-                      style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: 'var(--accent)' }}
-                    />
-                    <button
-                      type="button"
-                      onClick={handleClaimCustomFriendCode}
-                      disabled={savingCode || (codeValidationStatus !== 'available' && codeValidationStatus !== 'current')}
-                      className="px-4 py-2 rounded-xl text-white text-xs font-bold disabled:opacity-40"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {t.claimCodeBtn}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-xs font-semibold block mb-1" style={{ color: currentTheme.muted }}>{t.displayNameLabel}</label>
-                    <input
-                      type="text"
-                      value={profile.displayName}
-                      onChange={(e) => setProfile({ ...profile, displayName: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-xl border text-sm outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold block mb-1" style={{ color: currentTheme.muted }}>{t.bioLabel}</label>
-                    <textarea
-                      rows={3}
-                      value={profile.bio}
-                      onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-xl border text-sm outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                  </div>
-                  <button
-                    onClick={() => handleSaveProfile({ displayName: profile.displayName, bio: profile.bio })}
-                    className="px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow-md"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    {t.saveProfileBtn}
-                  </button>
-                </div>
-
-                <div className="pt-4 border-t flex flex-wrap items-center justify-between gap-3" style={{ borderColor: currentTheme.border }}>
-                  <div>
-                    <p className="text-xs font-bold">{t.accountStatus}</p>
-                    <p className="text-xs" style={{ color: currentTheme.muted }}>
-                      {user?.isAnonymous ? t.guestStatusDesc : `${t.signedInAs} ${user?.email}`}
-                    </p>
-                  </div>
-                  {user?.isAnonymous ? (
-                    <button
-                      onClick={() => setAuthModalOpen(true)}
-                      className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      <LogIn className="w-4 h-4" />
-                      <span>{t.signIn} / {t.signUp}</span>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={handleSignOut}
-                      className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border text-rose-400"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <LogOut className="w-4 h-4" />
-                      <span>{t.signOut}</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </main>
     </div>
