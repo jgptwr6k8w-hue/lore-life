@@ -3,18 +3,69 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#e9dbe7" />
+    <meta name="theme-color" content="#ffd1ea" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <style>html, body { background-color: #e9dbe7; margin: 0; }</style>
+    <style>html, body { background-color: #fde4f2; margin: 0; }</style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Courgette&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Courgette&family=Rubik:wght@400;500;700;800;900&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+    <style>
+      /* Opening curtain: shows instantly on every app open, then slides apart. */
+      #lore-curtain { position: fixed; inset: 0; z-index: 9999; pointer-events: none; overflow: hidden; }
+      #lore-curtain .half {
+        position: absolute; top: 0; bottom: 0; width: 51%;
+        background:
+          linear-gradient(180deg, rgba(255,255,255,.18), transparent 30%, rgba(0,0,0,.18)),
+          repeating-linear-gradient(90deg, #ff5fae 0 14px, #e0287f 22px, #c4146b 30px, #e0287f 38px, #ff5fae 52px);
+        box-shadow: inset 0 0 40px rgba(90,0,45,.45);
+        transition: transform 1.6s cubic-bezier(.7,0,.25,1);
+      }
+      #lore-curtain .left { left: 0; transform-origin: left top; border-right: 3px solid #ffd1ea; }
+      #lore-curtain .right { right: 0; transform-origin: right top; border-left: 3px solid #ffd1ea; }
+      #lore-curtain .valance {
+        position: absolute; left: 0; right: 0; top: 0; height: 64px; z-index: 2;
+        background: radial-gradient(circle at 50% -10px, #ff7cc0 0 34px, transparent 35px) 0 0 / 70px 64px repeat-x, #e0287f;
+        border-bottom: 3px solid #ffd1ea;
+        transition: transform 1.2s ease .5s;
+      }
+      #lore-curtain .title {
+        position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+        z-index: 3; color: #fff; text-align: center;
+        font: 700 34px/1 "Silkscreen", monospace; letter-spacing: 2px;
+        text-shadow: 3px 3px 0 #9b0f56, 0 0 18px rgba(255,255,255,.6);
+        transition: opacity .4s ease;
+      }
+      #lore-curtain .title small { font: 600 14px/1.4 "Rubik", sans-serif; letter-spacing: 0; text-shadow: 1px 1px 0 #9b0f56; }
+      #lore-curtain.open .left { transform: translateX(-102%) skewX(-4deg); }
+      #lore-curtain.open .right { transform: translateX(102%) skewX(4deg); }
+      #lore-curtain.open .valance { transform: translateY(-110%); }
+      #lore-curtain.open .title { opacity: 0; }
+      @media (prefers-reduced-motion: reduce) {
+        #lore-curtain .half, #lore-curtain .valance { transition: opacity .4s; }
+        #lore-curtain.open .half, #lore-curtain.open .valance { transform: none; opacity: 0; }
+      }
+    </style>
     <title>Lore</title>
   </head>
   <body>
+    <div id="lore-curtain" aria-hidden="true">
+      <div class="half left"></div>
+      <div class="half right"></div>
+      <div class="valance"></div>
+      <div class="title">♡ LORE ♡<small>أهلاً فيك ✦ welcome</small></div>
+    </div>
     <div id="root"></div>
+    <script>
+      // Open the curtain shortly after load, then remove it so it never blocks taps.
+      (function () {
+        var c = document.getElementById('lore-curtain');
+        if (!c) return;
+        function open() { c.classList.add('open'); setTimeout(function () { c.remove(); }, 1900); }
+        setTimeout(open, 900);
+      })();
+    </script>
     <script type="module" src="/main.jsx"></script>
   </body>
 </html>

@@ -80,3 +80,141 @@
 .lore-glass .rounded-3xl.border { border-radius: 30px; }
 .lore-glass .lore-bottom-nav { border-radius: 30px; }
 .lore-glass input, .lore-glass textarea, .lore-glass select { border-color: var(--rim) !important; }
+
+/* ===================================================================== */
+/* Y2K "made 4 the internet" look (active when a y2k theme is chosen)    */
+/* ===================================================================== */
+.lore-y2k {
+  --win-line: #e0287f;          /* window outline */
+  --win-shadow: #b0165f;        /* hard drop shadow */
+  --bar-a: #ff7cc0;             /* title bar gradient */
+  --bar-b: #c9a4ff;
+  font-family: "Rubik", system-ui, sans-serif;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(255,255,255,.9) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 78% 62%, rgba(255,255,255,.9) 0 1.5px, transparent 2.5px),
+    linear-gradient(rgba(224,40,127,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(224,40,127,.07) 1px, transparent 1px);
+  background-size: 140px 140px, 180px 180px, 24px 24px, 24px 24px;
+  background-attachment: fixed;
+}
+.lore-y2k.lore-dark {
+  --win-line: #ff6ec7;
+  --win-shadow: #12040d;
+  --bar-a: #ff4fb0;
+  --bar-b: #7a3cff;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(255,200,235,.8) 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 62%, rgba(255,200,235,.8) 0 1px, transparent 2px),
+    linear-gradient(rgba(255,110,199,.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,110,199,.12) 1px, transparent 1px);
+}
+
+/* Big cards become retro windows with a title bar and _ □ × buttons */
+.lore-y2k main .rounded-3xl.border,
+.lore-y2k .fixed .rounded-3xl.border {
+  position: relative;
+  border-radius: 6px !important;
+  border: 2px solid var(--win-line) !important;
+  box-shadow: 5px 5px 0 var(--win-shadow);
+  padding-top: calc(30px + 1rem) !important;
+  overflow: hidden;
+}
+.lore-y2k main .rounded-3xl.border::before,
+.lore-y2k .fixed .rounded-3xl.border::before {
+  content: "♡ lore.exe";
+  position: absolute; inset: 0 0 auto 0; height: 26px;
+  display: flex; align-items: center; padding-inline: 10px;
+  font: 700 12px/1 "Silkscreen", "Rubik", monospace; letter-spacing: .5px;
+  color: #fff; direction: ltr; justify-content: flex-start;
+  background: linear-gradient(90deg, var(--bar-a), var(--bar-b));
+  border-bottom: 2px solid var(--win-line);
+  text-shadow: 1px 1px 0 var(--win-shadow);
+}
+.lore-y2k main .rounded-3xl.border:nth-of-type(3n+2)::before { content: "✦ my_day.txt"; }
+.lore-y2k main .rounded-3xl.border:nth-of-type(3n)::before   { content: "★ cute.jpg"; }
+.lore-y2k main .rounded-3xl.border::after,
+.lore-y2k .fixed .rounded-3xl.border::after {
+  content: "_  □  ×";
+  position: absolute; top: 4px; right: 8px; height: 18px;
+  padding: 0 6px; display: flex; align-items: center;
+  font: 700 11px/1 "Silkscreen", monospace; color: var(--win-line);
+  background: #fff; border: 1.5px solid var(--win-line); border-radius: 3px;
+  direction: ltr; white-space: pre;
+}
+
+/* Small boxes, inputs, chips */
+.lore-y2k main .rounded-2xl.border,
+.lore-y2k main .rounded-xl.border { border-radius: 6px !important; border-width: 1.5px !important; border-color: var(--rim) !important; }
+.lore-y2k input, .lore-y2k textarea, .lore-y2k select {
+  border-radius: 4px !important; border: 1.5px solid var(--rim) !important;
+}
+
+/* Accent buttons: chunky pixel buttons */
+.lore-y2k button[style*="--accent"] {
+  border-radius: 4px !important;
+  border: 2px solid var(--win-line) !important;
+  box-shadow: 3px 3px 0 var(--win-shadow);
+  transition: transform .08s, box-shadow .08s;
+}
+.lore-y2k button[style*="--accent"]:active { transform: translate(3px,3px); box-shadow: 0 0 0 var(--win-shadow); }
+
+/* Headings: glossy pink gradient letters */
+.lore-y2k main h2 {
+  background: linear-gradient(180deg, #ff9bd2 0%, #ff3d9a 55%, #c51a78 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(2px 2px 0 #fff) drop-shadow(1px 1px 0 var(--win-shadow));
+  font-weight: 900;
+}
+.lore-y2k.lore-dark main h2 { filter: drop-shadow(0 0 6px rgba(255,110,199,.7)); }
+.lore-y2k main h3 { font-weight: 800; }
+
+/* Stat numbers in pixel font */
+.lore-y2k main p.text-2xl { font-family: "Silkscreen", "Rubik", monospace; letter-spacing: .5px; }
+
+/* Brand */
+.lore-y2k .lore-script {
+  font-family: "Silkscreen", monospace; font-weight: 700; font-size: 1.35rem;
+  color: #ff3d9a; text-shadow: 2px 2px 0 #fff, 3px 3px 0 var(--win-shadow);
+}
+
+/* Top bar + side bar */
+.lore-y2k .lore-top-bar, .lore-y2k aside {
+  background: linear-gradient(90deg, #ffd1ea, #e9d5ff) !important;
+  border-color: var(--win-line) !important; border-bottom-width: 2px !important;
+}
+.lore-y2k.lore-dark .lore-top-bar, .lore-y2k.lore-dark aside { background: linear-gradient(90deg, #4a1238, #2b1450) !important; }
+
+/* Scrolling ticker under the top bar */
+.y2k-ticker {
+  overflow: hidden; white-space: nowrap; direction: ltr;
+  border-bottom: 2px solid var(--win-line);
+  background: repeating-linear-gradient(90deg, #ffb3dc 0 18px, #f3d6ff 18px 36px);
+  font: 600 12px/26px "Rubik", sans-serif; color: #7a0f4d;
+}
+.lore-y2k.lore-dark .y2k-ticker { background: #3a1630; color: #ffd6ec; }
+.y2k-ticker-track { display: inline-flex; animation: y2kTicker 28s linear infinite; }
+.y2k-ticker-track span { padding-inline: 1rem; direction: rtl; unicode-bidi: plaintext; }
+@keyframes y2kTicker { to { transform: translateX(-50%); } }
+
+/* Bottom nav: retro taskbar */
+.lore-y2k .lore-bottom-nav {
+  border-radius: 8px !important;
+  border: 2px solid var(--win-line) !important;
+  background: linear-gradient(180deg, #fff6fb, #ffd9ee) !important;
+  box-shadow: 4px 4px 0 var(--win-shadow);
+}
+.lore-y2k.lore-dark .lore-bottom-nav { background: linear-gradient(180deg, #4a1d3d, #2a0f22) !important; }
+.lore-y2k .lore-bottom-nav button { border-radius: 5px !important; }
+
+/* Checkered strip under each page's header area is too busy on phones; use it on the nav top edge */
+.lore-y2k .lore-bottom-nav::before {
+  content: ""; position: absolute; left: 10px; right: 10px; top: -7px; height: 5px;
+  background: repeating-linear-gradient(90deg, var(--win-line) 0 5px, transparent 5px 10px);
+  border-radius: 2px; opacity: .55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .y2k-ticker-track { animation: none; }
+}
