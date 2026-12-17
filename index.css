@@ -10,12 +10,12 @@
     padding-left: calc(1rem + env(safe-area-inset-left, 0px));
     padding-right: calc(1rem + env(safe-area-inset-right, 0px));
   }
-  /* Floating pill nav: sits above the home bar instead of touching the edge. */
+  /* Instagram-style bottom bar, flush with the screen edge. */
   .lore-bottom-nav {
-    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .lore-main {
-    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 .lore-toast {
@@ -27,7 +27,7 @@
    badge doesn't cover the buttons. The class is set in main.jsx. */
 @media (max-width: 767px) {
   .has-netlify-badge .lore-bottom-nav {
-    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
   .has-netlify-badge .lore-main {
     padding-bottom: calc(6rem + 64px + env(safe-area-inset-bottom, 0px));
@@ -78,7 +78,7 @@
   box-shadow: inset 0 0 0 0.5px var(--rim), inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 18px 44px var(--shadow);
 }
 .lore-glass .rounded-3xl.border { border-radius: 30px; }
-.lore-glass .lore-bottom-nav { border-radius: 30px; }
+.lore-glass .lore-bottom-nav { border-radius: 0; box-shadow: inset 0 0.5px 0 var(--rim); }
 .lore-glass input, .lore-glass textarea, .lore-glass select { border-color: var(--rim) !important; }
 
 /* ===================================================================== */

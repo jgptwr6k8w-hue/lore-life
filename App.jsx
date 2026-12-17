@@ -73,7 +73,9 @@ import {
   AtSign,
   AlertCircle,
   Settings as SettingsIcon,
-  Smile
+  Smile,
+  Home as HomeIcon,
+  PlusSquare
 } from 'lucide-react';
 
 // ============================================================================
@@ -225,6 +227,7 @@ const TRANSLATIONS = {
     navMessages: 'Messages',
     navSettings: 'Settings',
     addFriendsShort: 'Add',
+    backToChats: 'Chats',
     searchChats: 'Search chats...',
     noChatsTitle: 'No chats yet',
     youPrefix: 'You: ',
@@ -266,10 +269,10 @@ const TRANSLATIONS = {
     talkToTherapistBtn: 'Life Coach',
     appointmentsAgenda: 'Appointments & Daily Agenda',
     manageAll: 'Manage All →',
-    addAppointmentPlaceholder: 'Add appointment, study block, or reminder...',
+    addAppointmentPlaceholder: 'New appointment',
     clearAgenda: 'Your agenda is clear. Add an appointment or study session above!',
     lifeGoalsMilestones: 'Life Goals & Milestones',
-    newGoalPlaceholder: 'New long-term goal (e.g., Master Python, Read 20 books)...',
+    newGoalPlaceholder: 'New goal',
     addBtn: 'Add',
     firstGoalEmpty: 'Set your first life goal above and track your progress!',
     studyHubTitle: 'Study Hub, Tasks & Notes',
@@ -288,8 +291,8 @@ const TRANSLATIONS = {
     diaryStudioSub: 'Write expansive reflections, paint with Apple Pencil & pro brushes, and choose Private or Friends-only sharing.',
     openCanvasBtn: 'Open Pro Drawing Canvas',
     hideCanvasBtn: 'Hide Drawing Studio',
-    entryTitlePlaceholder: 'Entry Title (e.g., Late night reflections & gratitude)...',
-    entryBodyPlaceholder: 'Pour your heart out here... Write as long as you want. Supports Arabic & English seamlessly...',
+    entryTitlePlaceholder: 'Title',
+    entryBodyPlaceholder: '',
     attachPhoto: 'Attach Photo',
     drawStickers: 'Draw / Stickers',
     privateOnlyMe: 'Private (Only Me)',
@@ -306,7 +309,7 @@ const TRANSLATIONS = {
     drLoreName: 'Life Coach',
     aiWelcomeMsg: "Hi! What's on your mind today?",
     aiReflecting: 'Reflecting with empathy & clinical insight...',
-    aiInputPlaceholder: "Share how you're feeling or ask for life coaching...",
+    aiInputPlaceholder: '',
     financeTitle: 'Personal Finance & Budget',
     financeSub: 'Track income, expenses, and stay mindful of your monthly spending limit.',
     totalIncome: 'Total Income',
@@ -334,15 +337,15 @@ const TRANSLATIONS = {
     addWorkoutBtn: 'Add Workout',
     socialTitle: 'Friends, Shared Goals & Friends Feed',
     socialSub: 'Choose your custom Friend Code, connect with your bestie, cheer on shared goals, and chat privately.',
-    yourFriendCode: 'Your Custom Friend Code / Handle',
-    customizeCodePlaceholder: 'Choose custom code (e.g., SARA26)',
+    yourFriendCode: 'Your code',
+    customizeCodePlaceholder: 'Your code',
     claimCodeBtn: 'Save Code',
     codeAvailable: 'Available!',
     codeTaken: 'Already taken',
     codeInvalid: '3–16 letters/numbers/_',
     copyBtn: 'Copy',
-    addFriendPlaceholder: "Enter friend's custom code (e.g., LINA26)...",
-    incomingRequests: 'Incoming Friend Requests',
+    addFriendPlaceholder: 'Code',
+    incomingRequests: 'Requests',
     acceptBtn: 'Accept',
     sharedGoalsTitle: 'Shared Goals with Friends',
     sharedGoalPlaceholder: 'Shared goal (e.g., 30-Day Study Challenge)...',
@@ -361,7 +364,7 @@ const TRANSLATIONS = {
     repliesLabel: 'Replies',
     replyPlaceholder: 'Write a warm reply...',
     replyBtn: 'Reply',
-    profileTitle: 'Profile & Account Settings',
+    profileTitle: 'Settings',
     profileSub: 'Customize your avatar, display name, custom friend code, language, and cloud login.',
     uploadPhotoBtn: 'Upload Profile Photo',
     displayNameLabel: 'Display Name',
@@ -399,6 +402,7 @@ const TRANSLATIONS = {
     navMessages: 'الرسائل',
     navSettings: 'الإعدادات',
     addFriendsShort: 'إضافة',
+    backToChats: 'المحادثات',
     searchChats: 'ابحثي عن محادثة...',
     noChatsTitle: 'ما فيه محادثات بعد',
     youPrefix: 'أنتِ: ',
@@ -441,10 +445,10 @@ const TRANSLATIONS = {
     talkToTherapistBtn: 'لايف كوتش',
     appointmentsAgenda: 'مواعيد اليوم',
     manageAll: 'عرض الكل ←',
-    addAppointmentPlaceholder: 'أضيفي موعدًا أو جلسة مذاكرة أو تذكيرًا...',
+    addAppointmentPlaceholder: 'موعد جديد',
     clearAgenda: 'جدولك فاضي حاليًا. أضيفي أول موعد من الأعلى!',
     lifeGoalsMilestones: 'أهدافي وإنجازاتي',
-    newGoalPlaceholder: 'هدف جديد (مثل: إتقان البرمجة، قراءة 20 كتابًا)...',
+    newGoalPlaceholder: 'هدف جديد',
     addBtn: 'إضافة',
     firstGoalEmpty: 'اكتبي أول هدف لك من الأعلى وتابعي تقدمك!',
     studyHubTitle: 'المذاكرة والمهام والملاحظات',
@@ -463,8 +467,8 @@ const TRANSLATIONS = {
     diaryStudioSub: 'اكتبي يومياتك بحرية، وارسمي بقلم الآيباد، واختاري تكون خاصة لك أو تشاركينها مع صديقاتك.',
     openCanvasBtn: 'افتحي لوحة الرسم',
     hideCanvasBtn: 'إخفاء لوحة الرسم',
-    entryTitlePlaceholder: 'عنوان اليومية (مثل: خواطر آخر الليل)...',
-    entryBodyPlaceholder: 'اكتبي اللي في قلبك براحتك... المساحة لك بالعربي أو بالإنجليزي...',
+    entryTitlePlaceholder: 'العنوان',
+    entryBodyPlaceholder: '',
     attachPhoto: 'إرفاق صورة',
     drawStickers: 'رسم وملصقات',
     privateOnlyMe: 'خاصة (لي وحدي)',
@@ -481,7 +485,7 @@ const TRANSLATIONS = {
     drLoreName: 'لايف كوتش',
     aiWelcomeMsg: 'هلا! وش في بالك اليوم؟',
     aiReflecting: 'أفكر في كلامك...',
-    aiInputPlaceholder: 'احكي لي عن مشاعرك أو اطلبي نصيحة...',
+    aiInputPlaceholder: '',
     financeTitle: 'المالية والميزانية',
     financeSub: 'تابعي دخلك ومصاريفك والتزمي بميزانيتك الشهرية.',
     totalIncome: 'إجمالي الدخل',
@@ -509,15 +513,15 @@ const TRANSLATIONS = {
     addWorkoutBtn: 'إضافة تمرين',
     socialTitle: 'الصديقات والأهداف المشتركة',
     socialSub: 'اختاري كودك الخاص، أضيفي صديقاتك، وحطّوا أهداف مشتركة، وتكلموا على الخاص.',
-    yourFriendCode: 'كودك الخاص (اختاريه بنفسك)',
-    customizeCodePlaceholder: 'اكتبي كودك (مثل: SARA26)',
+    yourFriendCode: 'كودك',
+    customizeCodePlaceholder: 'كودك',
     claimCodeBtn: 'حفظ الكود',
     codeAvailable: 'متاح!',
     codeTaken: 'مستخدم',
     codeInvalid: 'من 3 إلى 16 حرف أو رقم إنجليزي',
     copyBtn: 'نسخ',
-    addFriendPlaceholder: 'اكتبي كود صديقتك (مثل: LINA26)...',
-    incomingRequests: 'طلبات الصداقة',
+    addFriendPlaceholder: 'الكود',
+    incomingRequests: 'الطلبات',
     acceptBtn: 'قبول',
     sharedGoalsTitle: 'أهداف مشتركة',
     sharedGoalPlaceholder: 'هدف مشترك (مثل: تحدي مذاكرة 30 يوم)...',
@@ -536,7 +540,7 @@ const TRANSLATIONS = {
     repliesLabel: 'ردود',
     replyPlaceholder: 'اكتبي ردًا لطيفًا...',
     replyBtn: 'رد',
-    profileTitle: 'الملف الشخصي والإعدادات',
+    profileTitle: 'الإعدادات',
     profileSub: 'عدّلي صورتك واسمك وكودك ولغة التطبيق.',
     uploadPhotoBtn: 'رفع صورة',
     displayNameLabel: 'الاسم',
@@ -1161,6 +1165,7 @@ export default function App() {
   const [selectedChatFriend, setSelectedChatFriend] = useState(null);
   const [dmInput, setDmInput] = useState('');
   const [dmSearch, setDmSearch] = useState('');
+  const [dmShowAdd, setDmShowAdd] = useState(false);
   const [dmPanel, setDmPanel] = useState(null); // null | 'stickers' | 'gif'
   const [gifLinkInput, setGifLinkInput] = useState('');
   const chatEndRef = useRef(null);
@@ -2256,51 +2261,71 @@ Provide a structured report (in the same language as their entries, or English/A
           </div>
           <span className="lore-script text-2xl">Lore</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <button
-            onClick={handleToggleLanguage}
-            className="px-3 py-1.5 rounded-xl text-xs font-bold border"
-            style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: 'var(--accent)' }}
+            onClick={() => { setActiveTab('messages'); setSelectedChatFriend(null); }}
+            className="relative p-2"
+            aria-label={t.navMessages}
+            style={{ color: activeTab === 'messages' ? 'var(--accent)' : currentTheme.text }}
           >
-            {lang === 'ar' ? 'EN' : 'العربية'}
-          </button>
-          <button
-            onClick={() => setThemeDrawerOpen(!themeDrawerOpen)}
-            className="p-2 rounded-xl border"
-            style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-          >
-            <Palette className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-          </button>
-          <button
-            onClick={() => setActiveTab('profile')}
-            className="p-2 rounded-xl border"
-            style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-          >
-            <User className="w-4 h-4" />
+            <Send className={`w-6 h-6 ${isRTL ? '-scale-x-100' : ''}`} strokeWidth={activeTab === 'messages' ? 2.4 : 1.8} />
+            {friendRequests.length > 0 && (
+              <span className="absolute top-1 end-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                {friendRequests.length}
+              </span>
+            )}
           </button>
         </div>
       </header>
 
       <nav
-        className="lore-bottom-nav md:hidden fixed inset-x-3 z-30 flex items-center justify-around p-1.5 rounded-[28px] border shadow-2xl backdrop-blur-md"
+        className="lore-bottom-nav md:hidden fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t backdrop-blur-md"
         style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
       >
-        {navItems.map(item => {
+        {[
+          { id: 'dashboard', icon: HomeIcon, label: t.navDashboard },
+          { id: 'diary', icon: BookOpen, label: t.navDiary },
+          { id: 'create', icon: PlusSquare, label: '+' },
+          { id: 'therapist', icon: HeartHandshake, label: t.navTherapist },
+          { id: 'profile', icon: null, label: t.navSettings }
+        ].map(item => {
           const Icon = item.icon;
           const active = activeTab === item.id;
+          const go = () => {
+            if (item.id === 'create') {
+              setActiveTab('diary');
+              setTimeout(() => {
+                const el = document.querySelector('[data-diary-title]');
+                if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus(); }
+              }, 60);
+            } else {
+              setActiveTab(item.id);
+            }
+          };
           return (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className="flex-1 flex flex-col items-center gap-1 py-2 px-1 rounded-[22px] text-[10px] font-semibold relative transition-all duration-200"
-              style={active
-                ? { color: 'var(--accent)', backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)' }
-                : { color: currentTheme.muted }}
-            >
-              <Icon className="w-5 h-5" />
-              <span className="truncate max-w-[64px]">{item.id === 'therapist' ? item.label : item.label.split(' ')[0]}</span>
-              {item.id === 'social' && friendRequests.length > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />
+            <button key={item.id} onClick={go} aria-label={item.label} className="flex-1 flex items-center justify-center py-3">
+              {item.id === 'profile' ? (
+                <span
+                  className="rounded-full p-[2px]"
+                  style={{ boxShadow: active ? `0 0 0 2px ${currentTheme.text}` : 'none' }}
+                >
+                  {profile.avatar ? (
+                    <img src={profile.avatar} alt="" className="w-7 h-7 rounded-full object-cover" />
+                  ) : (
+                    <span
+                      className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold"
+                      style={{ background: 'linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #fff))' }}
+                    >
+                      {(profile.displayName || 'L').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <Icon
+                  className="w-7 h-7"
+                  strokeWidth={active ? 2.5 : 1.7}
+                  style={{ color: active ? currentTheme.text : currentTheme.muted }}
+                />
               )}
             </button>
           );
@@ -2522,30 +2547,6 @@ Provide a structured report (in the same language as their entries, or English/A
                 </div>
               </div>
 
-              {/* Quick KPI Strip */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-5 rounded-3xl border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <p className="text-xs font-medium" style={{ color: currentTheme.muted }}>{t.tasksCompleted}</p>
-                  <p className="text-2xl font-bold mt-1">{completedTasksCount} / {tasks.length}</p>
-                  <p className="text-xs mt-1" style={{ color: 'var(--accent)' }}>{t.dailyProductivity}</p>
-                </div>
-                <div className="p-5 rounded-3xl border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <p className="text-xs font-medium" style={{ color: currentTheme.muted }}>{t.netBalance}</p>
-                  <p className="text-2xl font-bold mt-1">${financeStats.balance.toLocaleString()}</p>
-                  <p className="text-xs mt-1 text-emerald-500">{t.budgetUsed}: {financeStats.budgetPct}%</p>
-                </div>
-                <div className="p-5 rounded-3xl border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <p className="text-xs font-medium" style={{ color: currentTheme.muted }}>{t.hydrationToday}</p>
-                  <p className="text-2xl font-bold mt-1">{profile.waterToday} {t.mlUnit}</p>
-                  <p className="text-xs mt-1 text-sky-400">{t.goalLabel}: {profile.waterGoal} {t.mlUnit}</p>
-                </div>
-                <div className="p-5 rounded-3xl border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <p className="text-xs font-medium" style={{ color: currentTheme.muted }}>{t.diaryEntries}</p>
-                  <p className="text-2xl font-bold mt-1">{privateDiaries.length + publicDiaries.filter(d => d.authorUid === user?.uid).length}</p>
-                  <p className="text-xs mt-1 text-pink-400">{t.mindfulReflections}</p>
-                </div>
-              </div>
-
               {/* Two Column Secretary Grid: Appointments/Reminders + Long-Term Goals */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Upcoming Appointments & Secretary Reminders */}
@@ -2555,13 +2556,6 @@ Provide a structured report (in the same language as their entries, or English/A
                       <Clock className="w-5 h-5" style={{ color: 'var(--accent)' }} />
                       <span>{t.appointmentsAgenda}</span>
                     </h3>
-                    <button
-                      onClick={() => { setActiveTab('diary'); setDiarySection('study'); }}
-                      className="text-xs font-semibold"
-                      style={{ color: 'var(--accent)' }}
-                    >
-                      {t.manageAll}
-                    </button>
                   </div>
 
                   <form onSubmit={addScheduleItem} className="flex gap-2">
@@ -2591,9 +2585,6 @@ Provide a structured report (in the same language as their entries, or English/A
 
                   <div className="space-y-2.5 max-h-64 overflow-y-auto">
                     {schedule.length === 0 ? (
-                      <p className="text-xs py-6 text-center" style={{ color: currentTheme.muted }}>
-                        {t.clearAgenda}
-                      </p>
                     ) : (
                       schedule.map(item => (
                         <div
@@ -2651,9 +2642,6 @@ Provide a structured report (in the same language as their entries, or English/A
 
                   <div className="space-y-3 max-h-64 overflow-y-auto">
                     {goals.length === 0 ? (
-                      <p className="text-xs py-6 text-center" style={{ color: currentTheme.muted }}>
-                        {t.firstGoalEmpty}
-                      </p>
                     ) : (
                       goals.map(g => (
                         <div
@@ -2691,300 +2679,11 @@ Provide a structured report (in the same language as their entries, or English/A
             </div>
           )}
 
-          {/* ================================================================ */}
-          {/* TAB 2: STUDY TIMETABLE, TASKS & SMART NOTES                      */}
-          {/* ================================================================ */}
-          {/* يومياتي: section switch between diary/drawing and study/notes */}
-          {activeTab === 'diary' && (
-            <div className="flex gap-2 p-1 rounded-2xl border mb-6" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-              {[
-                { id: 'diary', label: t.journalTabLabel, icon: BookOpen },
-                { id: 'study', label: t.navStudy, icon: Calendar },
-                { id: 'finance', label: t.navFinance, icon: Wallet },
-                { id: 'fitness', label: t.navFitness, icon: Dumbbell }
-              ].map((sec) => {
-                const on = diarySection === sec.id;
-                return (
-                  <button
-                    key={sec.id}
-                    onClick={() => setDiarySection(sec.id)}
-                    className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors"
-                    style={on ? { backgroundColor: 'var(--accent)', color: '#fff' } : { color: currentTheme.muted }}
-                  >
-                    <sec.icon className="w-4 h-4" />
-                    <span className="truncate">{sec.label.split(' ')[0]}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {activeTab === 'diary' && diarySection === 'study' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold">{t.studyHubTitle}</h2>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Daily Study & Task Checklist */}
-                <div className="p-6 rounded-3xl border space-y-4" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <h3 className="font-bold text-lg flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                    <span>{t.dailyTasksTitle}</span>
-                  </h3>
-
-                  <form onSubmit={addTask} className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder={t.addTaskPlaceholder}
-                      value={newTaskTitle}
-                      onChange={(e) => setNewTaskTitle(e.target.value)}
-                      className="flex-1 px-3.5 py-2.5 rounded-xl border text-xs outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                    <select
-                      value={newTaskPriority}
-                      onChange={(e) => setNewTaskPriority(e.target.value)}
-                      className="px-2.5 py-2.5 rounded-xl border text-xs outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    >
-                      <option value="High">High</option>
-                      <option value="Medium">Medium</option>
-                      <option value="Low">Low</option>
-                    </select>
-                    <button
-                      type="submit"
-                      className="px-4 py-2.5 rounded-xl text-white text-xs font-semibold"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {t.addBtn}
-                    </button>
-                  </form>
-
-                  <div className="space-y-2 max-h-80 overflow-y-auto">
-                    {tasks.map(tk => (
-                      <div
-                        key={tk.id}
-                        className="flex items-center justify-between p-3 rounded-2xl border"
-                        style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                      >
-                        <button
-                          onClick={() => toggleTask(tk)}
-                          className="flex items-center gap-3 text-start flex-1"
-                        >
-                          {tk.completed ? (
-                            <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                          ) : (
-                            <Circle className="w-5 h-5 shrink-0" style={{ color: currentTheme.muted }} />
-                          )}
-                          <span className={`text-sm ${tk.completed ? 'line-through opacity-50' : ''}`}>
-                            {tk.title}
-                          </span>
-                        </button>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-indigo-500/15" style={{ color: 'var(--accent)' }}>
-                            {tk.priority}
-                          </span>
-                          <button onClick={() => deleteTask(tk.id)} className="text-rose-400 p-1">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Study Timetable Planner */}
-                <div className="p-6 rounded-3xl border space-y-4" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <h3 className="font-bold text-lg flex items-center gap-2">
-                    <Calendar className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                    <span>{t.dailyTimetableTitle}</span>
-                  </h3>
-
-                  <form onSubmit={addScheduleItem} className="flex flex-wrap gap-2">
-                    <input
-                      type="time"
-                      value={newSchedTime}
-                      onChange={(e) => setNewSchedTime(e.target.value)}
-                      className="px-3 py-2 rounded-xl border text-xs outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                    <select
-                      value={newSchedType}
-                      onChange={(e) => setNewSchedType(e.target.value)}
-                      className="px-2.5 py-2 rounded-xl border text-xs outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    >
-                      <option value="Study">Study</option>
-                      <option value="Appointment">Appointment</option>
-                      <option value="Deep Work">Deep Work</option>
-                      <option value="Self-Care">Self-Care</option>
-                    </select>
-                    <input
-                      type="text"
-                      placeholder={t.subjectPlaceholder}
-                      value={newSchedSubject}
-                      onChange={(e) => setNewSchedSubject(e.target.value)}
-                      className="flex-1 min-w-[140px] px-3 py-2 rounded-xl border text-xs outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                    <button
-                      type="submit"
-                      className="px-4 py-2 rounded-xl text-white text-xs font-semibold"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {t.addBtn}
-                    </button>
-                  </form>
-
-                  <div className="space-y-2 max-h-80 overflow-y-auto">
-                    {schedule.map(s => (
-                      <div
-                        key={s.id}
-                        className="flex items-center justify-between p-3 rounded-2xl border"
-                        style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="text-xs font-bold px-2.5 py-1 rounded-lg text-white" style={{ backgroundColor: 'var(--accent)' }}>
-                            {s.time}
-                          </span>
-                          <div>
-                            <p className="text-sm font-medium">{s.subject}</p>
-                            <p className="text-[11px]" style={{ color: currentTheme.muted }}>{s.type}</p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'schedule', s.id))}
-                          className="text-rose-400 p-1"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Rich Notes Workspace */}
-              <div className="p-6 rounded-3xl border space-y-4" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-lg flex items-center gap-2">
-                    <FileText className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                    <span>{t.smartNotebook}</span>
-                  </h3>
-                  <button
-                    onClick={() => {
-                      setSelectedNoteId(null);
-                      setNoteTitle('');
-                      setNoteBody('');
-                      setNoteTag('Study');
-                    }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border"
-                    style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{t.newNote}</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Saved Notes List */}
-                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                    {notes.length === 0 ? (
-                      <p className="text-xs p-4 text-center" style={{ color: currentTheme.muted }}>
-                        {t.noNotesYet}
-                      </p>
-                    ) : (
-                      notes.map(n => (
-                        <div
-                          key={n.id}
-                          onClick={() => {
-                            setSelectedNoteId(n.id);
-                            setNoteTitle(n.title);
-                            setNoteTag(n.tag || 'Study');
-                            setNoteBody(n.body);
-                          }}
-                          className="p-3.5 rounded-2xl border cursor-pointer transition-all"
-                          style={{
-                            backgroundColor: selectedNoteId === n.id ? 'var(--accent)' : currentTheme.surface2,
-                            color: selectedNoteId === n.id ? '#ffffff' : currentTheme.text,
-                            borderColor: currentTheme.border
-                          }}
-                        >
-                          <div className="flex items-center justify-between">
-                            <p className="font-semibold text-sm truncate">{n.title}</p>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'notes', n.id));
-                                if (selectedNoteId === n.id) {
-                                  setSelectedNoteId(null);
-                                  setNoteTitle('');
-                                  setNoteBody('');
-                                }
-                              }}
-                              className="opacity-70 hover:opacity-100"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                          <p className="text-xs opacity-75 truncate mt-1">{n.body}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  {/* Note Editor */}
-                  <div className="md:col-span-2 space-y-3">
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        placeholder={t.noteTitlePlaceholder}
-                        value={noteTitle}
-                        onChange={(e) => setNoteTitle(e.target.value)}
-                        className="flex-1 px-4 py-2.5 rounded-xl border text-sm font-semibold outline-none"
-                        style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                      />
-                      <select
-                        value={noteTag}
-                        onChange={(e) => setNoteTag(e.target.value)}
-                        className="px-3 py-2.5 rounded-xl border text-xs outline-none"
-                        style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                      >
-                        <option value="Study">Study</option>
-                        <option value="Ideas">Ideas</option>
-                        <option value="Life">Life</option>
-                        <option value="Book Summary">Book Summary</option>
-                      </select>
-                    </div>
-                    <textarea
-                      rows={7}
-                      placeholder={t.noteBodyPlaceholder}
-                      value={noteBody}
-                      onChange={(e) => setNoteBody(e.target.value)}
-                      dir="auto"
-                      className="w-full p-4 rounded-2xl border text-sm outline-none resize-y leading-relaxed"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                    <div className="flex justify-end">
-                      <button
-                        onClick={saveNote}
-                        className="px-5 py-2.5 rounded-xl text-white text-xs font-semibold shadow-md"
-                        style={{ backgroundColor: 'var(--accent)' }}
-                      >
-                        {t.saveNoteBtn}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* ================================================================ */}
           {/* TAB 3: LONG-FORM DIARY & PRO CREATIVE DRAWING STUDIO             */}
           {/* ================================================================ */}
-          {activeTab === 'diary' && diarySection === 'diary' && (
+          {activeTab === 'diary' && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -3024,6 +2723,7 @@ Provide a structured report (in the same language as their entries, or English/A
                   <input
                     type="text"
                     placeholder={t.entryTitlePlaceholder}
+                    data-diary-title
                     value={diaryTitle}
                     onChange={(e) => setDiaryTitle(e.target.value)}
                     dir="auto"
@@ -3113,35 +2813,7 @@ Provide a structured report (in the same language as their entries, or English/A
 
                   <div className="flex items-center gap-3">
                     {/* Privacy Switch */}
-                    <div
-                      className="flex items-center p-1 rounded-2xl border"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setDiaryPrivacy('private')}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all"
-                        style={{
-                          backgroundColor: diaryPrivacy === 'private' ? 'var(--accent)' : 'transparent',
-                          color: diaryPrivacy === 'private' ? '#ffffff' : currentTheme.muted
-                        }}
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>{t.privateOnlyMe}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDiaryPrivacy('public')}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all"
-                        style={{
-                          backgroundColor: diaryPrivacy === 'public' ? 'var(--accent)' : 'transparent',
-                          color: diaryPrivacy === 'public' ? '#ffffff' : currentTheme.muted
-                        }}
-                      >
-                        <Users className="w-3.5 h-3.5" />
-                        <span>{t.publicFriends}</span>
-                      </button>
-                    </div>
+                    
 
                     <button
                       type="submit"
@@ -3163,9 +2835,6 @@ Provide a structured report (in the same language as their entries, or English/A
 
                 {privateDiaries.length === 0 ? (
                   <div className="p-8 rounded-3xl border text-center" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                    <p className="text-sm" style={{ color: currentTheme.muted }}>
-                      {t.privateVaultEmpty}
-                    </p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -3333,123 +3002,6 @@ Provide a structured report (in the same language as their entries, or English/A
             </div>
           )}
 
-          {/* ================================================================ */}
-          {/* TAB 5: FINANCE & BUDGET TRACKER                                  */}
-          {/* ================================================================ */}
-          {activeTab === 'diary' && diarySection === 'finance' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold">{t.financeTitle}</h2>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-5 rounded-3xl border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <p className="text-xs" style={{ color: currentTheme.muted }}>{t.totalIncome}</p>
-                  <p className="text-2xl font-bold text-emerald-500 mt-1">+${financeStats.income.toLocaleString()}</p>
-                </div>
-                <div className="p-5 rounded-3xl border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <p className="text-xs" style={{ color: currentTheme.muted }}>{t.totalExpenses}</p>
-                  <p className="text-2xl font-bold text-rose-500 mt-1">-${financeStats.expense.toLocaleString()}</p>
-                </div>
-                <div className="p-5 rounded-3xl border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs" style={{ color: currentTheme.muted }}>{t.monthlyBudgetLimit}</p>
-                    <span className="text-xs font-bold">{financeStats.budgetPct}%</span>
-                  </div>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-lg font-bold">$</span>
-                    <input
-                      type="number"
-                      value={profile.monthlyBudget}
-                      onChange={(e) => handleSaveProfile({ monthlyBudget: Number(e.target.value) })}
-                      className="w-28 px-2 py-1 rounded-lg border text-sm font-bold outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                  </div>
-                  <div className="w-full h-2 rounded-full mt-3 overflow-hidden" style={{ backgroundColor: currentTheme.surface2 }}>
-                    <div
-                      className="h-full transition-all"
-                      style={{ width: `${financeStats.budgetPct}%`, backgroundColor: financeStats.budgetPct > 85 ? '#f43f5e' : 'var(--accent)' }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-6 rounded-3xl border space-y-4" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                <h3 className="font-bold text-base">{t.logTransaction}</h3>
-                <form onSubmit={addTransaction} className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-                  <select
-                    value={txType}
-                    onChange={(e) => setTxType(e.target.value)}
-                    className="px-3 py-2.5 rounded-xl border text-xs outline-none"
-                    style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                  >
-                    <option value="expense">{t.expenseOpt}</option>
-                    <option value="income">{t.incomeOpt}</option>
-                  </select>
-                  <input
-                    type="text"
-                    placeholder={t.txDescPlaceholder}
-                    value={txTitle}
-                    onChange={(e) => setTxTitle(e.target.value)}
-                    className="sm:col-span-2 px-3 py-2.5 rounded-xl border text-xs outline-none"
-                    style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                  />
-                  <input
-                    type="number"
-                    step="0.01"
-                    placeholder={t.amountPlaceholder}
-                    value={txAmount}
-                    onChange={(e) => setTxAmount(e.target.value)}
-                    className="px-3 py-2.5 rounded-xl border text-xs outline-none"
-                    style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 py-2.5 rounded-xl text-white text-xs font-semibold"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    {t.saveBtn}
-                  </button>
-                </form>
-
-                <div className="space-y-2 pt-2">
-                  {transactions.map(tx => (
-                    <div
-                      key={tx.id}
-                      className="flex items-center justify-between p-3.5 rounded-2xl border"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <div className="flex items-center gap-3">
-                        {tx.type === 'income' ? (
-                          <TrendingUp className="w-5 h-5 text-emerald-500" />
-                        ) : (
-                          <TrendingDown className="w-5 h-5 text-rose-500" />
-                        )}
-                        <div>
-                          <p className="text-sm font-semibold">{tx.title}</p>
-                          <p className="text-[11px]" style={{ color: currentTheme.muted }}>
-                            {new Date(tx.createdAt).toLocaleDateString()}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className={`font-bold text-sm ${tx.type === 'income' ? 'text-emerald-500' : 'text-rose-500'}`}>
-                          {tx.type === 'income' ? '+' : '-'}${tx.amount.toFixed(2)}
-                        </span>
-                        <button
-                          onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'transactions', tx.id))}
-                          className="text-rose-400"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* ================================================================ */}
           {/* TAB 6: FITNESS, WORKOUT SCHEDULE & HYDRATION                      */}
@@ -3464,15 +3016,16 @@ Provide a structured report (in the same language as their entries, or English/A
                   <h2 className="text-2xl font-bold">{t.messagesTitle}</h2>
                 </div>
                 <button
-                  onClick={() => setActiveTab('profile')}
+                  onClick={() => setDmShowAdd(!dmShowAdd)}
                   className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border"
                   style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
                 >
                   <UserPlus className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                  <span>{t.addFriendsShort}</span>
+                  <span>{dmShowAdd ? t.backToChats : t.addFriendsShort}</span>
                 </button>
               </div>
 
+              {!dmShowAdd && (<>
               {/* Search */}
               <div
                 className="flex items-center gap-2 px-4 py-2.5 rounded-full border"
@@ -3502,7 +3055,7 @@ Provide a structured report (in the same language as their entries, or English/A
                     <MessageCircle className="w-8 h-8" style={{ color: 'var(--accent)' }} />
                   </div>
                   <button
-                    onClick={() => setActiveTab('profile')}
+                    onClick={() => setDmShowAdd(true)}
                     className="px-5 py-2.5 rounded-full text-sm font-semibold text-white"
                     style={{ backgroundColor: 'var(--accent)' }}
                   >
@@ -3565,6 +3118,7 @@ Provide a structured report (in the same language as their entries, or English/A
                   </div>
                 </>
               )}
+              </>)}
             </div>
           )}
 
@@ -3721,6 +3275,14 @@ Provide a structured report (in the same language as their entries, or English/A
                   <h2 className="text-2xl font-bold">{t.profileTitle}</h2>
                 </div>
                 <button
+                  onClick={() => setThemeDrawerOpen(true)}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border me-2"
+                  style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: 'var(--accent)' }}
+                >
+                  <Palette className="w-4 h-4" />
+                  <span>{t.themeAndColors}</span>
+                </button>
+                <button
                   onClick={handleToggleLanguage}
                   className="flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold border"
                   style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: 'var(--accent)' }}
@@ -3755,47 +3317,6 @@ Provide a structured report (in the same language as their entries, or English/A
                     <p className="text-xs" style={{ color: currentTheme.muted }}>
                       @{profile.friendCode}
                     </p>
-                  </div>
-                </div>
-
-                {/* Custom Friend Code Picker inside Profile */}
-                <div className="p-4 rounded-2xl border space-y-2" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold">{t.yourFriendCode}</label>
-                    <span
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                        codeValidationStatus === 'available' || codeValidationStatus === 'current'
-                          ? 'bg-emerald-500/15 text-emerald-400'
-                          : 'bg-rose-500/15 text-rose-400'
-                      }`}
-                    >
-                      {codeValidationStatus === 'taken'
-                        ? t.codeTaken
-                        : codeValidationStatus === 'invalid'
-                        ? t.codeInvalid
-                        : t.codeAvailable}
-                    </span>
-                  </div>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      dir="ltr"
-                      maxLength={16}
-                      value={customCodeInput}
-                      onChange={(e) => setCustomCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
-                      placeholder={t.customizeCodePlaceholder}
-                      className="flex-1 px-3.5 py-2 rounded-xl border font-mono font-bold text-sm uppercase outline-none"
-                      style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: 'var(--accent)' }}
-                    />
-                    <button
-                      type="button"
-                      onClick={handleClaimCustomFriendCode}
-                      disabled={savingCode || (codeValidationStatus !== 'available' && codeValidationStatus !== 'current')}
-                      className="px-4 py-2 rounded-xl text-white text-xs font-bold disabled:opacity-40"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {t.claimCodeBtn}
-                    </button>
                   </div>
                 </div>
 
@@ -3860,153 +3381,12 @@ Provide a structured report (in the same language as their entries, or English/A
             </div>
           )}
 
-          {/* ================================================================ */}
-          {activeTab === 'diary' && diarySection === 'fitness' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold">{t.fitnessTitle}</h2>
-              </div>
-
-              {/* Water & Habit Streak Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-6 rounded-3xl border space-y-3" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-base flex items-center gap-2">
-                      <Droplets className="w-5 h-5 text-sky-400" />
-                      <span>{t.dailyHydration}</span>
-                    </h3>
-                    <span className="text-sm font-bold text-sky-400">{profile.waterToday} / {profile.waterGoal} {t.mlUnit}</span>
-                  </div>
-                  <div className="w-full h-3 rounded-full overflow-hidden" style={{ backgroundColor: currentTheme.surface2 }}>
-                    <div
-                      className="h-full bg-sky-400 transition-all"
-                      style={{ width: `${Math.min(100, (profile.waterToday / profile.waterGoal) * 100)}%` }}
-                    />
-                  </div>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <button
-                      onClick={() => handleSaveProfile({ waterToday: profile.waterToday + 250 })}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 text-white"
-                    >
-                      {t.cupBtn}
-                    </button>
-                    <button
-                      onClick={() => handleSaveProfile({ waterToday: profile.waterToday + 500 })}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold border"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      {t.bottleBtn}
-                    </button>
-                    <button
-                      onClick={() => handleSaveProfile({ waterToday: 0 })}
-                      className="px-3 py-2 rounded-xl text-xs text-rose-400"
-                    >
-                      {t.resetBtn}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="p-6 rounded-3xl border flex items-center justify-between gap-3" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: currentTheme.muted }}>{t.wellnessStreak}</p>
-                    <p className="text-3xl font-bold mt-1">{profile.streakDays} {t.daysLabel}</p>
-                  </div>
-                  <button
-                    onClick={() => handleSaveProfile({ streakDays: profile.streakDays + 1 })}
-                    className="px-4 py-3 rounded-2xl text-white text-xs font-bold shadow-lg shrink-0"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    {t.checkInBtn}
-                  </button>
-                </div>
-              </div>
-
-              {/* Weekly Workout Split Planner */}
-              <div className="p-6 rounded-3xl border space-y-4" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                <h3 className="font-bold text-base flex items-center gap-2">
-                  <Dumbbell className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                  <span>{t.weeklyWorkout}</span>
-                </h3>
-
-                <form onSubmit={addWorkout} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                  <select
-                    value={woDay}
-                    onChange={(e) => setWoDay(e.target.value)}
-                    className="px-3 py-2.5 rounded-xl border text-xs outline-none"
-                    style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                  >
-                    {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(d => (
-                      <option key={d} value={d}>{d}</option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    placeholder={t.exercisePlaceholder}
-                    value={woExercise}
-                    onChange={(e) => setWoExercise(e.target.value)}
-                    className="px-3 py-2.5 rounded-xl border text-xs outline-none"
-                    style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                  />
-                  <input
-                    type="text"
-                    placeholder={t.setsPlaceholder}
-                    value={woDetails}
-                    onChange={(e) => setWoDetails(e.target.value)}
-                    className="px-3 py-2.5 rounded-xl border text-xs outline-none"
-                    style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 py-2.5 rounded-xl text-white text-xs font-semibold"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    {t.addWorkoutBtn}
-                  </button>
-                </form>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-                  {workouts.map(w => (
-                    <div
-                      key={w.id}
-                      className="flex items-center justify-between p-3.5 rounded-2xl border"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <button
-                          onClick={() => updateDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'workouts', w.id), { done: !w.done })}
-                        >
-                          {w.done ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : <Circle className="w-5 h-5" />}
-                        </button>
-                        <div>
-                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full" style={{ backgroundColor: currentTheme.surface, color: 'var(--accent)' }}>
-                            {w.day}
-                          </span>
-                          <p className={`text-sm font-semibold mt-1 ${w.done ? 'line-through opacity-50' : ''}`}>{w.exercise}</p>
-                          <p className="text-xs" style={{ color: currentTheme.muted }}>{w.details}</p>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'workouts', w.id))}
-                        className="text-rose-400"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* ================================================================ */}
           {/* TAB 7: FRIENDS, PUBLIC DIARY FEED, SHARED GOALS & PRIVATE CHAT   */}
           {/* ================================================================ */}
-          {activeTab === 'profile' && (
+          {activeTab === 'messages' && dmShowAdd && !selectedChatFriend && (
             <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold">{t.socialTitle}</h2>
-              </div>
-
               {/* Custom Friend Code Selector & Add Friend Row */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="p-5 rounded-3xl border space-y-3" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
@@ -4111,195 +3491,8 @@ Provide a structured report (in the same language as their entries, or English/A
                   )}
                 </div>
 
-                {/* Shared Goals with Friends */}
-                <div className="p-5 rounded-3xl border space-y-3" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <h3 className="font-bold text-base flex items-center gap-2">
-                    <Award className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                    <span>{t.sharedGoalsTitle}</span>
-                  </h3>
-
-                  <form onSubmit={handleCreateSharedGoal} className="flex flex-wrap gap-2">
-                    <input
-                      type="text"
-                      placeholder={t.sharedGoalPlaceholder}
-                      value={sharedGoalTitle}
-                      onChange={(e) => setSharedGoalTitle(e.target.value)}
-                      className="flex-1 min-w-[150px] px-3 py-2 rounded-xl border text-xs outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                    <select
-                      value={sharedGoalFriendUid}
-                      onChange={(e) => setSharedGoalFriendUid(e.target.value)}
-                      className="px-2.5 py-2 rounded-xl border text-xs outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    >
-                      <option value="">{t.selectFriendOpt}</option>
-                      {friends.map(f => (
-                        <option key={f.uid} value={f.uid}>{f.displayName}</option>
-                      ))}
-                    </select>
-                    <button
-                      type="submit"
-                      className="px-3.5 py-2 rounded-xl text-white text-xs font-semibold"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {t.startBtn}
-                    </button>
-                  </form>
-
-                  <div className="space-y-2.5 max-h-48 overflow-y-auto">
-                    {sharedGoals.length === 0 ? (
-                      <p className="text-xs py-4 text-center" style={{ color: currentTheme.muted }}>
-                        {t.sharedGoalsEmpty}
-                      </p>
-                    ) : (
-                      sharedGoals.map(sg => {
-                        const isOwner = sg.ownerUid === user?.uid;
-                        const myProg = isOwner ? sg.ownerProgress : sg.partnerProgress;
-                        const partnerProg = isOwner ? sg.partnerProgress : sg.ownerProgress;
-                        const partnerName = isOwner ? sg.partnerName : sg.ownerName;
-
-                        return (
-                          <div key={sg.id} className="p-3 rounded-2xl border space-y-2" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
-                            <p className="text-xs font-bold">{sg.title}</p>
-                            <div className="space-y-1 text-[11px]">
-                              <div className="flex justify-between">
-                                <span>{t.youLabel}: {myProg}%</span>
-                                <input
-                                  type="range"
-                                  min="0"
-                                  max="100"
-                                  value={myProg}
-                                  onChange={(e) => updateSharedGoalProgress(sg, e.target.value)}
-                                  className="w-28"
-                                />
-                              </div>
-                              <div className="flex justify-between items-center">
-                                <span>{partnerName}: {partnerProg}%</span>
-                                <div className="w-28 h-2 rounded-full overflow-hidden bg-black/20">
-                                  <div className="h-full bg-emerald-500" style={{ width: `${partnerProg}%` }} />
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
               </div>
 
-              {/* Public Diary & Artwork Feed */}
-              <div className="space-y-4">
-                <h3 className="font-bold text-lg flex items-center gap-2">
-                  <Users className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                  <span>{t.publicFeedTitle}</span>
-                </h3>
-
-                {publicDiaries.length === 0 ? (
-                  <div className="p-8 rounded-3xl border text-center" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                    <p className="text-sm" style={{ color: currentTheme.muted }}>
-                      {t.publicFeedEmpty}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {publicDiaries.map(post => {
-                      const likes = Array.isArray(post.likes) ? post.likes : [];
-                      const comments = Array.isArray(post.comments) ? post.comments : [];
-                      const isLiked = user && likes.includes(user.uid);
-
-                      return (
-                        <div
-                          key={post.id}
-                          className="p-6 rounded-3xl border space-y-4"
-                          style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              {post.authorAvatar ? (
-                                <img src={post.authorAvatar} alt="" className="w-10 h-10 rounded-full object-cover" />
-                              ) : (
-                                <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold" style={{ backgroundColor: 'var(--accent)' }}>
-                                  {(post.authorName || 'U').charAt(0).toUpperCase()}
-                                </div>
-                              )}
-                              <div>
-                                <p className="text-sm font-bold">{post.authorName}</p>
-                                <p className="text-[11px]" style={{ color: currentTheme.muted }}>
-                                  {new Date(post.createdAt).toLocaleString()} • {post.mood}
-                                </p>
-                              </div>
-                            </div>
-                            {post.authorUid === user?.uid && (
-                              <button
-                                onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', post.id))}
-                                className="text-rose-400"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            )}
-                          </div>
-
-                          <h4 className="font-bold text-lg" dir="auto">{post.title}</h4>
-                          <p className="text-sm whitespace-pre-wrap leading-relaxed" dir="auto">{post.body}</p>
-
-                          {post.artwork && (
-                            <img src={post.artwork} alt="Artwork" className="max-h-80 rounded-2xl border" style={{ borderColor: currentTheme.border }} />
-                          )}
-                          {post.photo && (
-                            <img src={post.photo} alt="Photo" className="max-h-80 rounded-2xl border" style={{ borderColor: currentTheme.border }} />
-                          )}
-
-                          {/* Like & Reply Actions */}
-                          <div className="flex items-center gap-4 pt-2 border-t" style={{ borderColor: currentTheme.border }}>
-                            <button
-                              onClick={() => toggleLikePublicDiary(post)}
-                              className="flex items-center gap-1.5 text-xs font-semibold transition-transform active:scale-125"
-                              style={{ color: isLiked ? '#ec4899' : currentTheme.muted }}
-                            >
-                              <Heart className={`w-4 h-4 ${isLiked ? 'fill-pink-500 text-pink-500' : ''}`} />
-                              <span>{likes.length} {t.likesLabel}</span>
-                            </button>
-                            <span className="flex items-center gap-1.5 text-xs" style={{ color: currentTheme.muted }}>
-                              <MessageSquare className="w-4 h-4" />
-                              <span>{comments.length} {t.repliesLabel}</span>
-                            </span>
-                          </div>
-
-                          {/* Comments Thread */}
-                          <div className="space-y-2">
-                            {comments.map(c => (
-                              <div key={c.id} className="p-2.5 rounded-xl text-xs" style={{ backgroundColor: currentTheme.surface2 }}>
-                                <span className="font-bold mx-1.5">{c.authorName}:</span>
-                                <span dir="auto">{c.text}</span>
-                              </div>
-                            ))}
-                            <div className="flex gap-2">
-                              <input
-                                type="text"
-                                placeholder={t.replyPlaceholder}
-                                value={commentInputs[post.id] || ''}
-                                onChange={(e) => setCommentInputs(prev => ({ ...prev, [post.id]: e.target.value }))}
-                                dir="auto"
-                                className="flex-1 px-3.5 py-2 rounded-xl border text-xs outline-none"
-                                style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                              />
-                              <button
-                                onClick={() => addCommentPublicDiary(post)}
-                                className="px-4 py-2 rounded-xl text-white text-xs font-semibold"
-                                style={{ backgroundColor: 'var(--accent)' }}
-                              >
-                                {t.replyBtn}
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
             </div>
           )}
 
