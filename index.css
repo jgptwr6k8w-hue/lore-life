@@ -33,3 +33,50 @@
     padding-bottom: calc(6rem + 64px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* ===================================================================== */
+/* Lore Company look: liquid glass (active when a glass theme is chosen) */
+/* ===================================================================== */
+.lore-script {
+  font-family: "Courgette", "Snell Roundhand", "Apple Chancery", cursive;
+  font-weight: 400;
+  letter-spacing: 0.4px;
+}
+.lore-glass {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", system-ui, "Segoe UI", sans-serif;
+  --shadow: rgba(50, 30, 70, 0.14);
+}
+.lore-glass.lore-dark { --shadow: rgba(0, 0, 0, 0.5); }
+
+/* Soft moving color blobs behind everything */
+.lore-blobs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.lore-blobs i {
+  position: absolute; width: 55vmax; height: 55vmax; max-width: 560px; max-height: 560px;
+  border-radius: 50%; filter: blur(90px); opacity: 0.28; will-change: transform;
+}
+.lore-blobs i:nth-child(1) {
+  background: radial-gradient(circle at 30% 30%, var(--accent), transparent 70%);
+  top: -12%; right: -10%; animation: loreBlob1 55s ease-in-out infinite alternate;
+}
+.lore-blobs i:nth-child(2) {
+  background: radial-gradient(circle at 60% 40%, color-mix(in srgb, var(--accent) 45%, #fff), transparent 70%);
+  bottom: -18%; left: -12%; animation: loreBlob2 65s ease-in-out infinite alternate;
+}
+@keyframes loreBlob1 { to { transform: translate(-28vw, 22vh) scale(1.2); } }
+@keyframes loreBlob2 { to { transform: translate(32vw, -26vh) scale(0.9); } }
+.lore-glass > *:not(.lore-blobs):not(.lore-toast):not(.fixed) { position: relative; z-index: 1; }
+
+/* Frosted glass on cards, bars and panels */
+.lore-glass .rounded-3xl.border,
+.lore-glass .rounded-2xl.border,
+.lore-glass .lore-bottom-nav,
+.lore-glass .lore-top-bar,
+.lore-glass aside {
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
+  border-color: transparent !important;
+  box-shadow: inset 0 0 0 0.5px var(--rim), inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 18px 44px var(--shadow);
+}
+.lore-glass .rounded-3xl.border { border-radius: 30px; }
+.lore-glass .lore-bottom-nav { border-radius: 30px; }
+.lore-glass input, .lore-glass textarea, .lore-glass select { border-color: var(--rim) !important; }

@@ -115,6 +115,31 @@ async function callGeminiAPI({ prompt, systemInstruction = '', temperature = 0.7
 // CURATED AESTHETIC THEMES & STICKERS
 // ============================================================================
 const THEMES = {
+  // Lore Company look: soft mauve "liquid glass"
+  lore: {
+    name: 'Lore Glass',
+    mode: 'light',
+    glass: true,
+    bg: '#e9dbe7',
+    surface: 'rgba(255,255,255,0.62)',
+    surface2: 'rgba(255,255,255,0.5)',
+    border: 'rgba(255,255,255,0.75)',
+    text: '#1c1c1e',
+    muted: '#6f6a75',
+    defaultAccent: '#8e5f8a'
+  },
+  loreNight: {
+    name: 'Lore Glass Night',
+    mode: 'dark',
+    glass: true,
+    bg: '#1e1a1e',
+    surface: 'rgba(255,255,255,0.08)',
+    surface2: 'rgba(255,255,255,0.06)',
+    border: 'rgba(255,255,255,0.16)',
+    text: '#f5f5f7',
+    muted: '#a3a1aa',
+    defaultAccent: '#c79bc2'
+  },
   midnight: {
     name: 'Midnight Slate',
     mode: 'dark',
@@ -952,8 +977,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [diarySection, setDiarySection] = useState('diary'); // 'diary' | 'study' | 'finance' | 'fitness' (all live under يومياتي)
   const [lang, setLang] = useState('ar'); // 'ar' | 'en'
-  const [themeKey, setThemeKey] = useState('midnight');
-  const [accentColor, setAccentColor] = useState('#818cf8');
+  const [themeKey, setThemeKey] = useState('lore');
+  const [accentColor, setAccentColor] = useState('#8e5f8a');
   const [themeDrawerOpen, setThemeDrawerOpen] = useState(false);
 
   // Profile State
@@ -1035,7 +1060,7 @@ export default function App() {
   const [sharedGoalTitle, setSharedGoalTitle] = useState('');
   const [sharedGoalFriendUid, setSharedGoalFriendUid] = useState('');
 
-  const currentTheme = THEMES[themeKey] || THEMES.midnight;
+  const currentTheme = THEMES[themeKey] || THEMES.lore;
 
   // Paint the page behind the app (iPhone notch / home-bar safe areas, overscroll)
   // and the browser/status bar in the current theme's colors.
@@ -1050,7 +1075,7 @@ export default function App() {
       meta.name = 'theme-color';
       document.head.appendChild(meta);
     }
-    meta.content = currentTheme.surface;
+    meta.content = currentTheme.glass ? currentTheme.bg : currentTheme.surface;
   }, [currentTheme]);
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ar;
   const isRTL = lang === 'ar';
@@ -1104,8 +1129,10 @@ export default function App() {
         setProfile(prev => ({ ...prev, ...data }));
         if (data.friendCode) setCustomCodeInput(data.friendCode);
         if (data.lang && (data.lang === 'ar' || data.lang === 'en')) setLang(data.lang);
-        if (data.themeKey && THEMES[data.themeKey]) setThemeKey(data.themeKey);
-        if (data.accentColor) setAccentColor(data.accentColor);
+        // Profiles still on the old untouched default (midnight + indigo) move to the Lore look.
+        const keptOldDefault = data.themeKey === 'midnight' && (!data.accentColor || data.accentColor === '#818cf8');
+        if (data.themeKey && THEMES[data.themeKey] && !keptOldDefault) setThemeKey(data.themeKey);
+        if (data.accentColor && !keptOldDefault) setAccentColor(data.accentColor);
       } else {
         const initialProfile = {
           displayName: user.displayName || 'Lore Explorer',
@@ -1113,8 +1140,8 @@ export default function App() {
           avatar: user.photoURL || '',
           friendCode: generatedCode,
           lang: 'ar',
-          themeKey: 'midnight',
-          accentColor: '#818cf8',
+          themeKey: 'lore',
+          accentColor: '#8e5f8a',
           monthlyBudget: 3000,
           waterGoal: 2500,
           waterToday: 500,
@@ -1890,11 +1917,20 @@ Provide a structured report (in the same language as their entries, or English/A
       dir={isRTL ? 'rtl' : 'ltr'}
       style={{
         '--accent': accentColor,
+        '--rim': currentTheme.border,
         backgroundColor: currentTheme.bg,
+        backgroundImage: currentTheme.glass
+          ? `radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, ${accentColor} 30%, ${currentTheme.bg}), ${currentTheme.bg} 62%)`
+          : undefined,
+        backgroundAttachment: 'fixed',
         color: currentTheme.text
       }}
-      className="min-h-screen flex flex-col md:flex-row transition-colors duration-300 font-sans selection:bg-indigo-500 selection:text-white"
+      className={`${currentTheme.glass ? 'lore-glass' : ''} ${currentTheme.mode === 'dark' ? 'lore-dark' : ''} min-h-screen flex flex-col md:flex-row transition-colors duration-300 font-sans selection:bg-indigo-500 selection:text-white"
     >
+      {currentTheme.glass && (
+        <div className="lore-blobs" aria-hidden="true"><i /><i /></div>
+      )}
+
       {/* Toast Notification */}
       {toastMsg && (
         <div
@@ -1919,12 +1955,12 @@ Provide a structured report (in the same language as their entries, or English/A
             <div className="flex items-center gap-3">
               <div
                 className="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-lg"
-                style={{ backgroundColor: 'var(--accent)' }}
+                style={{ background: 'linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #fff))' }}
               >
                 L
               </div>
               <div>
-                <h1 className="text-xl font-bold tracking-tight">Lore</h1>
+                <h1 className="lore-script text-2xl tracking-tight">Lore</h1>
                 <p className="text-xs" style={{ color: currentTheme.muted }}>{t.tagline}</p>
               </div>
             </div>
@@ -2015,11 +2051,11 @@ Provide a structured report (in the same language as their entries, or English/A
         <div className="flex items-center gap-2.5">
           <div
             className="w-8 h-8 rounded-xl flex items-center justify-center text-white font-bold"
-            style={{ backgroundColor: 'var(--accent)' }}
+            style={{ background: 'linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #fff))' }}
           >
             L
           </div>
-          <span className="font-bold text-lg">Lore</span>
+          <span className="lore-script text-2xl">Lore</span>
         </div>
         <div className="flex items-center gap-2">
           <button
