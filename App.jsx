@@ -2782,20 +2782,6 @@ Provide a structured report (in the same language as their entries, or English/A
                     style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
                   />
 
-                  <select
-                    value={diaryMood}
-                    onChange={(e) => setDiaryMood(e.target.value)}
-                    className="px-3.5 py-3 rounded-2xl border text-xs font-semibold outline-none"
-                    style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                  >
-                    <option value="Peaceful 🌿">{lang === 'ar' ? 'هدوء 🌿' : 'Peaceful 🌿'}</option>
-                    <option value="Joyful ✨">{lang === 'ar' ? 'فرح ✨' : 'Joyful ✨'}</option>
-                    <option value="Motivated 🔥">{lang === 'ar' ? 'حماس 🔥' : 'Motivated 🔥'}</option>
-                    <option value="Reflective 🌙">{lang === 'ar' ? 'تأمل 🌙' : 'Reflective 🌙'}</option>
-                    <option value="Anxious 🌧️">{lang === 'ar' ? 'قلق 🌧️' : 'Anxious 🌧️'}</option>
-                    <option value="Tired 🍂">{lang === 'ar' ? 'تعب 🍂' : 'Tired 🍂'}</option>
-                    <option value="Grateful 💖">{lang === 'ar' ? 'امتنان 💖' : 'Grateful 💖'}</option>
-                  </select>
                 </div>
 
                 {/* Expansive Long-Form Textarea */}
@@ -2893,9 +2879,7 @@ Provide a structured report (in the same language as their entries, or English/A
                         style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs px-2.5 py-1 rounded-full font-semibold" style={{ backgroundColor: currentTheme.surface2 }}>
-                            {entry.mood}
-                          </span>
+                          <span />
                           <div className="flex items-center gap-2">
                             <span className="text-[11px]" style={{ color: currentTheme.muted }}>
                               {new Date(entry.createdAt).toLocaleDateString()}
@@ -3061,15 +3045,14 @@ Provide a structured report (in the same language as their entries, or English/A
           {/* ================================================================ */}
           {activeTab === 'timeline' && (
             <div className="space-y-4 max-w-2xl mx-auto">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-2xl font-bold">{t.timelineTitle}</h2>
+              <div className="flex items-center justify-end gap-3">
                 <button
                   onClick={() => setDmShowAdd(!dmShowAdd)}
                   className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border"
                   style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
                 >
                   <UserPlus className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                  <span>{dmShowAdd ? t.timelineTitle : t.addFriendsShort}</span>
+                  <span>{dmShowAdd ? '✕' : t.addFriendsShort}</span>
                 </button>
               </div>
 
