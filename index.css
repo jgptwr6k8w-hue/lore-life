@@ -10,11 +10,12 @@
     padding-left: calc(1rem + env(safe-area-inset-left, 0px));
     padding-right: calc(1rem + env(safe-area-inset-right, 0px));
   }
+  /* Floating pill nav: sits above the home bar instead of touching the edge. */
   .lore-bottom-nav {
-    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   }
   .lore-main {
-    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 .lore-toast {
@@ -26,7 +27,7 @@
    badge doesn't cover the buttons. The class is set in main.jsx. */
 @media (max-width: 767px) {
   .has-netlify-badge .lore-bottom-nav {
-    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   }
   .has-netlify-badge .lore-main {
     padding-bottom: calc(6rem + 64px + env(safe-area-inset-bottom, 0px));

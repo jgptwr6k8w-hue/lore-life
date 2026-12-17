@@ -195,6 +195,9 @@ const TRANSLATIONS = {
     navFitness: 'Fitness',
     navSocial: 'Friends & Feed',
     navProfile: 'Profile',
+    navMessages: 'Messages',
+    messagesTitle: 'Messages',
+    messagesSub: 'Your private chats with friends.',
     themeAndColors: 'Theme & Colors',
     appearanceStudio: 'Lore Appearance Studio',
     aestheticThemes: 'Aesthetic Themes',
@@ -352,6 +355,9 @@ const TRANSLATIONS = {
     navFitness: 'الرياضة والصحة',
     navSocial: 'الأصدقاء',
     navProfile: 'الملف الشخصي',
+    navMessages: 'الرسائل',
+    messagesTitle: 'الرسائل',
+    messagesSub: 'محادثاتك الخاصة مع صديقاتك.',
     mlUnit: 'مل',
     themeAndColors: 'الألوان والثيمات',
     appearanceStudio: 'ألوان وثيمات لور',
@@ -1863,6 +1869,7 @@ Provide a structured report (in the same language as their entries, or English/A
   const navItems = [
     { id: 'dashboard', label: t.navDashboard, icon: Sparkles },
     { id: 'diary', label: t.navDiary, icon: BookOpen },
+    { id: 'messages', label: t.navMessages, icon: MessageCircle },
     { id: 'therapist', label: t.navTherapist, icon: HeartHandshake },
     { id: 'social', label: t.navSocial, icon: Users }
   ];
@@ -2040,7 +2047,7 @@ Provide a structured report (in the same language as their entries, or English/A
       </header>
 
       <nav
-        className="lore-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-30 flex items-center justify-around py-2 px-1 border-t backdrop-blur-md"
+        className="lore-bottom-nav md:hidden fixed inset-x-3 z-30 flex items-center justify-around p-1.5 rounded-[28px] border shadow-2xl backdrop-blur-md"
         style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
       >
         {navItems.map(item => {
@@ -2050,8 +2057,10 @@ Provide a structured report (in the same language as their entries, or English/A
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className="flex flex-col items-center gap-1 p-1.5 rounded-xl text-[10px] font-medium relative"
-              style={{ color: active ? 'var(--accent)' : currentTheme.muted }}
+              className="flex-1 flex flex-col items-center gap-1 py-2 px-1 rounded-[22px] text-[10px] font-semibold relative transition-all duration-200"
+              style={active
+                ? { color: 'var(--accent)', backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)' }
+                : { color: currentTheme.muted }}
             >
               <Icon className="w-5 h-5" />
               <span className="truncate max-w-[54px]">{item.label.split(' ')[0]}</span>
@@ -3562,106 +3571,6 @@ Provide a structured report (in the same language as their entries, or English/A
                 </div>
               </div>
 
-              {/* Private 1-on-1 Direct Messaging */}
-              <div className="p-5 rounded-3xl border space-y-4" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                <h3 className="font-bold text-base flex items-center gap-2">
-                  <MessageCircle className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                  <span>{t.privateDMsTitle} ({friends.length} {t.friendsCountLabel})</span>
-                </h3>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    {friends.length === 0 ? (
-                      <p className="text-xs p-3" style={{ color: currentTheme.muted }}>
-                        {t.friendsListEmpty}
-                      </p>
-                    ) : (
-                      friends.map(f => (
-                        <button
-                          key={f.uid}
-                          onClick={() => setSelectedChatFriend(f)}
-                          className="w-full flex items-center gap-3 p-3 rounded-2xl border text-start transition-all"
-                          style={{
-                            backgroundColor: selectedChatFriend?.uid === f.uid ? 'var(--accent)' : currentTheme.surface2,
-                            color: selectedChatFriend?.uid === f.uid ? '#ffffff' : currentTheme.text,
-                            borderColor: currentTheme.border
-                          }}
-                        >
-                          <div className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center font-bold text-xs">
-                            {f.displayName?.charAt(0).toUpperCase()}
-                          </div>
-                          <span className="text-xs font-semibold truncate">{f.displayName}</span>
-                        </button>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="md:col-span-2 rounded-2xl border p-4 flex flex-col h-64" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
-                    {!selectedChatFriend ? (
-                      <div className="flex-1 flex items-center justify-center text-xs text-center" style={{ color: currentTheme.muted }}>
-                        {t.selectFriendChat}
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex-1 overflow-y-auto space-y-2 pr-1">
-                          {activeChatMessages.map((m, i) => {
-                            const mine = m.senderUid === user?.uid;
-                            const prev = activeChatMessages[i - 1];
-                            const newDay = m.createdAt && (!prev?.createdAt ||
-                              new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString());
-                            return (
-                              <React.Fragment key={m.id}>
-                                {newDay && (
-                                  <div className="flex justify-center py-1">
-                                    <span
-                                      className="px-3 py-0.5 rounded-full text-[10px] font-medium"
-                                      style={{ backgroundColor: currentTheme.surface2, color: currentTheme.muted }}
-                                    >
-                                      {formatDmDay(m.createdAt)}
-                                    </span>
-                                  </div>
-                                )}
-                                <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                                  <div
-                                    dir="auto"
-                                    className="px-3.5 py-2 rounded-2xl text-xs max-w-[75%]"
-                                    style={{
-                                      backgroundColor: mine ? 'var(--accent)' : currentTheme.surface,
-                                      color: mine ? '#ffffff' : currentTheme.text
-                                    }}
-                                  >
-                                    {m.text}
-                                  </div>
-                                  {m.createdAt && (
-                                    <span className="text-[10px] mt-0.5 px-1" style={{ color: currentTheme.muted }}>
-                                      {formatDmTime(m.createdAt)}
-                                    </span>
-                                  )}
-                                </div>
-                              </React.Fragment>
-                            );
-                          })}
-                        </div>
-                        <form onSubmit={handleSendDirectMessage} className="flex gap-2 pt-2">
-                          <input
-                            type="text"
-                            placeholder={`${t.messagePlaceholder} ${selectedChatFriend.displayName}...`}
-                            value={dmInput}
-                            onChange={(e) => setDmInput(e.target.value)}
-                            dir="auto"
-                            className="flex-1 px-3 py-2 rounded-xl border text-xs outline-none"
-                            style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: currentTheme.text }}
-                          />
-                          <button type="submit" className="px-3.5 py-2 rounded-xl text-white" style={{ backgroundColor: 'var(--accent)' }}>
-                            <Send className="w-3.5 h-3.5" />
-                          </button>
-                        </form>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
               {/* Public Diary & Artwork Feed */}
               <div className="space-y-4">
                 <h3 className="font-bold text-lg flex items-center gap-2">
@@ -3773,6 +3682,119 @@ Provide a structured report (in the same language as their entries, or English/A
                   </div>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* ================================================================ */}
+          {/* MESSAGES: full-page private chats                                */}
+          {/* ================================================================ */}
+          {activeTab === 'messages' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold">{t.messagesTitle}</h2>
+                <p className="text-sm" style={{ color: currentTheme.muted }}>{t.messagesSub}</p>
+              </div>
+
+              {/* Private 1-on-1 Direct Messaging */}
+              <div className="p-5 rounded-3xl border space-y-4" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                <h3 className="font-bold text-base flex items-center gap-2">
+                  <MessageCircle className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+                  <span>{t.privateDMsTitle} ({friends.length} {t.friendsCountLabel})</span>
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    {friends.length === 0 ? (
+                      <p className="text-xs p-3" style={{ color: currentTheme.muted }}>
+                        {t.friendsListEmpty}
+                      </p>
+                    ) : (
+                      friends.map(f => (
+                        <button
+                          key={f.uid}
+                          onClick={() => setSelectedChatFriend(f)}
+                          className="w-full flex items-center gap-3 p-3 rounded-2xl border text-start transition-all"
+                          style={{
+                            backgroundColor: selectedChatFriend?.uid === f.uid ? 'var(--accent)' : currentTheme.surface2,
+                            color: selectedChatFriend?.uid === f.uid ? '#ffffff' : currentTheme.text,
+                            borderColor: currentTheme.border
+                          }}
+                        >
+                          <div className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center font-bold text-xs">
+                            {f.displayName?.charAt(0).toUpperCase()}
+                          </div>
+                          <span className="text-xs font-semibold truncate">{f.displayName}</span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="md:col-span-2 rounded-2xl border p-4 flex flex-col h-[60vh] min-h-[320px]" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
+                    {!selectedChatFriend ? (
+                      <div className="flex-1 flex items-center justify-center text-xs text-center" style={{ color: currentTheme.muted }}>
+                        {t.selectFriendChat}
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+                          {activeChatMessages.map((m, i) => {
+                            const mine = m.senderUid === user?.uid;
+                            const prev = activeChatMessages[i - 1];
+                            const newDay = m.createdAt && (!prev?.createdAt ||
+                              new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString());
+                            return (
+                              <React.Fragment key={m.id}>
+                                {newDay && (
+                                  <div className="flex justify-center py-1">
+                                    <span
+                                      className="px-3 py-0.5 rounded-full text-[10px] font-medium"
+                                      style={{ backgroundColor: currentTheme.surface2, color: currentTheme.muted }}
+                                    >
+                                      {formatDmDay(m.createdAt)}
+                                    </span>
+                                  </div>
+                                )}
+                                <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                                  <div
+                                    dir="auto"
+                                    className="px-3.5 py-2 rounded-2xl text-xs max-w-[75%]"
+                                    style={{
+                                      backgroundColor: mine ? 'var(--accent)' : currentTheme.surface,
+                                      color: mine ? '#ffffff' : currentTheme.text
+                                    }}
+                                  >
+                                    {m.text}
+                                  </div>
+                                  {m.createdAt && (
+                                    <span className="text-[10px] mt-0.5 px-1" style={{ color: currentTheme.muted }}>
+                                      {formatDmTime(m.createdAt)}
+                                    </span>
+                                  )}
+                                </div>
+                              </React.Fragment>
+                            );
+                          })}
+                        </div>
+                        <form onSubmit={handleSendDirectMessage} className="flex gap-2 pt-2">
+                          <input
+                            type="text"
+                            placeholder={`${t.messagePlaceholder} ${selectedChatFriend.displayName}...`}
+                            value={dmInput}
+                            onChange={(e) => setDmInput(e.target.value)}
+                            dir="auto"
+                            className="flex-1 px-3 py-2 rounded-xl border text-xs outline-none"
+                            style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: currentTheme.text }}
+                          />
+                          <button type="submit" className="px-3.5 py-2 rounded-xl text-white" style={{ backgroundColor: 'var(--accent)' }}>
+                            <Send className="w-3.5 h-3.5" />
+                          </button>
+                        </form>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+
             </div>
           )}
 
