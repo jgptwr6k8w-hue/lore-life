@@ -1091,7 +1091,7 @@ export default function App() {
   // Profile State
   const [profile, setProfile] = useState({
     displayName: 'Lore Explorer',
-    bio: 'Designing an intentional, mindful, and balanced life.',
+    bio: '',
     avatar: '',
     friendCode: 'LORE01',
     monthlyBudget: 3000,
@@ -1254,7 +1254,7 @@ export default function App() {
       } else {
         const initialProfile = {
           displayName: user.displayName || 'Lore Explorer',
-          bio: 'Designing an intentional, mindful, and balanced life.',
+          bio: '',
           avatar: user.photoURL || '',
           friendCode: generatedCode,
           lang: 'ar',
@@ -2735,13 +2735,13 @@ Provide a structured report (in the same language as their entries, or English/A
                     className="px-3.5 py-3 rounded-2xl border text-xs font-semibold outline-none"
                     style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
                   >
-                    <option value="Peaceful 🌿">Peaceful 🌿</option>
-                    <option value="Joyful ✨">Joyful ✨</option>
-                    <option value="Motivated 🔥">Motivated 🔥</option>
-                    <option value="Reflective 🌙">Reflective 🌙</option>
-                    <option value="Anxious 🌧️">Anxious 🌧️</option>
-                    <option value="Tired 🍂">Tired 🍂</option>
-                    <option value="Grateful 💖">Grateful 💖</option>
+                    <option value="Peaceful 🌿">{lang === 'ar' ? 'هادئة 🌿' : 'Peaceful 🌿'}</option>
+                    <option value="Joyful ✨">{lang === 'ar' ? 'فرحانة ✨' : 'Joyful ✨'}</option>
+                    <option value="Motivated 🔥">{lang === 'ar' ? 'متحمسة 🔥' : 'Motivated 🔥'}</option>
+                    <option value="Reflective 🌙">{lang === 'ar' ? 'أتأمل 🌙' : 'Reflective 🌙'}</option>
+                    <option value="Anxious 🌧️">{lang === 'ar' ? 'قلقانة 🌧️' : 'Anxious 🌧️'}</option>
+                    <option value="Tired 🍂">{lang === 'ar' ? 'تعبانة 🍂' : 'Tired 🍂'}</option>
+                    <option value="Grateful 💖">{lang === 'ar' ? 'ممتنة 💖' : 'Grateful 💖'}</option>
                   </select>
                 </div>
 
@@ -2831,10 +2831,7 @@ Provide a structured report (in the same language as their entries, or English/A
                   <span>{t.privateVaultTitle} ({privateDiaries.length})</span>
                 </h3>
 
-                {privateDiaries.length === 0 ? (
-                  <div className="p-8 rounded-3xl border text-center" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  </div>
-                ) : (
+                {privateDiaries.length === 0 ? null : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {privateDiaries.map(entry => (
                       <div
