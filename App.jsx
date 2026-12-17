@@ -288,6 +288,7 @@ const TRANSLATIONS = {
     analyzingLifeBtn: 'Analyzing Your Diaries & Life...',
     insightReportTitle: 'Evidence-Based Psychological & Life Insight Report',
     drLoreSubtitle: 'Strictly Private Safe Space • Supports Arabic & English',
+    drLoreName: 'Dr. Lore (CBT / ACT / Life Coach)',
     aiWelcomeMsg: 'I am your personal evidence-based therapist and life coach. Whether you are feeling overwhelmed, studying for exams, processing emotions, or planning your future—share whatever is on your mind in Arabic or English.',
     aiReflecting: 'Reflecting with empathy & clinical insight...',
     aiInputPlaceholder: "Share how you're feeling or ask for life coaching...",
@@ -449,6 +450,7 @@ const TRANSLATIONS = {
     analyzingLifeBtn: 'جاري تحليل يومياتك...',
     insightReportTitle: 'تقرير التحليل وخطة التطوير',
     drLoreSubtitle: 'مساحة آمنة وخاصة • بالعربي والإنجليزي',
+    drLoreName: 'د. لور • معالجتك ومدربتك',
     aiWelcomeMsg: 'أهلاً فيك، أنا هنا أسمعك وأساعدك. سواء كنتِ مضغوطة، أو تذاكرين لاختبار، أو تبين ترتبين أهدافك، احكي لي وش في بالك.',
     aiReflecting: 'أفكر في كلامك...',
     aiInputPlaceholder: 'احكي لي عن مشاعرك أو اطلبي نصيحة...',
@@ -1129,10 +1131,16 @@ export default function App() {
         setProfile(prev => ({ ...prev, ...data }));
         if (data.friendCode) setCustomCodeInput(data.friendCode);
         if (data.lang && (data.lang === 'ar' || data.lang === 'en')) setLang(data.lang);
-        // Profiles still on the old untouched default (midnight + indigo) move to the Lore look.
-        const keptOldDefault = data.themeKey === 'midnight' && (!data.accentColor || data.accentColor === '#818cf8');
-        if (data.themeKey && THEMES[data.themeKey] && !keptOldDefault) setThemeKey(data.themeKey);
-        if (data.accentColor && !keptOldDefault) setAccentColor(data.accentColor);
+        // One-time switch of every account to the Lore Company glass look (lookVersion 2).
+        // After that, whatever theme the user picks is kept.
+        if (data.lookVersion !== 2) {
+          setThemeKey('lore');
+          setAccentColor('#8e5f8a');
+          setDoc(profileRef, { themeKey: 'lore', accentColor: '#8e5f8a', lookVersion: 2 }, { merge: true }).catch(console.error);
+        } else {
+          if (data.themeKey && THEMES[data.themeKey]) setThemeKey(data.themeKey);
+          if (data.accentColor) setAccentColor(data.accentColor);
+        }
       } else {
         const initialProfile = {
           displayName: user.displayName || 'Lore Explorer',
@@ -1142,6 +1150,7 @@ export default function App() {
           lang: 'ar',
           themeKey: 'lore',
           accentColor: '#8e5f8a',
+          lookVersion: 2,
           monthlyBudget: 3000,
           waterGoal: 2500,
           waterToday: 500,
@@ -1903,10 +1912,13 @@ Provide a structured report (in the same language as their entries, or English/A
 
   if (!authReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ background: 'radial-gradient(120% 90% at 85% 0%, #d9bfd6, #e9dbe7 62%)', color: '#1c1c1e' }}
+      >
         <div className="flex flex-col items-center gap-3">
-          <Sparkles className="w-10 h-10 text-indigo-400 animate-spin" />
-          <p className="text-sm tracking-widest uppercase text-slate-400">Initializing Lore OS...</p>
+          <Sparkles className="w-10 h-10 animate-spin" style={{ color: '#8e5f8a' }} />
+          <p className="lore-script text-3xl" style={{ color: '#8e5f8a' }}>Lore</p>
         </div>
       </div>
     );
@@ -3079,7 +3091,7 @@ Provide a structured report (in the same language as their entries, or English/A
                       <HeartHandshake className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-sm font-bold">Dr. Lore (CBT / ACT / Life Coach)</p>
+                      <p className="text-sm font-bold">{t.drLoreName}</p>
                       <p className="text-[11px]" style={{ color: currentTheme.muted }}>{t.drLoreSubtitle}</p>
                     </div>
                   </div>
