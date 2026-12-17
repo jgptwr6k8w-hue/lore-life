@@ -3082,7 +3082,7 @@ Provide a structured report (in the same language as their entries, or English/A
                     )}
                     <textarea
                       value={postText}
-                      onChange={(e) => setPostText(e.target.value.slice(0, 280))}
+                      onChange={(e) => setPostText(e.target.value)}
                       placeholder={t.composePlaceholder}
                       rows={postText ? 3 : 2}
                       dir="auto"
@@ -3104,11 +3104,6 @@ Provide a structured report (in the same language as their entries, or English/A
                     <span>{t.goalModeBtn}</span>
                   </button>
                   <div className="flex items-center gap-3">
-                    {postText.length > 0 && (
-                      <span className="text-[11px]" style={{ color: postText.length > 260 ? '#e11d48' : currentTheme.muted }}>
-                        {280 - postText.length}
-                      </span>
-                    )}
                     <button
                       type="submit"
                       disabled={postMode === 'goal' ? !postGoalTitle.trim() : !postText.trim()}
