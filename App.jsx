@@ -403,24 +403,24 @@ const TRANSLATIONS = {
     navSettings: 'الإعدادات',
     addFriendsShort: 'إضافة',
     backToChats: 'المحادثات',
-    searchChats: 'ابحثي عن محادثة...',
+    searchChats: 'بحث',
     noChatsTitle: 'ما فيه محادثات بعد',
-    youPrefix: 'أنتِ: ',
-    startChatHint: 'اضغطي عشان تبدين المحادثة',
-    sayHiHint: 'قولي هلا 👋',
+    youPrefix: 'أنت: ',
+    startChatHint: '',
+    sayHiHint: '',
     messageInputPlaceholder: 'رسالة...',
     stickerLabel: 'ستيكر 🐱',
-    gifFromPhone: 'اختاري GIF من جوالك',
-    gifLinkPlaceholder: 'أو الصقي رابط GIF (Giphy / Tenor)',
-    gifHint: 'من Giphy أو Tenor: اضغطي مشاركة ← نسخ رابط الـGIF، والصقيه هنا.',
+    gifFromPhone: 'GIF من الجهاز',
+    gifLinkPlaceholder: 'رابط GIF',
+    gifHint: '',
     sendBtn: 'إرسال',
     messagesTitle: 'الرسائل',
-    messagesSub: 'محادثاتك الخاصة مع صديقاتك.',
+    messagesSub: '',
     mlUnit: 'مل',
     themeAndColors: 'الألوان والثيمات',
     appearanceStudio: 'ألوان وثيمات لور',
     aestheticThemes: 'ثيمات جاهزة',
-    customAccentColor: 'اختاري لونك الخاص',
+    customAccentColor: 'لون خاص',
     done: 'تم',
     guestCloudSync: 'مزامنة فورية مع السحابة',
     signIn: 'تسجيل الدخول',
@@ -441,44 +441,44 @@ const TRANSLATIONS = {
     goalLabel: 'الهدف',
     diaryEntries: 'تدوينات اليوميات',
     mindfulReflections: 'خواطر وتأملات',
-    syncAccountBtn: 'سجّلي دخولك لحفظ بياناتك',
+    syncAccountBtn: 'تسجيل الدخول',
     talkToTherapistBtn: 'لايف كوتش',
     appointmentsAgenda: 'مواعيد اليوم',
     manageAll: 'عرض الكل ←',
     addAppointmentPlaceholder: 'موعد جديد',
-    clearAgenda: 'جدولك فاضي حاليًا. أضيفي أول موعد من الأعلى!',
+    clearAgenda: '',
     lifeGoalsMilestones: 'أهدافي وإنجازاتي',
     newGoalPlaceholder: 'هدف جديد',
     addBtn: 'إضافة',
-    firstGoalEmpty: 'اكتبي أول هدف لك من الأعلى وتابعي تقدمك!',
+    firstGoalEmpty: '',
     studyHubTitle: 'المذاكرة والمهام والملاحظات',
-    studyHubSub: 'نظّمي جلسات مذاكرتك ومهامك وملاحظاتك في مكان واحد.',
+    studyHubSub: '',
     dailyTasksTitle: 'مهام اليوم',
-    addTaskPlaceholder: 'أضيفي مهمة أو موضوع مذاكرة...',
+    addTaskPlaceholder: 'مهمة جديدة',
     dailyTimetableTitle: 'جدول اليوم',
     subjectPlaceholder: 'اسم المادة أو الجلسة...',
     smartNotebook: 'دفتر الملاحظات',
     newNote: 'ملاحظة جديدة',
-    noNotesYet: 'ما فيه ملاحظات بعد. اكتبي أول ملاحظة!',
+    noNotesYet: '',
     noteTitlePlaceholder: 'عنوان الملاحظة...',
-    noteBodyPlaceholder: 'اكتبي ملاحظاتك أو ملخصاتك أو أفكارك هنا...',
+    noteBodyPlaceholder: '',
     saveNoteBtn: 'حفظ الملاحظة',
     diaryStudioTitle: 'اليوميات والرسم',
-    diaryStudioSub: 'اكتبي يومياتك بحرية، وارسمي بقلم الآيباد، واختاري تكون خاصة لك أو تشاركينها مع صديقاتك.',
-    openCanvasBtn: 'افتحي لوحة الرسم',
+    diaryStudioSub: '',
+    openCanvasBtn: 'لوحة الرسم',
     hideCanvasBtn: 'إخفاء لوحة الرسم',
     entryTitlePlaceholder: 'العنوان',
     entryBodyPlaceholder: '',
     attachPhoto: 'إرفاق صورة',
     drawStickers: 'رسم وملصقات',
-    privateOnlyMe: 'خاصة (لي وحدي)',
-    publicFriends: 'للصديقات فقط',
+    privateOnlyMe: 'خاص',
+    publicFriends: 'للأصدقاء',
     saveEntryBtn: 'حفظ اليومية',
     privateVaultTitle: 'يومياتي الخاصة',
     privateVaultEmpty: 'يومياتك الخاصة محفوظة لك وحدك، وما يقدر أحد غيرك يشوفها.',
     therapistTitle: 'لايف كوتش',
     therapistSub: 'مبني على أساليب علم النفس المثبتة (CBT وACT وDBT)، بخصوصية تامة.',
-    analyzeLifeBtn: 'حلّل يومياتي واقترح خطة لتطويري',
+    analyzeLifeBtn: 'تحليل يومياتي',
     analyzingLifeBtn: 'جاري تحليل يومياتك...',
     insightReportTitle: 'تقرير التحليل وخطة التطوير',
     drLoreSubtitle: 'مساحة آمنة وخاصة • بالعربي والإنجليزي',
@@ -487,7 +487,7 @@ const TRANSLATIONS = {
     aiReflecting: 'أفكر في كلامك...',
     aiInputPlaceholder: '',
     financeTitle: 'المالية والميزانية',
-    financeSub: 'تابعي دخلك ومصاريفك والتزمي بميزانيتك الشهرية.',
+    financeSub: '',
     totalIncome: 'إجمالي الدخل',
     totalExpenses: 'إجمالي المصاريف',
     monthlyBudgetLimit: 'الميزانية الشهرية',
@@ -498,21 +498,21 @@ const TRANSLATIONS = {
     amountPlaceholder: 'المبلغ',
     saveBtn: 'حفظ',
     fitnessTitle: 'الرياضة والصحة',
-    fitnessSub: 'رتّبي تمارينك الأسبوعية، وسجّلي إنجازاتك، وتابعي شرب الماء.',
+    fitnessSub: '',
     dailyHydration: 'شرب الماء اليوم',
     cupBtn: '+ كوب 250 مل',
     bottleBtn: '+ قارورة 500 مل',
     resetBtn: 'تصفير',
     wellnessStreak: 'أيام الالتزام',
     daysLabel: 'يوم 🔥',
-    streakSub: 'الاستمرار يفرق كثير في صحتك وطاقتك.',
-    checkInBtn: '+ سجّلي إنجاز اليوم',
+    streakSub: '',
+    checkInBtn: '+ تسجيل إنجاز اليوم',
     weeklyWorkout: 'تمارين الأسبوع',
-    exercisePlaceholder: 'اسم التمرين (مثل: سكوات، مشي سريع، كارديو)',
+    exercisePlaceholder: 'اسم التمرين',
     setsPlaceholder: 'الجولات والتكرار (مثل: 4×12)',
     addWorkoutBtn: 'إضافة تمرين',
-    socialTitle: 'الصديقات والأهداف المشتركة',
-    socialSub: 'اختاري كودك الخاص، أضيفي صديقاتك، وحطّوا أهداف مشتركة، وتكلموا على الخاص.',
+    socialTitle: 'الأصدقاء',
+    socialSub: '',
     yourFriendCode: 'كودك',
     customizeCodePlaceholder: 'كودك',
     claimCodeBtn: 'حفظ الكود',
@@ -524,31 +524,31 @@ const TRANSLATIONS = {
     incomingRequests: 'الطلبات',
     acceptBtn: 'قبول',
     sharedGoalsTitle: 'أهداف مشتركة',
-    sharedGoalPlaceholder: 'هدف مشترك (مثل: تحدي مذاكرة 30 يوم)...',
-    selectFriendOpt: 'اختاري صديقة...',
-    startBtn: 'ابدئي',
-    sharedGoalsEmpty: 'أضيفي صديقتك وابدأوا هدف مشترك تتابعون فيه تقدمكم!',
-    youLabel: 'أنتِ',
+    sharedGoalPlaceholder: 'هدف مشترك',
+    selectFriendOpt: 'اختيار صديق...',
+    startBtn: 'ابدأ',
+    sharedGoalsEmpty: '',
+    youLabel: 'أنت',
     privateDMsTitle: 'الرسائل الخاصة',
-    friendsCountLabel: 'صديقات',
-    friendsListEmpty: 'ما عندك صديقات بعد. شاركي كودك مع صديقتك!',
-    selectFriendChat: 'اختاري صديقة من القائمة عشان تبدين المحادثة.',
-    messagePlaceholder: 'اكتبي رسالة لـ',
-    publicFeedTitle: 'يوميات ورسومات الصديقات',
-    publicFeedEmpty: 'ما فيه منشورات بعد. اختاري "للصديقات فقط" في صفحة اليوميات عشان تشاركين أول يومية!',
+    friendsCountLabel: 'أصدقاء',
+    friendsListEmpty: '',
+    selectFriendChat: '',
+    messagePlaceholder: 'رسالة إلى',
+    publicFeedTitle: 'يوميات الأصدقاء',
+    publicFeedEmpty: '',
     likesLabel: 'إعجاب',
     repliesLabel: 'ردود',
-    replyPlaceholder: 'اكتبي ردًا لطيفًا...',
+    replyPlaceholder: 'رد...',
     replyBtn: 'رد',
     profileTitle: 'الإعدادات',
-    profileSub: 'عدّلي صورتك واسمك وكودك ولغة التطبيق.',
+    profileSub: '',
     uploadPhotoBtn: 'رفع صورة',
     displayNameLabel: 'الاسم',
     bioLabel: 'نبذة عنك',
     saveProfileBtn: 'حفظ التعديلات',
     accountStatus: 'حالة الحساب',
-    guestStatusDesc: 'أنتِ حاليًا تستخدمين التطبيق كضيفة.',
-    signedInAs: 'مسجلة الدخول باسم',
+    guestStatusDesc: 'حساب ضيف',
+    signedInAs: 'مسجّل باسم',
     attachArtworkBtn: 'إرفاق الرسمة في اليومية',
     toolPen: 'قلم',
     toolMarker: 'ماركر',
@@ -561,7 +561,7 @@ const TRANSLATIONS = {
     clearBtn: 'مسح الكل',
     sizeLabel: 'الحجم',
     opacityLabel: 'الشفافية',
-    stampHint: 'المسي اللوحة بإصبعك أو بقلم الآيباد عشان تحطين الملصق:'
+    stampHint: 'اضغط على اللوحة لوضع الملصق:'
   }
 };
 
@@ -1971,7 +1971,7 @@ Provide a structured report (in the same language as their entries, or English/A
       });
     } catch (err) {
       console.error(err);
-      showToast(lang === 'ar' ? 'ما انرسلت الرسالة، جربي مرة ثانية' : 'Message not sent, try again');
+      showToast(lang === 'ar' ? 'ما انرسلت الرسالة، حاول مرة ثانية' : 'Message not sent, try again');
     }
   };
 
@@ -1989,7 +1989,7 @@ Provide a structured report (in the same language as their entries, or English/A
     e.target.value = '';
     if (!file) return;
     if (file.size > 700 * 1024) {
-      showToast(lang === 'ar' ? 'الـGIF كبير، اختاري واحد أصغر من 700KB' : 'GIF too big, pick one under 700KB');
+      showToast(lang === 'ar' ? 'الـGIF كبير (الحد 700KB)' : 'GIF too big, pick one under 700KB');
       return;
     }
     const reader = new FileReader();
@@ -2005,7 +2005,7 @@ Provide a structured report (in the same language as their entries, or English/A
     e.preventDefault();
     const url = gifLinkInput.trim();
     if (!/^https:\/\/\S+$/i.test(url)) {
-      showToast(lang === 'ar' ? 'الصقي رابط يبدأ بـ https' : 'Paste a link starting with https');
+      showToast(lang === 'ar' ? 'الرابط لازم يبدأ بـ https' : 'Paste a link starting with https');
       return;
     }
     await sendDm({ kind: 'gif', gifUrl: url });
@@ -2735,13 +2735,13 @@ Provide a structured report (in the same language as their entries, or English/A
                     className="px-3.5 py-3 rounded-2xl border text-xs font-semibold outline-none"
                     style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
                   >
-                    <option value="Peaceful 🌿">{lang === 'ar' ? 'هادئة 🌿' : 'Peaceful 🌿'}</option>
-                    <option value="Joyful ✨">{lang === 'ar' ? 'فرحانة ✨' : 'Joyful ✨'}</option>
-                    <option value="Motivated 🔥">{lang === 'ar' ? 'متحمسة 🔥' : 'Motivated 🔥'}</option>
-                    <option value="Reflective 🌙">{lang === 'ar' ? 'أتأمل 🌙' : 'Reflective 🌙'}</option>
-                    <option value="Anxious 🌧️">{lang === 'ar' ? 'قلقانة 🌧️' : 'Anxious 🌧️'}</option>
-                    <option value="Tired 🍂">{lang === 'ar' ? 'تعبانة 🍂' : 'Tired 🍂'}</option>
-                    <option value="Grateful 💖">{lang === 'ar' ? 'ممتنة 💖' : 'Grateful 💖'}</option>
+                    <option value="Peaceful 🌿">{lang === 'ar' ? 'هدوء 🌿' : 'Peaceful 🌿'}</option>
+                    <option value="Joyful ✨">{lang === 'ar' ? 'فرح ✨' : 'Joyful ✨'}</option>
+                    <option value="Motivated 🔥">{lang === 'ar' ? 'حماس 🔥' : 'Motivated 🔥'}</option>
+                    <option value="Reflective 🌙">{lang === 'ar' ? 'تأمل 🌙' : 'Reflective 🌙'}</option>
+                    <option value="Anxious 🌧️">{lang === 'ar' ? 'قلق 🌧️' : 'Anxious 🌧️'}</option>
+                    <option value="Tired 🍂">{lang === 'ar' ? 'تعب 🍂' : 'Tired 🍂'}</option>
+                    <option value="Grateful 💖">{lang === 'ar' ? 'امتنان 💖' : 'Grateful 💖'}</option>
                   </select>
                 </div>
 
