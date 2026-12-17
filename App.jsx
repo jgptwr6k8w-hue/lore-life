@@ -3139,7 +3139,7 @@ Provide a structured report (in the same language as their entries, or English/A
               </form>
 
               {/* Feed */}
-              <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+              {publicDiaries.length > 0 && <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
                 {publicDiaries.map((entry, idx) => {
                   const likes = Array.isArray(entry.likes) ? entry.likes : [];
                   const comments = Array.isArray(entry.comments) ? entry.comments : [];
@@ -3244,7 +3244,7 @@ Provide a structured report (in the same language as their entries, or English/A
                     </article>
                   );
                 })}
-              </div>
+              </div>}
               </>)}
             </div>
           )}
