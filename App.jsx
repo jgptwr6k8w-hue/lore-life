@@ -225,6 +225,11 @@ const TRANSLATIONS = {
     navSocial: 'Friends & Feed',
     navProfile: 'Profile',
     navMessages: 'Messages',
+    timelineTitle: 'Timeline',
+    composePlaceholder: 'New post',
+    goalTitlePlaceholder: 'Goal',
+    goalModeBtn: 'Goal',
+    postBtn: 'Post',
     navSettings: 'Settings',
     addFriendsShort: 'Add',
     backToChats: 'Chats',
@@ -400,6 +405,11 @@ const TRANSLATIONS = {
     navSocial: 'الأصدقاء',
     navProfile: 'الملف الشخصي',
     navMessages: 'الرسائل',
+    timelineTitle: 'التايم لاين',
+    composePlaceholder: 'تغريدة جديدة',
+    goalTitlePlaceholder: 'الهدف',
+    goalModeBtn: 'هدف',
+    postBtn: 'نشر',
     navSettings: 'الإعدادات',
     addFriendsShort: 'إضافة',
     backToChats: 'المحادثات',
@@ -1166,6 +1176,10 @@ export default function App() {
   const [dmInput, setDmInput] = useState('');
   const [dmSearch, setDmSearch] = useState('');
   const [dmShowAdd, setDmShowAdd] = useState(false);
+  const [postText, setPostText] = useState('');
+  const [postMode, setPostMode] = useState('post'); // 'post' | 'goal'
+  const [postGoalTitle, setPostGoalTitle] = useState('');
+  const [openThreads, setOpenThreads] = useState({});
   const [dmPanel, setDmPanel] = useState(null); // null | 'stickers' | 'gif'
   const [gifLinkInput, setGifLinkInput] = useState('');
   const chatEndRef = useRef(null);
@@ -1766,6 +1780,47 @@ export default function App() {
     setCommentInputs(prev => ({ ...prev, [entry.id]: '' }));
   };
 
+  // Timeline posts live in public_diaries, so the author and their friends see them.
+  const publishPost = async (e) => {
+    e.preventDefault();
+    if (!user) return;
+    const isGoal = postMode === 'goal';
+    if (isGoal ? !postGoalTitle.trim() : !postText.trim()) return;
+    try {
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'), {
+        kind: isGoal ? 'goal' : 'post',
+        authorUid: user.uid,
+        authorName: profile.displayName,
+        authorAvatar: profile.avatar || '',
+        authorCode: profile.friendCode || '',
+        body: postText.trim(),
+        ...(isGoal ? { goalTitle: postGoalTitle.trim(), goalProgress: 0 } : {}),
+        likes: [],
+        comments: [],
+        createdAt: Date.now()
+      });
+      setPostText('');
+      setPostGoalTitle('');
+      setPostMode('post');
+    } catch (err) {
+      console.error(err);
+      showToast(lang === 'ar' ? 'ما انتشرت، حاول مرة ثانية' : 'Could not post, try again');
+    }
+  };
+
+  const updateGoalPostProgress = async (entry, value) => {
+    if (!user || entry.authorUid !== user.uid) return;
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', entry.id), {
+      goalProgress: Number(value)
+    });
+  };
+
+  const deletePost = async (entry) => {
+    if (!user || entry.authorUid !== user.uid) return;
+    if (!window.confirm(lang === 'ar' ? 'حذف التغريدة؟' : 'Delete this post?')) return;
+    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', entry.id));
+  };
+
   // ==========================================================================
   // AI THERAPIST, LIFE COACH & JOURNAL ANALYZER
   // ==========================================================================
@@ -2097,6 +2152,7 @@ Provide a structured report (in the same language as their entries, or English/A
   const navItems = [
     { id: 'dashboard', label: t.navDashboard, icon: Sparkles },
     { id: 'diary', label: t.navDiary, icon: BookOpen },
+    { id: 'timeline', label: t.timelineTitle, icon: PlusSquare },
     { id: 'messages', label: t.navMessages, icon: MessageCircle },
     { id: 'therapist', label: t.navTherapist, icon: HeartHandshake },
     { id: 'profile', label: t.navSettings, icon: SettingsIcon }
@@ -2290,14 +2346,11 @@ Provide a structured report (in the same language as their entries, or English/A
           { id: 'profile', icon: null, label: t.navSettings }
         ].map(item => {
           const Icon = item.icon;
-          const active = activeTab === item.id;
+          const active = activeTab === item.id || (item.id === 'create' && activeTab === 'timeline');
           const go = () => {
             if (item.id === 'create') {
-              setActiveTab('diary');
-              setTimeout(() => {
-                const el = document.querySelector('[data-diary-title]');
-                if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus(); }
-              }, 60);
+              setActiveTab('timeline');
+              setDmShowAdd(false);
             } else {
               setActiveTab(item.id);
             }
@@ -3003,6 +3056,199 @@ Provide a structured report (in the same language as their entries, or English/A
           {/* ================================================================ */}
           {/* MESSAGES: full-page private chats                                */}
           {/* ================================================================ */}
+          {/* ================================================================ */}
+          {/* TIMELINE: Twitter-style posts + shared goals                     */}
+          {/* ================================================================ */}
+          {activeTab === 'timeline' && (
+            <div className="space-y-4 max-w-2xl mx-auto">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-2xl font-bold">{t.timelineTitle}</h2>
+                <button
+                  onClick={() => setDmShowAdd(!dmShowAdd)}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border"
+                  style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
+                >
+                  <UserPlus className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                  <span>{dmShowAdd ? t.timelineTitle : t.addFriendsShort}</span>
+                </button>
+              </div>
+
+              {!dmShowAdd && (<>
+              {/* Composer */}
+              <form
+                onSubmit={publishPost}
+                className="p-4 rounded-3xl border"
+                style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
+              >
+                <div className="flex gap-3">
+                  {renderDmAvatar({ avatar: profile.avatar, displayName: profile.displayName }, 42)}
+                  <div className="flex-1 min-w-0 space-y-2">
+                    {postMode === 'goal' && (
+                      <div className="flex items-center gap-2 px-3 py-2 rounded-2xl" style={{ backgroundColor: currentTheme.surface2 }}>
+                        <Target className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                        <input
+                          type="text"
+                          value={postGoalTitle}
+                          onChange={(e) => setPostGoalTitle(e.target.value)}
+                          placeholder={t.goalTitlePlaceholder}
+                          dir="auto"
+                          className="flex-1 min-w-0 bg-transparent outline-none text-sm font-semibold"
+                          style={{ color: currentTheme.text }}
+                        />
+                      </div>
+                    )}
+                    <textarea
+                      value={postText}
+                      onChange={(e) => setPostText(e.target.value.slice(0, 280))}
+                      placeholder={t.composePlaceholder}
+                      rows={postText ? 3 : 2}
+                      dir="auto"
+                      className="w-full bg-transparent outline-none resize-none text-[15px] leading-relaxed"
+                      style={{ color: currentTheme.text }}
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-2 mt-1 border-t" style={{ borderColor: currentTheme.border }}>
+                  <button
+                    type="button"
+                    onClick={() => setPostMode(postMode === 'goal' ? 'post' : 'goal')}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold"
+                    style={postMode === 'goal'
+                      ? { backgroundColor: 'var(--accent)', color: '#fff' }
+                      : { color: 'var(--accent)', backgroundColor: 'color-mix(in srgb, var(--accent) 14%, transparent)' }}
+                  >
+                    <Target className="w-4 h-4" />
+                    <span>{t.goalModeBtn}</span>
+                  </button>
+                  <div className="flex items-center gap-3">
+                    {postText.length > 0 && (
+                      <span className="text-[11px]" style={{ color: postText.length > 260 ? '#e11d48' : currentTheme.muted }}>
+                        {280 - postText.length}
+                      </span>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={postMode === 'goal' ? !postGoalTitle.trim() : !postText.trim()}
+                      className="px-5 py-2 rounded-full text-white text-sm font-bold disabled:opacity-40"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {t.postBtn}
+                    </button>
+                  </div>
+                </div>
+              </form>
+
+              {/* Feed */}
+              <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                {publicDiaries.map((entry, idx) => {
+                  const likes = Array.isArray(entry.likes) ? entry.likes : [];
+                  const comments = Array.isArray(entry.comments) ? entry.comments : [];
+                  const liked = likes.includes(user?.uid);
+                  const mineEntry = entry.authorUid === user?.uid;
+                  const isGoal = entry.kind === 'goal';
+                  const open = !!openThreads[entry.id];
+                  return (
+                    <article key={entry.id} className="px-4 py-3.5" style={{ borderTop: idx ? `1px solid ${currentTheme.border}` : 'none' }}>
+                      <div className="flex gap-3">
+                        {renderDmAvatar({ avatar: entry.authorAvatar, displayName: entry.authorName }, 42)}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5 text-sm">
+                            <span className="font-bold truncate">{entry.authorName}</span>
+                            <span className="text-xs shrink-0" style={{ color: currentTheme.muted }}>
+                              · {entry.createdAt ? formatDmListTime(entry.createdAt) : ''}
+                            </span>
+                            {mineEntry && (
+                              <button onClick={() => deletePost(entry)} className="ms-auto p-1 opacity-50 hover:opacity-100" aria-label="delete">
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          {!isGoal && entry.kind !== 'post' && entry.title && (
+                            <p dir="auto" className="font-semibold text-sm mt-0.5">{entry.title}</p>
+                          )}
+                          {entry.body && (
+                            <p dir="auto" className="text-[15px] leading-relaxed mt-0.5 whitespace-pre-wrap break-words">{entry.body}</p>
+                          )}
+                          {entry.photo && <img src={entry.photo} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-cover border" style={{ borderColor: currentTheme.border }} />}
+                          {entry.artwork && <img src={entry.artwork} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-contain border bg-white" style={{ borderColor: currentTheme.border }} />}
+
+                          {isGoal && (
+                            <div className="mt-2 p-3 rounded-2xl border" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
+                              <div className="flex items-center justify-between gap-2">
+                                <span dir="auto" className="flex items-center gap-1.5 text-sm font-bold min-w-0">
+                                  <Target className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                                  <span className="truncate">{entry.goalTitle}</span>
+                                </span>
+                                <span className="text-xs font-bold" style={{ color: 'var(--accent)' }}>{entry.goalProgress || 0}%</span>
+                              </div>
+                              <div className="h-2 rounded-full mt-2 overflow-hidden" style={{ backgroundColor: currentTheme.border }}>
+                                <div className="h-full rounded-full transition-all" style={{ width: `${entry.goalProgress || 0}%`, backgroundColor: 'var(--accent)' }} />
+                              </div>
+                              {mineEntry && (
+                                <input
+                                  type="range" min="0" max="100" step="5"
+                                  value={entry.goalProgress || 0}
+                                  onChange={(e) => updateGoalPostProgress(entry, e.target.value)}
+                                  className="w-full mt-2 accent-[var(--accent)]"
+                                />
+                              )}
+                            </div>
+                          )}
+
+                          {/* Actions */}
+                          <div className="flex items-center gap-6 mt-2.5" style={{ color: currentTheme.muted }}>
+                            <button onClick={() => setOpenThreads(p => ({ ...p, [entry.id]: !p[entry.id] }))} className="flex items-center gap-1.5 text-xs">
+                              <MessageCircle className="w-[18px] h-[18px]" />
+                              <span>{comments.length || ''}</span>
+                            </button>
+                            <button onClick={() => toggleLikePublicDiary(entry)} className="flex items-center gap-1.5 text-xs" style={liked ? { color: '#f91880' } : undefined}>
+                              <Heart className="w-[18px] h-[18px]" fill={liked ? '#f91880' : 'none'} />
+                              <span>{likes.length || ''}</span>
+                            </button>
+                          </div>
+
+                          {/* Replies */}
+                          {open && (
+                            <div className="mt-3 space-y-2.5">
+                              {comments.map(c => (
+                                <div key={c.id} className="flex gap-2">
+                                  {renderDmAvatar({ displayName: c.authorName }, 28)}
+                                  <div className="flex-1 min-w-0 px-3 py-2 rounded-2xl" style={{ backgroundColor: currentTheme.surface2 }}>
+                                    <p className="text-xs font-bold">{c.authorName}</p>
+                                    <p dir="auto" className="text-sm break-words">{c.text}</p>
+                                  </div>
+                                </div>
+                              ))}
+                              <form
+                                onSubmit={(e) => { e.preventDefault(); addCommentPublicDiary(entry); }}
+                                className="flex items-center gap-2"
+                              >
+                                <input
+                                  type="text"
+                                  value={commentInputs[entry.id] || ''}
+                                  onChange={(e) => setCommentInputs(p => ({ ...p, [entry.id]: e.target.value }))}
+                                  placeholder={t.replyPlaceholder}
+                                  dir="auto"
+                                  className="flex-1 min-w-0 px-3 py-2 rounded-full border text-sm outline-none"
+                                  style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
+                                />
+                                <button type="submit" className="px-3 py-2 rounded-full text-white text-xs font-bold" style={{ backgroundColor: 'var(--accent)' }}>
+                                  {t.replyBtn}
+                                </button>
+                              </form>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              </>)}
+            </div>
+          )}
+
           {activeTab === 'messages' && (
             <div className="space-y-5">
               {/* Inbox header */}
@@ -3380,7 +3626,7 @@ Provide a structured report (in the same language as their entries, or English/A
           {/* ================================================================ */}
           {/* TAB 7: FRIENDS, PUBLIC DIARY FEED, SHARED GOALS & PRIVATE CHAT   */}
           {/* ================================================================ */}
-          {activeTab === 'messages' && dmShowAdd && !selectedChatFriend && (
+          {(activeTab === 'messages' || activeTab === 'timeline') && dmShowAdd && !selectedChatFriend && (
             <div className="space-y-6">
               {/* Custom Friend Code Selector & Add Friend Row */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
