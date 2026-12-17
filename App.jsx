@@ -115,31 +115,6 @@ async function callGeminiAPI({ prompt, systemInstruction = '', temperature = 0.7
 // CURATED AESTHETIC THEMES & STICKERS
 // ============================================================================
 const THEMES = {
-  // Y2K "made 4 the internet" look: pink retro windows, pixels, sparkles
-  y2k: {
-    name: 'Y2K Dollhouse 💖',
-    mode: 'light',
-    y2k: true,
-    bg: '#fde4f2',
-    surface: '#fff6fb',
-    surface2: '#ffeaf6',
-    border: '#f7a8d4',
-    text: '#3a1030',
-    muted: '#9b5b86',
-    defaultAccent: '#ff3d9a'
-  },
-  y2kNight: {
-    name: 'Y2K Heart Smasher 🌙',
-    mode: 'dark',
-    y2k: true,
-    bg: '#2a0f22',
-    surface: '#3a1630',
-    surface2: '#4a1d3d',
-    border: '#a0447f',
-    text: '#ffd6ec',
-    muted: '#d48ab8',
-    defaultAccent: '#ff6ec7'
-  },
   // Lore Company look: soft mauve "liquid glass"
   lore: {
     name: 'Lore Glass',
@@ -246,7 +221,6 @@ const TRANSLATIONS = {
     navSocial: 'Friends & Feed',
     navProfile: 'Profile',
     navMessages: 'Messages',
-    y2kTicker: '✦ drink water 💧 ✦ be kind to urself ♡ ✦ call ur bff 📞 ✦ time for a break ☕ ✦ u got this ★ ✦ have a cute day ✿ ',
     messagesTitle: 'Messages',
     messagesSub: 'Your private chats with friends.',
     themeAndColors: 'Theme & Colors',
@@ -408,7 +382,6 @@ const TRANSLATIONS = {
     navSocial: 'الأصدقاء',
     navProfile: 'الملف الشخصي',
     navMessages: 'الرسائل',
-    y2kTicker: '✦ اشربي مويه 💧 ✦ كوني لطيفة مع نفسك ♡ ✦ كلّمي صديقتك 📞 ✦ خذي بريك ☕ ✦ أنتِ قدها ★ ✦ يومك حلو ✿ ',
     messagesTitle: 'الرسائل',
     messagesSub: 'محادثاتك الخاصة مع صديقاتك.',
     mlUnit: 'مل',
@@ -1006,8 +979,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [diarySection, setDiarySection] = useState('diary'); // 'diary' | 'study' | 'finance' | 'fitness' (all live under يومياتي)
   const [lang, setLang] = useState('ar'); // 'ar' | 'en'
-  const [themeKey, setThemeKey] = useState('y2k');
-  const [accentColor, setAccentColor] = useState('#ff3d9a');
+  const [themeKey, setThemeKey] = useState('lore');
+  const [accentColor, setAccentColor] = useState('#8e5f8a');
   const [themeDrawerOpen, setThemeDrawerOpen] = useState(false);
 
   // Profile State
@@ -1089,7 +1062,7 @@ export default function App() {
   const [sharedGoalTitle, setSharedGoalTitle] = useState('');
   const [sharedGoalFriendUid, setSharedGoalFriendUid] = useState('');
 
-  const currentTheme = THEMES[themeKey] || THEMES.y2k;
+  const currentTheme = THEMES[themeKey] || THEMES.lore;
 
   // Paint the page behind the app (iPhone notch / home-bar safe areas, overscroll)
   // and the browser/status bar in the current theme's colors.
@@ -1158,12 +1131,12 @@ export default function App() {
         setProfile(prev => ({ ...prev, ...data }));
         if (data.friendCode) setCustomCodeInput(data.friendCode);
         if (data.lang && (data.lang === 'ar' || data.lang === 'en')) setLang(data.lang);
-        // One-time switch of every account to the Y2K look (lookVersion 3).
+        // One-time switch of every account to the Lore Company glass look (lookVersion 2).
         // After that, whatever theme the user picks is kept.
-        if (data.lookVersion !== 3) {
-          setThemeKey('y2k');
-          setAccentColor('#ff3d9a');
-          setDoc(profileRef, { themeKey: 'y2k', accentColor: '#ff3d9a', lookVersion: 3 }, { merge: true }).catch(console.error);
+        if (data.lookVersion !== 2) {
+          setThemeKey('lore');
+          setAccentColor('#8e5f8a');
+          setDoc(profileRef, { themeKey: 'lore', accentColor: '#8e5f8a', lookVersion: 2 }, { merge: true }).catch(console.error);
         } else {
           if (data.themeKey && THEMES[data.themeKey]) setThemeKey(data.themeKey);
           if (data.accentColor) setAccentColor(data.accentColor);
@@ -1175,9 +1148,9 @@ export default function App() {
           avatar: user.photoURL || '',
           friendCode: generatedCode,
           lang: 'ar',
-          themeKey: 'y2k',
-          accentColor: '#ff3d9a',
-          lookVersion: 3,
+          themeKey: 'lore',
+          accentColor: '#8e5f8a',
+          lookVersion: 2,
           monthlyBudget: 3000,
           waterGoal: 2500,
           waterToday: 500,
@@ -1941,11 +1914,11 @@ Provide a structured report (in the same language as their entries, or English/A
     return (
       <div
         className="min-h-screen flex items-center justify-center"
-        style={{ background: 'linear-gradient(180deg, #ffd1ea, #fde4f2)', color: '#3a1030' }}
+        style={{ background: 'radial-gradient(120% 90% at 85% 0%, #d9bfd6, #e9dbe7 62%)', color: '#1c1c1e' }}
       >
         <div className="flex flex-col items-center gap-3">
-          <Sparkles className="w-10 h-10 animate-spin" style={{ color: '#ff3d9a' }} />
-          <p className="text-2xl" style={{ color: '#ff3d9a', fontFamily: 'Silkscreen, monospace', fontWeight: 700 }}>♡ LORE ♡</p>
+          <Sparkles className="w-10 h-10 animate-spin" style={{ color: '#8e5f8a' }} />
+          <p className="lore-script text-3xl" style={{ color: '#8e5f8a' }}>Lore</p>
         </div>
       </div>
     );
@@ -1957,8 +1930,6 @@ Provide a structured report (in the same language as their entries, or English/A
       style={{
         '--accent': accentColor,
         '--rim': currentTheme.border,
-        '--surface': currentTheme.surface,
-        '--muted': currentTheme.muted,
         backgroundColor: currentTheme.bg,
         backgroundImage: currentTheme.glass
           ? `radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, ${accentColor} 30%, ${currentTheme.bg}), ${currentTheme.bg} 62%)`
@@ -1966,7 +1937,7 @@ Provide a structured report (in the same language as their entries, or English/A
         backgroundAttachment: 'fixed',
         color: currentTheme.text
       }}
-      className={`${currentTheme.glass ? 'lore-glass' : ''} ${currentTheme.y2k ? 'lore-y2k' : ''} ${currentTheme.mode === 'dark' ? 'lore-dark' : ''} min-h-screen flex flex-col md:flex-row transition-colors duration-300 font-sans selection:bg-indigo-500 selection:text-white`}
+      className={`${currentTheme.glass ? 'lore-glass' : ''} ${currentTheme.mode === 'dark' ? 'lore-dark' : ''} min-h-screen flex flex-col md:flex-row transition-colors duration-300 font-sans selection:bg-indigo-500 selection:text-white`}
     >
       {currentTheme.glass && (
         <div className="lore-blobs" aria-hidden="true"><i /><i /></div>
@@ -2322,15 +2293,6 @@ Provide a structured report (in the same language as their entries, or English/A
       {/* MAIN CONTENT WORKSPACE                                               */}
       {/* ==================================================================== */}
       <main className={`lore-main flex-1 ${isRTL ? 'md:pr-64' : 'md:pl-64'} pb-24 md:pb-10`}>
-        {currentTheme.y2k && (
-          <div className="y2k-ticker" aria-hidden="true">
-            <div className="y2k-ticker-track">
-              {[0, 1].map((k) => (
-                <span key={k}>{t.y2kTicker}</span>
-              ))}
-            </div>
-          </div>
-        )}
         <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
           {/* ================================================================ */}
           {/* TAB 1: SMART SECRETARY & LIFE DASHBOARD                          */}
