@@ -217,14 +217,14 @@ const TRANSLATIONS = {
     navStudy: 'Study & Notes',
     navDiary: 'My Journal',
     journalTabLabel: 'Diary & Drawing',
-    navTherapist: 'AI Therapist',
+    navTherapist: 'Life Coach',
     navFinance: 'Finance',
     navFitness: 'Fitness',
     navSocial: 'Friends & Feed',
     navProfile: 'Profile',
     navMessages: 'Messages',
     navSettings: 'Settings',
-    addFriendsShort: 'Add friend',
+    addFriendsShort: 'Add',
     searchChats: 'Search chats...',
     noChatsTitle: 'No chats yet',
     youPrefix: 'You: ',
@@ -263,7 +263,7 @@ const TRANSLATIONS = {
     diaryEntries: 'Diary Entries',
     mindfulReflections: 'Mindful Reflections',
     syncAccountBtn: 'Sign In / Sync Account',
-    talkToTherapistBtn: 'Talk to AI Therapist',
+    talkToTherapistBtn: 'Life Coach',
     appointmentsAgenda: 'Appointments & Daily Agenda',
     manageAll: 'Manage All →',
     addAppointmentPlaceholder: 'Add appointment, study block, or reminder...',
@@ -297,14 +297,14 @@ const TRANSLATIONS = {
     saveEntryBtn: 'Save Entry',
     privateVaultTitle: 'My Private Diary Vault',
     privateVaultEmpty: 'Your private entries are encrypted in your personal vault and never visible to anyone else.',
-    therapistTitle: 'Lore AI Therapist & Life Coach',
+    therapistTitle: 'Life Coach',
     therapistSub: 'Grounded in CBT, ACT, DBT, and peer-reviewed psychology. 100% private & ready immediately.',
     analyzeLifeBtn: 'Analyze My Diaries & Build Growth Plan',
     analyzingLifeBtn: 'Analyzing Your Diaries & Life...',
     insightReportTitle: 'Evidence-Based Psychological & Life Insight Report',
     drLoreSubtitle: 'Strictly Private Safe Space • Supports Arabic & English',
-    drLoreName: 'Dr. Lore (CBT / ACT / Life Coach)',
-    aiWelcomeMsg: 'I am your personal evidence-based therapist and life coach. Whether you are feeling overwhelmed, studying for exams, processing emotions, or planning your future—share whatever is on your mind in Arabic or English.',
+    drLoreName: 'Life Coach',
+    aiWelcomeMsg: "Hi! What's on your mind today?",
     aiReflecting: 'Reflecting with empathy & clinical insight...',
     aiInputPlaceholder: "Share how you're feeling or ask for life coaching...",
     financeTitle: 'Personal Finance & Budget',
@@ -391,14 +391,14 @@ const TRANSLATIONS = {
     navStudy: 'المذاكرة والملاحظات',
     navDiary: 'يومياتي',
     journalTabLabel: 'اليوميات والرسم',
-    navTherapist: 'المعالج النفسي الذكي',
+    navTherapist: 'لايف كوتش',
     navFinance: 'المالية والميزانية',
     navFitness: 'الرياضة والصحة',
     navSocial: 'الأصدقاء',
     navProfile: 'الملف الشخصي',
     navMessages: 'الرسائل',
     navSettings: 'الإعدادات',
-    addFriendsShort: 'إضافة صديقة',
+    addFriendsShort: 'إضافة',
     searchChats: 'ابحثي عن محادثة...',
     noChatsTitle: 'ما فيه محادثات بعد',
     youPrefix: 'أنتِ: ',
@@ -438,7 +438,7 @@ const TRANSLATIONS = {
     diaryEntries: 'تدوينات اليوميات',
     mindfulReflections: 'خواطر وتأملات',
     syncAccountBtn: 'سجّلي دخولك لحفظ بياناتك',
-    talkToTherapistBtn: 'تحدثي مع المعالج النفسي',
+    talkToTherapistBtn: 'لايف كوتش',
     appointmentsAgenda: 'مواعيد اليوم',
     manageAll: 'عرض الكل ←',
     addAppointmentPlaceholder: 'أضيفي موعدًا أو جلسة مذاكرة أو تذكيرًا...',
@@ -472,14 +472,14 @@ const TRANSLATIONS = {
     saveEntryBtn: 'حفظ اليومية',
     privateVaultTitle: 'يومياتي الخاصة',
     privateVaultEmpty: 'يومياتك الخاصة محفوظة لك وحدك، وما يقدر أحد غيرك يشوفها.',
-    therapistTitle: 'المعالج النفسي ومدربة الحياة',
+    therapistTitle: 'لايف كوتش',
     therapistSub: 'مبني على أساليب علم النفس المثبتة (CBT وACT وDBT)، بخصوصية تامة.',
     analyzeLifeBtn: 'حلّل يومياتي واقترح خطة لتطويري',
     analyzingLifeBtn: 'جاري تحليل يومياتك...',
     insightReportTitle: 'تقرير التحليل وخطة التطوير',
     drLoreSubtitle: 'مساحة آمنة وخاصة • بالعربي والإنجليزي',
-    drLoreName: 'د. لور • معالجتك ومدربتك',
-    aiWelcomeMsg: 'أهلاً فيك، أنا هنا أسمعك وأساعدك. سواء كنتِ مضغوطة، أو تذاكرين لاختبار، أو تبين ترتبين أهدافك، احكي لي وش في بالك.',
+    drLoreName: 'لايف كوتش',
+    aiWelcomeMsg: 'هلا! وش في بالك اليوم؟',
     aiReflecting: 'أفكر في كلامك...',
     aiInputPlaceholder: 'احكي لي عن مشاعرك أو اطلبي نصيحة...',
     financeTitle: 'المالية والميزانية',
@@ -2298,7 +2298,7 @@ Provide a structured report (in the same language as their entries, or English/A
                 : { color: currentTheme.muted }}
             >
               <Icon className="w-5 h-5" />
-              <span className="truncate max-w-[54px]">{item.label.split(' ')[0]}</span>
+              <span className="truncate max-w-[64px]">{item.id === 'therapist' ? item.label : item.label.split(' ')[0]}</span>
               {item.id === 'social' && friendRequests.length > 0 && (
                 <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />
               )}
@@ -2492,10 +2492,6 @@ Provide a structured report (in the same language as their entries, or English/A
                 style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
               >
                 <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: currentTheme.surface2, color: 'var(--accent)' }}>
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>{t.secretaryBadge}</span>
-                  </div>
                   <h2 className="text-2xl sm:text-3xl font-bold">
                     {t.welcomeBack}{lang === 'ar' ? '،' : ','} {profile.displayName}
                   </h2>
@@ -2727,9 +2723,6 @@ Provide a structured report (in the same language as their entries, or English/A
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold">{t.studyHubTitle}</h2>
-                <p className="text-sm" style={{ color: currentTheme.muted }}>
-                  {t.studyHubSub}
-                </p>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -2996,9 +2989,6 @@ Provide a structured report (in the same language as their entries, or English/A
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-2xl font-bold">{t.diaryStudioTitle}</h2>
-                  <p className="text-sm" style={{ color: currentTheme.muted }}>
-                    {t.diaryStudioSub}
-                  </p>
                 </div>
                 <button
                   onClick={() => setShowCanvasStudio(!showCanvasStudio)}
@@ -3230,9 +3220,6 @@ Provide a structured report (in the same language as their entries, or English/A
                     <Brain className="w-6 h-6" style={{ color: 'var(--accent)' }} />
                     <span>{t.therapistTitle}</span>
                   </h2>
-                  <p className="text-sm" style={{ color: currentTheme.muted }}>
-                    {t.therapistSub}
-                  </p>
                 </div>
 
                 <button
@@ -3279,7 +3266,6 @@ Provide a structured report (in the same language as their entries, or English/A
                     </div>
                     <div>
                       <p className="text-sm font-bold">{t.drLoreName}</p>
-                      <p className="text-[11px]" style={{ color: currentTheme.muted }}>{t.drLoreSubtitle}</p>
                     </div>
                   </div>
                 </div>
@@ -3354,9 +3340,6 @@ Provide a structured report (in the same language as their entries, or English/A
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold">{t.financeTitle}</h2>
-                <p className="text-sm" style={{ color: currentTheme.muted }}>
-                  {t.financeSub}
-                </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -3479,7 +3462,6 @@ Provide a structured report (in the same language as their entries, or English/A
               <div className="flex items-end justify-between gap-3">
                 <div>
                   <h2 className="text-2xl font-bold">{t.messagesTitle}</h2>
-                  <p className="text-sm" style={{ color: currentTheme.muted }}>{t.messagesSub}</p>
                 </div>
                 <button
                   onClick={() => setActiveTab('profile')}
@@ -3519,8 +3501,6 @@ Provide a structured report (in the same language as their entries, or English/A
                   >
                     <MessageCircle className="w-8 h-8" style={{ color: 'var(--accent)' }} />
                   </div>
-                  <p className="font-bold">{t.noChatsTitle}</p>
-                  <p className="text-sm" style={{ color: currentTheme.muted }}>{t.friendsListEmpty}</p>
                   <button
                     onClick={() => setActiveTab('profile')}
                     className="px-5 py-2.5 rounded-full text-sm font-semibold text-white"
@@ -3576,7 +3556,7 @@ Provide a structured report (in the same language as their entries, or English/A
                                 {last
                                   ? `${last.senderUid === user?.uid ? t.youPrefix : ''}${
                                       last.kind === 'sticker' ? t.stickerLabel : last.kind === 'gif' ? 'GIF' : last.text}`
-                                  : t.startChatHint}
+                                  : ''}
                               </p>
                             </div>
                           </button>
@@ -3612,7 +3592,6 @@ Provide a structured report (in the same language as their entries, or English/A
                   <div className="h-full flex flex-col items-center justify-center text-center gap-2">
                     <CatFace size={96} variant={catVariantFor(selectedChatFriend.uid)} />
                     <p className="font-bold mt-2">{selectedChatFriend.displayName}</p>
-                    <p className="text-xs opacity-70">{t.sayHiHint}</p>
                   </div>
                 )}
                 {activeChatMessages.map((m, i) => {
@@ -3698,7 +3677,6 @@ Provide a structured report (in the same language as their entries, or English/A
                     />
                     <button type="submit" className="cat-pill px-3 text-xs font-bold">{t.sendBtn}</button>
                   </form>
-                  <p className="text-[11px] opacity-70">{t.gifHint}</p>
                 </div>
               )}
 
@@ -3741,9 +3719,6 @@ Provide a structured report (in the same language as their entries, or English/A
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-bold">{t.profileTitle}</h2>
-                  <p className="text-sm" style={{ color: currentTheme.muted }}>
-                    {t.profileSub}
-                  </p>
                 </div>
                 <button
                   onClick={handleToggleLanguage}
@@ -3890,9 +3865,6 @@ Provide a structured report (in the same language as their entries, or English/A
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold">{t.fitnessTitle}</h2>
-                <p className="text-sm" style={{ color: currentTheme.muted }}>
-                  {t.fitnessSub}
-                </p>
               </div>
 
               {/* Water & Habit Streak Cards */}
@@ -3938,7 +3910,6 @@ Provide a structured report (in the same language as their entries, or English/A
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: currentTheme.muted }}>{t.wellnessStreak}</p>
                     <p className="text-3xl font-bold mt-1">{profile.streakDays} {t.daysLabel}</p>
-                    <p className="text-xs mt-1" style={{ color: currentTheme.muted }}>{t.streakSub}</p>
                   </div>
                   <button
                     onClick={() => handleSaveProfile({ streakDays: profile.streakDays + 1 })}
@@ -4034,9 +4005,6 @@ Provide a structured report (in the same language as their entries, or English/A
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold">{t.socialTitle}</h2>
-                <p className="text-sm" style={{ color: currentTheme.muted }}>
-                  {t.socialSub}
-                </p>
               </div>
 
               {/* Custom Friend Code Selector & Add Friend Row */}
