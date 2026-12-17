@@ -2584,8 +2584,7 @@ Provide a structured report (in the same language as their entries, or English/A
                   </form>
 
                   <div className="space-y-2.5 max-h-64 overflow-y-auto">
-                    {schedule.length === 0 ? (
-                    ) : (
+                    {schedule.length === 0  ? null : (
                       schedule.map(item => (
                         <div
                           key={item.id}
@@ -2641,8 +2640,7 @@ Provide a structured report (in the same language as their entries, or English/A
                   </form>
 
                   <div className="space-y-3 max-h-64 overflow-y-auto">
-                    {goals.length === 0 ? (
-                    ) : (
+                    {goals.length === 0  ? null : (
                       goals.map(g => (
                         <div
                           key={g.id}
