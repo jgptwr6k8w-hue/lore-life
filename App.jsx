@@ -244,6 +244,17 @@ const TRANSLATIONS = {
     timelineTitle: 'Posts',
     feedAll: 'All',
     feedPublic: 'Public',
+    supportTitle: 'Customer support',
+    supportPlaceholder: 'How can we help?',
+    supportSend: 'Send',
+    supportSent: 'Sent. We will reply here soon.',
+    supportReplyLabel: 'Lore support',
+    supportYou: 'You',
+    supportInbox: 'Support messages',
+    supportNoTickets: 'No support messages',
+    supportReplyPlaceholder: 'Write a reply',
+    supportClose: 'Close',
+    supportClosed: 'Closed',
     deleteChat: 'Delete chat',
     deleteChatConfirm: 'Delete this chat? The messages will be removed from your phone; your friend keeps their copy.',
     chatDeleted: 'Chat deleted',
@@ -485,6 +496,17 @@ const TRANSLATIONS = {
     timelineTitle: 'المنشورات',
     feedAll: 'الكل',
     feedPublic: 'عام',
+    supportTitle: 'خدمة العملاء',
+    supportPlaceholder: 'كيف نقدر نساعدك؟',
+    supportSend: 'إرسال',
+    supportSent: 'وصلتنا رسالتك، وبنرد عليك هنا قريب',
+    supportReplyLabel: 'دعم لور',
+    supportYou: 'أنت',
+    supportInbox: 'رسائل خدمة العملاء',
+    supportNoTickets: 'ما فيه رسائل',
+    supportReplyPlaceholder: 'اكتب ردك',
+    supportClose: 'إغلاق',
+    supportClosed: 'مغلقة',
     deleteChat: 'حذف المحادثة',
     deleteChatConfirm: 'تبي تحذف هالمحادثة؟ بتنحذف الرسائل عندك، وصديقك تبقى عنده نسخته.',
     chatDeleted: 'انحذفت المحادثة',
@@ -1335,6 +1357,11 @@ export default function App() {
   const [isSuspended, setIsSuspended] = useState(false);
   const [openReports, setOpenReports] = useState([]);
   const [founderLoginMode, setFounderLoginMode] = useState(false);
+  // Customer support: users write to Lore; the founder answers from the founder panel.
+  const [supportText, setSupportText] = useState('');
+  const [myTickets, setMyTickets] = useState([]);
+  const [allTickets, setAllTickets] = useState([]);
+  const [ticketReplies, setTicketReplies] = useState({});
   const [dmPanel, setDmPanel] = useState(null); // null | 'stickers' | 'gif'
   const [gifLinkInput, setGifLinkInput] = useState('');
   const chatEndRef = useRef(null);
@@ -1748,6 +1775,26 @@ export default function App() {
     return () => unsub();
   }, [user, isFounder]);
 
+  // Support tickets: my own, and (founder) everyone's open ones.
+  useEffect(() => {
+    if (!user || user.isAnonymous) { setMyTickets([]); return; }
+    const unsub = onSnapshot(
+      query(collection(db, 'artifacts', appId, 'public', 'data', 'support_tickets'), where('fromUid', '==', user.uid)),
+      (snap) => setMyTickets(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))),
+      (err) => console.error('Support error:', err)
+    );
+    return () => unsub();
+  }, [user]);
+  useEffect(() => {
+    if (!user || !isFounder) { setAllTickets([]); return; }
+    const unsub = onSnapshot(
+      query(collection(db, 'artifacts', appId, 'public', 'data', 'support_tickets'), where('status', '==', 'open')),
+      (snap) => setAllTickets(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))),
+      (err) => console.error('Support inbox error:', err)
+    );
+    return () => unsub();
+  }, [user, isFounder]);
+
   // After a founder sign-in, open the founder panel in Settings.
   useEffect(() => {
     if (founderLoginMode && isFounder && user && !user.isAnonymous) {
@@ -1975,6 +2022,7 @@ export default function App() {
       await removeAll(query(pub('friend_requests'), where('toUid', '==', uid)));
       await removeAll(query(collection(db, 'likes'), where('user', '==', uid)));
       await removeAll(query(collection(db, 'comments'), where('user', '==', uid)));
+      await removeAll(query(pub('support_tickets'), where('fromUid', '==', uid)));
       await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', uid)).catch(console.error);
       await clearScheduleReminders();
       await deleteUser(current);
@@ -2351,6 +2399,53 @@ export default function App() {
       console.error(err);
       showToast(lang === 'ar' ? 'ما تفعّلت. تأكدي إن قواعد Firebase الجديدة منشورة.' : 'Could not turn it on. Check the new Firebase rules are published.');
     }
+  };
+
+  // ---- Customer support ----
+  const handleSendSupport = async (e) => {
+    e.preventDefault();
+    const text = supportText.trim();
+    if (!text || !user) return;
+    const now = Date.now();
+    const open = myTickets.find(tk => tk.status === 'open');
+    try {
+      if (open) {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'support_tickets', open.id), {
+          messages: [...(open.messages || []), { from: 'user', text: text.slice(0, 2000), at: now }],
+          updatedAt: now
+        });
+      } else {
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'support_tickets'), {
+          fromUid: user.uid,
+          fromName: profile.displayName || '',
+          fromCode: profile.friendCode || '',
+          status: 'open',
+          messages: [{ from: 'user', text: text.slice(0, 2000), at: now }],
+          createdAt: now,
+          updatedAt: now
+        });
+      }
+      setSupportText('');
+      showToast(t.supportSent);
+    } catch (err) {
+      console.error(err);
+      showToast(lang === 'ar' ? 'ما انرسلت، حاول مرة ثانية' : 'Not sent, try again');
+    }
+  };
+
+  const founderReplySupport = async (ticket) => {
+    const text = (ticketReplies[ticket.id] || '').trim();
+    if (!text || !isFounder) return;
+    const now = Date.now();
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'support_tickets', ticket.id), {
+      messages: [...(ticket.messages || []), { from: 'support', text: text.slice(0, 2000), at: now }],
+      updatedAt: now
+    });
+    setTicketReplies(prev => ({ ...prev, [ticket.id]: '' }));
+  };
+
+  const founderCloseTicket = async (ticket) => {
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'support_tickets', ticket.id), { status: 'closed', updatedAt: Date.now() });
   };
 
   // ---- Founder moderation (allowed by firestore.rules only for founders) ----
@@ -4786,6 +4881,36 @@ Provide a structured report (in the same language as their entries, or English/A
                   <span>{t.termsLink}</span>
                 </a>
 
+                {/* Customer support */}
+                <div className="pt-4 border-t space-y-2" style={{ borderColor: currentTheme.border }}>
+                  <p className="text-xs font-bold flex items-center gap-2"><MessageSquare className="w-4 h-4" />{t.supportTitle}</p>
+                  {myTickets.slice(0, 1).map(tk => (
+                    <div key={tk.id} className="space-y-1.5 max-h-60 overflow-y-auto">
+                      {(tk.messages || []).map((m, i) => (
+                        <div key={i} className={`px-3 py-2 rounded-2xl text-sm ${m.from === 'support' ? '' : 'ms-8'}`} style={{ backgroundColor: m.from === 'support' ? 'color-mix(in srgb, var(--accent) 14%, transparent)' : currentTheme.surface2 }}>
+                          <p className="text-[10px] font-bold" style={{ color: m.from === 'support' ? 'var(--accent)' : currentTheme.muted }}>{m.from === 'support' ? t.supportReplyLabel : t.supportYou}</p>
+                          <p dir="auto" className="break-words whitespace-pre-wrap">{m.text}</p>
+                        </div>
+                      ))}
+                      {tk.status === 'closed' && <p className="text-[10px]" style={{ color: currentTheme.muted }}>{t.supportClosed}</p>}
+                    </div>
+                  ))}
+                  <form onSubmit={handleSendSupport} className="flex gap-2">
+                    <input
+                      type="text"
+                      value={supportText}
+                      onChange={(e) => setSupportText(e.target.value)}
+                      placeholder={t.supportPlaceholder}
+                      dir="auto"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-xl border text-sm outline-none"
+                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
+                    />
+                    <button type="submit" disabled={!supportText.trim()} className="px-4 py-2 rounded-xl text-white text-xs font-bold disabled:opacity-50" style={{ backgroundColor: 'var(--accent)' }}>
+                      {t.supportSend}
+                    </button>
+                  </form>
+                </div>
+
                 {/* Blocked accounts */}
                 <div className="pt-4 border-t space-y-2" style={{ borderColor: currentTheme.border }}>
                   <p className="text-xs font-bold flex items-center gap-2"><Ban className="w-4 h-4" />{t.blockedUsers}</p>
@@ -4813,7 +4938,37 @@ Provide a structured report (in the same language as their entries, or English/A
                 {isFounder && (
                   <div className="pt-4 border-t space-y-3" style={{ borderColor: currentTheme.border }}>
                     <p className="text-sm font-bold flex items-center gap-2"><Shield className="w-4 h-4" style={{ color: 'var(--accent)' }} />{t.founderPanel}</p>
-                    <p className="text-xs font-bold">{t.reportsTitle} ({openReports.length})</p>
+                    <p className="text-xs font-bold">{t.supportInbox} ({allTickets.length})</p>
+                    {allTickets.length === 0 ? (
+                      <p className="text-xs" style={{ color: currentTheme.muted }}>{t.supportNoTickets}</p>
+                    ) : allTickets.map(tk => (
+                      <div key={tk.id} className="p-3 rounded-2xl space-y-2" style={{ backgroundColor: currentTheme.surface2 }}>
+                        <p className="text-[11px] font-bold" style={{ color: 'var(--accent)' }}>{tk.fromName} · @{tk.fromCode}</p>
+                        <div className="space-y-1 max-h-48 overflow-y-auto">
+                          {(tk.messages || []).map((m, i) => (
+                            <p key={i} dir="auto" className="text-sm break-words">
+                              <span className="font-bold text-[11px]" style={{ color: m.from === 'support' ? 'var(--accent)' : currentTheme.muted }}>{m.from === 'support' ? t.supportReplyLabel : tk.fromName}: </span>
+                              {m.text}
+                            </p>
+                          ))}
+                        </div>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={ticketReplies[tk.id] || ''}
+                            onChange={(e) => setTicketReplies(prev => ({ ...prev, [tk.id]: e.target.value }))}
+                            placeholder={t.supportReplyPlaceholder}
+                            dir="auto"
+                            className="flex-1 min-w-0 px-3 py-1.5 rounded-xl border text-sm outline-none"
+                            style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: currentTheme.text }}
+                          />
+                          <button onClick={() => founderReplySupport(tk)} className="px-3 py-1.5 rounded-xl text-white text-xs font-bold" style={{ backgroundColor: 'var(--accent)' }}>{t.supportSend}</button>
+                          <button onClick={() => founderCloseTicket(tk)} className="px-3 py-1.5 rounded-xl text-xs font-bold border" style={{ borderColor: currentTheme.border }}>{t.supportClose}</button>
+                        </div>
+                      </div>
+                    ))}
+
+                    <p className="text-xs font-bold pt-2">{t.reportsTitle} ({openReports.length})</p>
                     {openReports.length === 0 ? (
                       <p className="text-xs" style={{ color: currentTheme.muted }}>{t.noReports}</p>
                     ) : openReports.map(r => {

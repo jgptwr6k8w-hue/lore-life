@@ -132,6 +132,18 @@ service cloud.firestore {
           allow read, update, delete: if founder();
         }
 
+        // Customer support: a member writes to Lore; only that member and the
+        // founder can read the conversation. The member can only add messages.
+        match /support_tickets/{ticketId} {
+          allow create: if member() && request.resource.data.fromUid == request.auth.uid
+            && request.resource.data.status == 'open';
+          allow read: if founder() || (signedIn() && resource.data.fromUid == request.auth.uid);
+          allow update: if founder()
+            || (member() && resource.data.fromUid == request.auth.uid
+                && onlyChanges(['messages', 'updatedAt']));
+          allow delete: if founder() || (signedIn() && resource.data.fromUid == request.auth.uid);
+        }
+
         // Suspended accounts: set by founders; an account can see its own status.
         match /banned/{uid} {
           allow read: if isMe(uid) || founder();
