@@ -75,7 +75,11 @@ import {
   Settings as SettingsIcon,
   Smile,
   Home as HomeIcon,
-  PlusSquare
+  PlusSquare,
+  Mic,
+  Paperclip,
+  Film,
+  CheckCheck
 } from 'lucide-react';
 
 // ============================================================================
@@ -300,8 +304,17 @@ const TRANSLATIONS = {
     entryBodyPlaceholder: '',
     attachPhoto: 'Attach Photo',
     drawStickers: 'Draw / Stickers',
-    privateOnlyMe: 'Private (Only Me)',
-    publicFriends: 'Friends only',
+    privateOnlyMe: 'Private',
+    seenLabel: 'Seen',
+    sentLabel: 'Sent',
+    attachImage: 'Photo',
+    attachVideo: 'Video',
+    attachFile: 'File',
+    attachImageShort: '📷 Photo',
+    attachVideoShort: '🎬 Video',
+    attachFileShort: '📎 File',
+    voiceNoteShort: '🎤 Voice note',
+    publicFriends: 'Published',
     saveEntryBtn: 'Save Entry',
     privateVaultTitle: 'My Private Diary Vault',
     privateVaultEmpty: 'Your private entries are encrypted in your personal vault and never visible to anyone else.',
@@ -482,7 +495,16 @@ const TRANSLATIONS = {
     attachPhoto: 'إرفاق صورة',
     drawStickers: 'رسم وملصقات',
     privateOnlyMe: 'خاص',
-    publicFriends: 'للأصدقاء',
+    seenLabel: 'Seen',
+    sentLabel: 'تم الإرسال',
+    attachImage: 'صورة',
+    attachVideo: 'فيديو',
+    attachFile: 'ملف',
+    attachImageShort: '📷 صورة',
+    attachVideoShort: '🎬 فيديو',
+    attachFileShort: '📎 ملف',
+    voiceNoteShort: '🎤 رسالة صوتية',
+    publicFriends: 'منشور',
     saveEntryBtn: 'حفظ اليومية',
     privateVaultTitle: 'يومياتي الخاصة',
     privateVaultEmpty: 'يومياتك الخاصة محفوظة لك وحدك، وما يقدر أحد غيرك يشوفها.',
@@ -1737,10 +1759,10 @@ export default function App() {
 
     if (diaryPrivacy === 'private') {
       await addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'private_diaries'), payload);
-      showToast('Saved to your Private Encrypted Diary 🔒');
+      showToast(lang === 'ar' ? 'انحفظت في يومياتك الخاصة 🔒' : 'Saved to your private journal 🔒');
     } else {
       await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'), payload);
-      showToast('Published to Friends Feed 🌍');
+      showToast(lang === 'ar' ? 'انتشرت في التايم لاين 🌍' : 'Published to the timeline 🌍');
     }
 
     setDiaryTitle('');
@@ -2038,6 +2060,80 @@ Provide a structured report (in the same language as their entries, or English/A
     await sendDm({ kind: 'text', text });
   };
 
+  // Attachments are stored inside the message (Firestore documents max out near 1 MB).
+  const MAX_ATTACH = 750 * 1024;
+  const readAsDataUrl = (blob) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+  const tooBigToast = () => showToast(lang === 'ar'
+    ? 'الملف كبير (الحد حاليًا 750KB)'
+    : 'File too big (current limit 750KB)');
+
+  const handleDmAttachment = async (e, type) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    setDmPanel(null);
+    if (!file) return;
+    try {
+      if (type === 'image') {
+        const dataUrl = file.type === 'image/gif'
+          ? (file.size > MAX_ATTACH ? null : await readAsDataUrl(file))
+          : await compressImageFile(file, 1280, 0.78);
+        if (!dataUrl) return tooBigToast();
+        await sendDm({ kind: file.type === 'image/gif' ? 'gif' : 'image', [file.type === 'image/gif' ? 'gifUrl' : 'imageUrl']: dataUrl });
+      } else {
+        if (file.size > MAX_ATTACH) return tooBigToast();
+        const dataUrl = await readAsDataUrl(file);
+        if (type === 'video') await sendDm({ kind: 'video', videoUrl: dataUrl });
+        else await sendDm({ kind: 'file', fileUrl: dataUrl, fileName: file.name, fileSize: file.size });
+      }
+    } catch (err) {
+      console.error(err);
+      showToast(lang === 'ar' ? 'ما انرسل، حاول مرة ثانية' : 'Could not send, try again');
+    }
+  };
+
+  // Voice notes (MediaRecorder; Safari records mp4/aac, others webm/opus).
+  const [recording, setRecording] = useState(false);
+  const [recSeconds, setRecSeconds] = useState(0);
+  const recRef = useRef({ rec: null, chunks: [], timer: null, cancel: false, start: 0 });
+  const startVoiceNote = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find(m => window.MediaRecorder?.isTypeSupported?.(m)) || '';
+      const rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 });
+      const st = recRef.current;
+      st.rec = rec; st.chunks = []; st.cancel = false; st.start = Date.now();
+      rec.ondataavailable = (ev) => { if (ev.data.size) st.chunks.push(ev.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach(tr => tr.stop());
+        clearInterval(st.timer);
+        setRecording(false);
+        if (st.cancel) return;
+        const blob = new Blob(st.chunks, { type: rec.mimeType || mime || 'audio/mp4' });
+        if (blob.size > MAX_ATTACH) return tooBigToast();
+        const dataUrl = await readAsDataUrl(blob);
+        await sendDm({ kind: 'audio', audioUrl: dataUrl, duration: Math.round((Date.now() - st.start) / 1000) });
+      };
+      rec.start();
+      setRecSeconds(0);
+      setRecording(true);
+      st.timer = setInterval(() => setRecSeconds(Math.round((Date.now() - st.start) / 1000)), 500);
+    } catch (err) {
+      console.error(err);
+      showToast(lang === 'ar' ? 'لازم تسمح للتطبيق يستخدم المايك' : 'Microphone permission is needed');
+    }
+  };
+  const stopVoiceNote = (send) => {
+    const st = recRef.current;
+    if (!st.rec) return;
+    st.cancel = !send;
+    if (st.rec.state !== 'inactive') st.rec.stop();
+  };
+
   // GIF from the phone: sent as-is (keeps the animation). Firestore docs max out near 1 MB.
   const handleGifUpload = (e) => {
     const file = e.target.files?.[0];
@@ -2085,16 +2181,45 @@ Provide a structured report (in the same language as their entries, or English/A
     if (!selectedChatFriend || !user) return [];
     return directMessages.filter(
       m =>
-        (m.senderUid === user.uid && m.receiverUid === selectedChatFriend.uid) ||
-        (m.senderUid === selectedChatFriend.uid && m.receiverUid === user.uid)
+        m.kind !== 'read' &&
+        ((m.senderUid === user.uid && m.receiverUid === selectedChatFriend.uid) ||
+        (m.senderUid === selectedChatFriend.uid && m.receiverUid === user.uid))
     );
   }, [directMessages, selectedChatFriend, user]);
+
+  // Read receipts: each side posts a small "read" marker (kind: 'read', readUpTo)
+  // when it opens the chat. Markers are never shown as messages.
+  const readUpTo = (fromUid, toUid) => {
+    let tmax = 0;
+    for (const m of directMessages) {
+      if (m.kind === 'read' && m.senderUid === fromUid && m.receiverUid === toUid) tmax = Math.max(tmax, m.readUpTo || 0);
+    }
+    return tmax;
+  };
+  const friendReadUpTo = selectedChatFriend && user ? readUpTo(selectedChatFriend.uid, user.uid) : 0;
+  const myReadUpTo = selectedChatFriend && user ? readUpTo(user.uid, selectedChatFriend.uid) : 0;
+  const lastReadSentRef = useRef(0);
+  useEffect(() => {
+    if (!user || !selectedChatFriend || activeTab !== 'messages') return;
+    const incoming = activeChatMessages.filter(m => m.senderUid === selectedChatFriend.uid);
+    const last = incoming[incoming.length - 1];
+    if (!last?.createdAt || last.createdAt <= myReadUpTo || last.createdAt <= lastReadSentRef.current) return;
+    lastReadSentRef.current = last.createdAt;
+    addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'direct_messages'), {
+      senderUid: user.uid,
+      receiverUid: selectedChatFriend.uid,
+      kind: 'read',
+      readUpTo: last.createdAt,
+      createdAt: Date.now()
+    }).catch(console.error);
+  }, [activeChatMessages, myReadUpTo, selectedChatFriend, user, activeTab]);
 
   // Latest message with each friend, for the inbox preview.
   const lastDmByFriend = useMemo(() => {
     const map = {};
     if (!user) return map;
     for (const m of directMessages) {
+      if (m.kind === 'read') continue;
       const other = m.senderUid === user.uid ? m.receiverUid : m.senderUid;
       if (!map[other] || (m.createdAt || 0) >= (map[other].createdAt || 0)) map[other] = m;
     }
@@ -2123,7 +2248,7 @@ Provide a structured report (in the same language as their entries, or English/A
   );
 
   // Date/time labels for direct messages (follow the app language).
-  const dmLocale = lang === 'ar' ? 'ar' : 'en';
+  const dmLocale = lang === 'ar' ? 'ar-u-ca-gregory' : 'en';
   const formatDmTime = (ts) =>
     new Date(ts).toLocaleTimeString(dmLocale, { hour: 'numeric', minute: '2-digit' });
   const formatDmListTime = (ts) => {
@@ -2136,14 +2261,12 @@ Provide a structured report (in the same language as their entries, or English/A
     const d = new Date(ts);
     const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
     const diffDays = Math.round((startOf(new Date()) - startOf(d)) / 86400000);
+    const full = d.toLocaleDateString(dmLocale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     if (diffDays === 0 || diffDays === 1) {
-      const word = new Intl.RelativeTimeFormat(dmLocale, { numeric: 'auto' }).format(-diffDays, 'day');
-      return word.charAt(0).toLocaleUpperCase(dmLocale) + word.slice(1);
+      const word = new Intl.RelativeTimeFormat(lang === 'ar' ? 'ar' : 'en', { numeric: 'auto' }).format(-diffDays, 'day');
+      return `${word.charAt(0).toLocaleUpperCase() + word.slice(1)} · ${full}`;
     }
-    return d.toLocaleDateString(dmLocale, {
-      weekday: 'long', day: 'numeric', month: 'long',
-      ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {})
-    });
+    return full;
   };
 
   // ==========================================================================
@@ -2767,10 +2890,13 @@ Provide a structured report (in the same language as their entries, or English/A
               {/* Long-Form Diary Composer */}
               <form
                 onSubmit={publishDiaryEntry}
-                className="p-6 rounded-3xl border space-y-4"
+                className="lore-journal-sheet p-6 md:p-10 rounded-3xl border flex flex-col gap-2 min-h-[78vh]"
                 style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
               >
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs font-semibold" style={{ color: currentTheme.muted }}>
+                  {new Date().toLocaleDateString(lang === 'ar' ? 'ar-u-ca-gregory' : 'en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                </p>
+                <div>
                   <input
                     type="text"
                     placeholder={t.entryTitlePlaceholder}
@@ -2778,21 +2904,20 @@ Provide a structured report (in the same language as their entries, or English/A
                     value={diaryTitle}
                     onChange={(e) => setDiaryTitle(e.target.value)}
                     dir="auto"
-                    className="flex-1 min-w-[220px] px-4 py-3 rounded-2xl border text-base font-bold outline-none"
-                    style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
+                    className="w-full bg-transparent text-2xl md:text-3xl font-bold outline-none py-1"
+                    style={{ color: currentTheme.text }}
                   />
 
                 </div>
 
                 {/* Expansive Long-Form Textarea */}
                 <textarea
-                  rows={10}
                   placeholder={t.entryBodyPlaceholder}
                   value={diaryBody}
                   onChange={(e) => setDiaryBody(e.target.value)}
                   dir="auto"
-                  className="w-full p-5 rounded-2xl border text-sm leading-loose outline-none resize-y"
-                  style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
+                  className="w-full flex-1 min-h-[50vh] bg-transparent text-[17px] leading-8 outline-none resize-none"
+                  style={{ color: currentTheme.text }}
                 />
 
                 {/* Attached Media Previews */}
@@ -2826,7 +2951,7 @@ Provide a structured report (in the same language as their entries, or English/A
                 )}
 
                 {/* Bottom Controls: Photo Upload, Privacy Toggle, Save Button */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t" style={{ borderColor: currentTheme.border }}>
                   <div className="flex flex-wrap items-center gap-2">
                     <label
                       className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer border"
@@ -2849,8 +2974,26 @@ Provide a structured report (in the same language as their entries, or English/A
                   </div>
 
                   <div className="flex items-center gap-3">
-                    {/* Privacy Switch */}
-                    
+                    {/* Visibility: private (only me) or published to the timeline */}
+                    <div className="flex p-1 rounded-full border" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
+                      {[
+                        { id: 'private', icon: Lock, label: t.privateOnlyMe },
+                        { id: 'public', icon: Globe, label: t.publicFriends }
+                      ].map(opt => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setDiaryPrivacy(opt.id)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors"
+                          style={diaryPrivacy === opt.id
+                            ? { backgroundColor: 'var(--accent)', color: '#fff' }
+                            : { color: currentTheme.muted }}
+                        >
+                          <opt.icon className="w-3.5 h-3.5" />
+                          <span>{opt.label}</span>
+                        </button>
+                      ))}
+                    </div>
 
                     <button
                       type="submit"
@@ -3327,7 +3470,7 @@ Provide a structured report (in the same language as their entries, or English/A
                               <p dir="auto" className="text-xs truncate mt-0.5" style={{ color: currentTheme.muted }}>
                                 {last
                                   ? `${last.senderUid === user?.uid ? t.youPrefix : ''}${
-                                      last.kind === 'sticker' ? t.stickerLabel : last.kind === 'gif' ? 'GIF' : last.text}`
+                                      last.kind === 'sticker' ? t.stickerLabel : last.kind === 'gif' ? 'GIF' : last.kind === 'image' ? t.attachImageShort : last.kind === 'video' ? t.attachVideoShort : last.kind === 'audio' ? t.voiceNoteShort : last.kind === 'file' ? t.attachFileShort : last.text}`
                                   : ''}
                               </p>
                             </div>
@@ -3369,6 +3512,7 @@ Provide a structured report (in the same language as their entries, or English/A
                 )}
                 {activeChatMessages.map((m, i) => {
                   const mine = m.senderUid === user?.uid;
+                  const lastMineIndex = activeChatMessages.map(x => x.senderUid).lastIndexOf(user?.uid);
                   const prev = activeChatMessages[i - 1];
                   const next = activeChatMessages[i + 1];
                   const newDay = m.createdAt && (!prev?.createdAt ||
@@ -3384,7 +3528,36 @@ Provide a structured report (in the same language as their entries, or English/A
                     </div>
                   );
                   let body;
-                  if (m.kind === 'sticker') {
+                  if (m.kind === 'image' && m.imageUrl) {
+                    body = (
+                      <div className={`cat-bubble cat-media ${lastOfGroup ? `tail-${tailSide}` : ''}`}>
+                        <img src={m.imageUrl} alt="" className="block rounded-xl max-h-72 max-w-[240px] object-cover" loading="lazy" />
+                      </div>
+                    );
+                  } else if (m.kind === 'video' && m.videoUrl) {
+                    body = (
+                      <div className={`cat-bubble cat-media ${lastOfGroup ? `tail-${tailSide}` : ''}`}>
+                        <video src={m.videoUrl} controls playsInline className="block rounded-xl max-h-72 max-w-[240px]" />
+                      </div>
+                    );
+                  } else if (m.kind === 'audio' && m.audioUrl) {
+                    body = (
+                      <div className={`cat-bubble ${mine ? 'mine' : ''} ${lastOfGroup ? `tail-${tailSide}` : ''} px-2 py-2 flex items-center gap-2`}>
+                        <Mic className="w-4 h-4 shrink-0 ms-1" />
+                        <audio src={m.audioUrl} controls preload="metadata" className="h-9 w-52 max-w-full" />
+                      </div>
+                    );
+                  } else if (m.kind === 'file' && m.fileUrl) {
+                    body = (
+                      <a href={m.fileUrl} download={m.fileName || 'file'} className={`cat-bubble ${mine ? 'mine' : ''} ${lastOfGroup ? `tail-${tailSide}` : ''} px-3 py-2.5 flex items-center gap-2.5 max-w-[240px]`}>
+                        <FileText className="w-6 h-6 shrink-0" />
+                        <span className="min-w-0">
+                          <span dir="auto" className="block text-sm font-semibold truncate">{m.fileName || 'file'}</span>
+                          <span className="block text-[11px] opacity-60">{m.fileSize ? `${Math.max(1, Math.round(m.fileSize / 1024))} KB` : ''}</span>
+                        </span>
+                      </a>
+                    );
+                  } else if (m.kind === 'sticker') {
                     body = <div className="cat-sticker">{renderSticker(m.sticker, 92)}</div>;
                   } else if (m.kind === 'gif' && m.gifUrl) {
                     body = (
@@ -3410,8 +3583,18 @@ Provide a structured report (in the same language as their entries, or English/A
                         {!mine && cat}
                         <div className={`flex flex-col max-w-[72%] ${mine ? 'items-end' : 'items-start'}`}>
                           {body}
-                          {lastOfGroup && m.createdAt && (
-                            <span className="text-[10px] mt-1 px-1 opacity-60">{formatDmTime(m.createdAt)}</span>
+                          {m.createdAt && (
+                            <span className="text-[10px] mt-0.5 px-1 opacity-60 flex items-center gap-1">
+                              {formatDmTime(m.createdAt)}
+                              {mine && i === lastMineIndex && (
+                                <>
+                                  <span>·</span>
+                                  {m.createdAt <= friendReadUpTo
+                                    ? <><CheckCheck className="w-3.5 h-3.5" style={{ color: '#3b82f6' }} /><span>{t.seenLabel}</span></>
+                                    : <span>{t.sentLabel}</span>}
+                                </>
+                              )}
+                            </span>
                           )}
                         </div>
                         {mine && cat}
@@ -3429,6 +3612,21 @@ Provide a structured report (in the same language as their entries, or English/A
                     <button key={st} onClick={() => sendDm({ kind: 'sticker', sticker: st })} className="aspect-square flex items-center justify-center rounded-xl active:scale-90 transition-transform">
                       {renderSticker(st, 48)}
                     </button>
+                  ))}
+                </div>
+              )}
+              {dmPanel === 'attach' && (
+                <div className="cat-drawer mx-3 mb-2 p-3 grid grid-cols-3 gap-2">
+                  {[
+                    { type: 'image', icon: ImageIcon, label: t.attachImage, accept: 'image/*' },
+                    { type: 'video', icon: Film, label: t.attachVideo, accept: 'video/*' },
+                    { type: 'file', icon: FileText, label: t.attachFile, accept: '*/*' }
+                  ].map(opt => (
+                    <label key={opt.type} className="cat-pill flex flex-col items-center gap-1 py-3 text-xs font-bold cursor-pointer">
+                      <opt.icon className="w-5 h-5" />
+                      <span>{opt.label}</span>
+                      <input type="file" accept={opt.accept} className="hidden" onChange={(e) => handleDmAttachment(e, opt.type)} />
+                    </label>
                   ))}
                 </div>
               )}
@@ -3455,31 +3653,50 @@ Provide a structured report (in the same language as their entries, or English/A
 
               {/* Composer */}
               <form onSubmit={handleSendDirectMessage} className="lore-chat-compose px-3 pt-1">
-                <div className="cat-pill flex items-center gap-1.5 ps-2 pe-1.5 py-1.5">
-                  <button type="button" onClick={() => setDmPanel(dmPanel === 'stickers' ? null : 'stickers')} className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" aria-label="stickers">
-                    <Smile className="w-5 h-5" />
-                  </button>
-                  <button type="button" onClick={() => setDmPanel(dmPanel === 'gif' ? null : 'gif')} className="h-7 px-2 rounded-md border-2 border-current text-[11px] font-black shrink-0" aria-label="gif">
-                    GIF
-                  </button>
-                  <input
-                    type="text"
-                    placeholder={t.messageInputPlaceholder}
-                    value={dmInput}
-                    onChange={(e) => setDmInput(e.target.value)}
-                    onFocus={() => setDmPanel(null)}
-                    dir="auto"
-                    className="flex-1 min-w-0 bg-transparent outline-none text-[15px] py-1.5"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!dmInput.trim()}
-                    className="cat-send w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-opacity disabled:opacity-40"
-                    aria-label="send"
-                  >
-                    <Send className={`w-4 h-4 ${isRTL ? '-scale-x-100' : ''}`} />
-                  </button>
-                </div>
+                {recording ? (
+                  <div className="cat-pill flex items-center gap-3 ps-4 pe-1.5 py-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
+                    <span className="flex-1 font-bold text-sm tabular-nums" dir="ltr">
+                      {Math.floor(recSeconds / 60)}:{String(recSeconds % 60).padStart(2, '0')}
+                    </span>
+                    <button type="button" onClick={() => stopVoiceNote(false)} className="w-9 h-9 rounded-full flex items-center justify-center" aria-label="cancel">
+                      <Trash2 className="w-5 h-5" />
+                    </button>
+                    <button type="button" onClick={() => stopVoiceNote(true)} className="cat-send w-9 h-9 rounded-full flex items-center justify-center" aria-label="send voice">
+                      <Send className={`w-4 h-4 ${isRTL ? '-scale-x-100' : ''}`} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="cat-pill flex items-center gap-1 ps-1.5 pe-1.5 py-1.5">
+                    <button type="button" onClick={() => setDmPanel(dmPanel === 'attach' ? null : 'attach')} className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" aria-label="attach">
+                      <Paperclip className="w-5 h-5" />
+                    </button>
+                    <button type="button" onClick={() => setDmPanel(dmPanel === 'stickers' ? null : 'stickers')} className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" aria-label="stickers">
+                      <Smile className="w-5 h-5" />
+                    </button>
+                    <button type="button" onClick={() => setDmPanel(dmPanel === 'gif' ? null : 'gif')} className="h-7 px-2 rounded-md border-2 border-current text-[11px] font-black shrink-0" aria-label="gif">
+                      GIF
+                    </button>
+                    <input
+                      type="text"
+                      placeholder={t.messageInputPlaceholder}
+                      value={dmInput}
+                      onChange={(e) => setDmInput(e.target.value)}
+                      onFocus={() => setDmPanel(null)}
+                      dir="auto"
+                      className="flex-1 min-w-0 bg-transparent outline-none text-[15px] py-1.5 px-1"
+                    />
+                    {dmInput.trim() ? (
+                      <button type="submit" className="cat-send w-9 h-9 rounded-full flex items-center justify-center shrink-0" aria-label="send">
+                        <Send className={`w-4 h-4 ${isRTL ? '-scale-x-100' : ''}`} />
+                      </button>
+                    ) : (
+                      <button type="button" onClick={startVoiceNote} className="cat-send w-9 h-9 rounded-full flex items-center justify-center shrink-0" aria-label="voice note">
+                        <Mic className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                )}
               </form>
             </div>
           )}
