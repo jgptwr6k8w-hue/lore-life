@@ -395,7 +395,12 @@ const TRANSLATIONS = {
     mindfulReflections: 'Mindful Reflections',
     syncAccountBtn: 'Sign In / Sync Account',
     talkToTherapistBtn: 'Sanad',
-    appointmentsAgenda: 'Appointments & Daily Agenda',
+    appointmentsAgenda: 'Appointments',
+    apptDate: 'Date',
+    apptTime: 'Time',
+    apptToday: 'Today',
+    apptTomorrow: 'Tomorrow',
+    apptEveryDay: 'Every day',
     manageAll: 'Manage All →',
     addAppointmentPlaceholder: 'New appointment',
     clearAgenda: 'Your agenda is clear. Add an appointment or study session above!',
@@ -674,7 +679,12 @@ const TRANSLATIONS = {
     mindfulReflections: 'خواطر وتأملات',
     syncAccountBtn: 'تسجيل الدخول',
     talkToTherapistBtn: 'سند',
-    appointmentsAgenda: 'مواعيد اليوم',
+    appointmentsAgenda: 'المواعيد',
+    apptDate: 'التاريخ',
+    apptTime: 'الوقت',
+    apptToday: 'اليوم',
+    apptTomorrow: 'بكرة',
+    apptEveryDay: 'كل يوم',
     manageAll: 'عرض الكل ←',
     addAppointmentPlaceholder: 'موعد جديد',
     clearAgenda: '',
@@ -1369,7 +1379,11 @@ export default function App() {
   const [newTaskPriority, setNewTaskPriority] = useState('High');
   const [newSchedTime, setNewSchedTime] = useState('09:00');
   const [newSchedSubject, setNewSchedSubject] = useState('');
-  const [newSchedType, setNewSchedType] = useState('Study');
+  const todayYmd = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const [newSchedDate, setNewSchedDate] = useState(todayYmd());
 
   const [selectedNoteId, setSelectedNoteId] = useState(null);
   const [noteTitle, setNoteTitle] = useState('');
@@ -2197,13 +2211,23 @@ export default function App() {
     await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'tasks', id));
   };
 
+  // "Today" / "Tomorrow" / a short date; appointments saved before dates existed repeat daily.
+  const apptDayLabel = (ymd) => {
+    if (!ymd) return t.apptEveryDay;
+    const n = daysUntil(ymd);
+    if (n === 0) return t.apptToday;
+    if (n === 1) return t.apptTomorrow;
+    const [y, m, d] = ymd.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(lang === 'ar' ? 'ar-SA-u-ca-gregory' : 'en', { weekday: 'short', day: 'numeric', month: 'short' });
+  };
+
   const addScheduleItem = async (e) => {
     e.preventDefault();
     if (!newSchedSubject.trim() || !user) return;
     await addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'schedule'), {
       time: newSchedTime,
       subject: newSchedSubject.trim(),
-      type: newSchedType,
+      date: newSchedDate || todayYmd(),
       createdAt: Date.now()
     });
     setNewSchedSubject('');
@@ -3773,35 +3797,59 @@ Write to them like a caring friend who read their journal, in the same language 
                     </h3>
                   </div>
 
-                  <form onSubmit={addScheduleItem} className="flex items-stretch gap-2">
-                    <input
-                      type="time"
-                      value={newSchedTime}
-                      onChange={(e) => setNewSchedTime(e.target.value)}
-                      className="w-[92px] shrink-0 px-2 py-2 rounded-xl border text-xs outline-none text-center"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                    <input
-                      type="text"
-                      placeholder={t.addAppointmentPlaceholder}
-                      value={newSchedSubject}
-                      onChange={(e) => setNewSchedSubject(e.target.value)}
-                      className="flex-1 min-w-0 px-3 py-2 rounded-xl border text-xs outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                    <button
-                      type="submit"
-                      aria-label={t.addBtn}
-                      className="w-10 shrink-0 flex items-center justify-center rounded-xl text-white"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
+                  <form onSubmit={addScheduleItem} className="space-y-2">
+                    <div className="flex items-stretch gap-2">
+                      <input
+                        type="text"
+                        placeholder={t.addAppointmentPlaceholder}
+                        value={newSchedSubject}
+                        onChange={(e) => setNewSchedSubject(e.target.value)}
+                        className="flex-1 min-w-0 px-3 py-2 rounded-xl border text-xs outline-none"
+                        style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
+                      />
+                      <button
+                        type="submit"
+                        aria-label={t.addBtn}
+                        className="w-10 shrink-0 flex items-center justify-center rounded-xl text-white"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="min-w-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border text-[11px]" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.muted }}>
+                        <Calendar className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                        <span className="shrink-0">{t.apptDate}</span>
+                        <input
+                          type="date"
+                          value={newSchedDate}
+                          onChange={(e) => setNewSchedDate(e.target.value)}
+                          aria-label={t.apptDate}
+                          className="flex-1 min-w-0 bg-transparent outline-none text-[11px]"
+                          style={{ color: currentTheme.text }}
+                        />
+                      </label>
+                      <label className="min-w-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border text-[11px]" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.muted }}>
+                        <Clock className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                        <span className="shrink-0">{t.apptTime}</span>
+                        <input
+                          type="time"
+                          value={newSchedTime}
+                          onChange={(e) => setNewSchedTime(e.target.value)}
+                          aria-label={t.apptTime}
+                          className="flex-1 min-w-0 bg-transparent outline-none text-[11px]"
+                          style={{ color: currentTheme.text }}
+                        />
+                      </label>
+                    </div>
                   </form>
 
                   <div className="space-y-2.5 max-h-64 overflow-y-auto">
                     {schedule.length === 0  ? null : (
-                      schedule.map(item => (
+                      schedule
+                        .filter(item => !item.date || item.date >= todayYmd())
+                        .sort((a, b) => `${a.date || '0000'}${a.time || ''}`.localeCompare(`${b.date || '0000'}${b.time || ''}`))
+                        .map(item => (
                         <div
                           key={item.id}
                           className="flex items-center justify-between p-3 rounded-2xl border"
@@ -3813,7 +3861,7 @@ Write to them like a caring friend who read their journal, in the same language 
                             </span>
                             <div>
                               <p className="text-sm font-medium">{item.subject}</p>
-                              <p className="text-[11px]" style={{ color: currentTheme.muted }}>{item.type}</p>
+                              <p className="text-[11px]" style={{ color: currentTheme.muted }}>{apptDayLabel(item.date)}</p>
                             </div>
                           </div>
                           <button

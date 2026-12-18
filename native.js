@@ -72,14 +72,26 @@ export async function syncScheduleReminders(items, { title = 'Lore', askPermissi
       .slice(0, 60) // iOS keeps at most 64 pending reminders per app
       .map(it => {
         const [hour, minute] = it.time.split(':').map(Number);
+        let schedule;
+        if (it.date) {
+          // A dated appointment: one reminder at that day and time.
+          const [y, m, d] = it.date.split('-').map(Number);
+          const at = new Date(y, m - 1, d, hour, minute);
+          if (at <= new Date()) return null;
+          schedule = { at, allowWhileIdle: true };
+        } else {
+          // Older appointments without a date repeat every day.
+          schedule = { on: { hour, minute }, allowWhileIdle: true };
+        }
         return {
           id: notificationId(`sched_${it.id}`),
           title,
           body: it.subject,
-          schedule: { on: { hour, minute }, allowWhileIdle: true },
+          schedule,
           extra: { group: REMINDER_GROUP, itemId: it.id },
         };
-      });
+      })
+      .filter(Boolean);
     if (notifications.length) await LocalNotifications.schedule({ notifications });
     return { scheduled: notifications.length };
   } catch (err) {
