@@ -152,8 +152,8 @@ async function callGeminiAPI({ prompt, systemInstruction = '', temperature = 0.7
 const THEMES = {
   // Lore Company look: soft mauve "liquid glass"
   lore: {
-    name: 'Lore Glass',
-    nameAr: 'لور الزجاجي',
+    name: 'Purple',
+    nameAr: 'بنفسجي',
     mode: 'light',
     glass: true,
     bg: '#e9dbe7',
@@ -165,8 +165,8 @@ const THEMES = {
     defaultAccent: '#8e5f8a'
   },
   loreNight: {
-    name: 'Lore Glass Night',
-    nameAr: 'لور الليلي',
+    name: 'Dark Purple',
+    nameAr: 'بنفسجي داكن',
     mode: 'dark',
     glass: true,
     bg: '#1e1a1e',
@@ -178,8 +178,8 @@ const THEMES = {
     defaultAccent: '#c79bc2'
   },
   midnight: {
-    name: 'Midnight Slate',
-    nameAr: 'منتصف الليل',
+    name: 'Navy',
+    nameAr: 'كحلي',
     mode: 'dark',
     bg: '#0b0f19',
     surface: '#131a2a',
@@ -190,8 +190,8 @@ const THEMES = {
     defaultAccent: '#818cf8'
   },
   paper: {
-    name: 'Minimalist Paper',
-    nameAr: 'الورق',
+    name: 'White',
+    nameAr: 'أبيض',
     mode: 'light',
     bg: '#faf9f6',
     surface: '#ffffff',
@@ -202,8 +202,8 @@ const THEMES = {
     defaultAccent: '#6366f1'
   },
   sage: {
-    name: 'Warm Sage',
-    nameAr: 'المريمية الدافئة',
+    name: 'Green',
+    nameAr: 'أخضر',
     mode: 'light',
     bg: '#f2f6f3',
     surface: '#ffffff',
@@ -214,8 +214,8 @@ const THEMES = {
     defaultAccent: '#10b981'
   },
   rose: {
-    name: 'Soft Rose',
-    nameAr: 'الوردي الناعم',
+    name: 'Pink',
+    nameAr: 'وردي',
     mode: 'light',
     bg: '#fdf4f6',
     surface: '#ffffff',
@@ -226,8 +226,8 @@ const THEMES = {
     defaultAccent: '#ec4899'
   },
   lavender: {
-    name: 'Lavender Dusk',
-    nameAr: 'غروب الخزامى',
+    name: 'Lilac',
+    nameAr: 'ليلكي',
     mode: 'dark',
     bg: '#130e1f',
     surface: '#1d162e',
