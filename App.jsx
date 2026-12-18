@@ -3987,39 +3987,6 @@ Write to them like a caring friend who read their journal, in the same language 
                 <p dir="auto" className="text-sm leading-relaxed" style={{ color: currentTheme.muted }}>{t.atharBody}</p>
               </div>
 
-              {/* Hero Welcome Banner */}
-              <div
-                className="rounded-3xl px-5 py-4 border relative overflow-hidden flex flex-wrap items-center justify-between gap-3"
-                style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
-              >
-                <div className="space-y-1.5">
-                  <p className="text-sm max-w-xl" style={{ color: currentTheme.muted }}>
-                    {new Date().toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {user?.isAnonymous && (
-                    <button
-                      onClick={() => setAuthModalOpen(true)}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold border"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <LogIn className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                      <span>{t.syncAccountBtn}</span>
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setActiveTab('therapist')}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold text-white shadow-lg"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    <HeartHandshake className="w-4 h-4" />
-                    <span>{t.talkToTherapistBtn}</span>
-                  </button>
-                </div>
-              </div>
-
               {/* Two Column Secretary Grid: Appointments/Reminders + Long-Term Goals */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Upcoming Appointments & Secretary Reminders */}
