@@ -2341,10 +2341,13 @@ export default function App() {
     showToast('Photo attached to diary');
   };
 
+  const diarySavingRef = useRef(false);
   const publishDiaryEntry = async (e) => {
     e.preventDefault();
     if (!diaryBody.trim() && !diaryArtwork && !diaryPhoto) return;
-    if (!user) return;
+    if (!user || diarySavingRef.current) return;
+    diarySavingRef.current = true;
+    try {
 
     const payload = {
       authorUid: user.uid,
@@ -2375,6 +2378,9 @@ export default function App() {
     setDiaryArtwork('');
     setDiaryPhoto('');
     setShowCanvasStudio(false);
+    } finally {
+      diarySavingRef.current = false;
+    }
   };
 
   const toggleLikePublicDiary = async (entry) => {
@@ -2390,6 +2396,8 @@ export default function App() {
   const addCommentPublicDiary = async (entry) => {
     const text = (commentInputs[entry.id] || '').trim();
     if (!text || !user) return;
+    // Clear the box first so a quick second tap can't add the same reply twice.
+    setCommentInputs(prev => ({ ...prev, [entry.id]: '' }));
     const comments = Array.isArray(entry.comments) ? entry.comments : [];
     const nextComments = [
       ...comments,
@@ -2408,11 +2416,19 @@ export default function App() {
   };
 
   // Timeline posts live in public_diaries, so the author and their friends see them.
+  // One post per tap: the box clears right away and a second tap while it's
+  // still sending is ignored (that second tap used to post it twice).
+  const postingRef = useRef(false);
   const publishPost = async (e) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || postingRef.current) return;
     const isGoal = postMode === 'goal';
     if (isGoal ? !postGoalTitle.trim() : !postText.trim()) return;
+    postingRef.current = true;
+    const draft = { text: postText, goal: postGoalTitle, mode: postMode };
+    setPostText('');
+    setPostGoalTitle('');
+    setPostMode('post');
     try {
       await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'), {
         kind: isGoal ? 'goal' : 'post',
@@ -2421,18 +2437,21 @@ export default function App() {
         authorAvatar: profile.avatar || '',
         authorCode: profile.friendCode || '',
         audience: postAudience,
-        body: postText.trim(),
-        ...(isGoal ? { goalTitle: postGoalTitle.trim(), goalProgress: 0 } : {}),
+        body: draft.text.trim(),
+        ...(isGoal ? { goalTitle: draft.goal.trim(), goalProgress: 0 } : {}),
         likes: [],
         comments: [],
         createdAt: Date.now()
       });
-      setPostText('');
-      setPostGoalTitle('');
-      setPostMode('post');
     } catch (err) {
       console.error(err);
+      // Put the text back so nothing is lost.
+      setPostText(draft.text);
+      setPostGoalTitle(draft.goal);
+      setPostMode(draft.mode);
       showToast(lang === 'ar' ? 'ما انتشرت، حاول مرة ثانية' : 'Could not post, try again');
+    } finally {
+      postingRef.current = false;
     }
   };
 
