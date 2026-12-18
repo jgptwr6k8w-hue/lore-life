@@ -30,6 +30,9 @@ import { addDoc, setDoc, updateDoc, deleteDoc } from './firestoreOffline.js';
 import { auth, db, appId } from './firebase.js';
 import { prepareMedia, uploadMedia, deletePostMedia, MAX_PHOTOS } from './media.js';
 import { hasOffensiveWords } from './moderation.js';
+
+// Photo and video posting shows once media storage is switched on (VITE_MEDIA_ENABLED=true on Vercel).
+const MEDIA_ENABLED = import.meta.env.VITE_MEDIA_ENABLED === 'true';
 import { isNative, apiUrl, registerForPush, syncScheduleReminders, syncGoalReminders, saveWidgetGoals, clearScheduleReminders, nativeAppleSignIn } from './native.js';
 import {
   Sparkles,
@@ -4683,6 +4686,7 @@ Write to them like a caring friend who read their journal, in the same language 
                 </div>
                 <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t" style={{ borderColor: currentTheme.border }}>
                   <div className="flex items-center gap-1.5">
+                  {MEDIA_ENABLED && (<>
                   <input
                     ref={postMediaInputRef}
                     type="file"
@@ -4702,6 +4706,7 @@ Write to them like a caring friend who read their journal, in the same language 
                   >
                     <ImageIcon className="w-4 h-4" />
                   </button>
+                  </>)}
                   <button
                     type="button"
                     onClick={() => setPostMode(postMode === 'goal' ? 'post' : 'goal')}
