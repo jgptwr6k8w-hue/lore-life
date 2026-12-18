@@ -342,14 +342,14 @@ const TRANSLATIONS = {
     addWorkoutBtn: 'Add Workout',
     socialTitle: 'Friends, Shared Goals & Friends Feed',
     socialSub: 'Choose your custom Friend Code, connect with your bestie, cheer on shared goals, and chat privately.',
-    yourFriendCode: 'Your code',
-    customizeCodePlaceholder: 'Your code',
-    claimCodeBtn: 'Save Code',
+    yourFriendCode: 'Username',
+    customizeCodePlaceholder: 'username',
+    claimCodeBtn: 'Save',
     codeAvailable: 'Available!',
     codeTaken: 'Already taken',
     codeInvalid: '3–16 letters/numbers/_',
     copyBtn: 'Copy',
-    addFriendPlaceholder: 'Code',
+    addFriendPlaceholder: 'Username',
     incomingRequests: 'Requests',
     acceptBtn: 'Accept',
     sharedGoalsTitle: 'Shared Goals with Friends',
@@ -523,14 +523,14 @@ const TRANSLATIONS = {
     addWorkoutBtn: 'إضافة تمرين',
     socialTitle: 'الأصدقاء',
     socialSub: '',
-    yourFriendCode: 'كودك',
-    customizeCodePlaceholder: 'كودك',
-    claimCodeBtn: 'حفظ الكود',
+    yourFriendCode: 'اسم المستخدم',
+    customizeCodePlaceholder: 'username',
+    claimCodeBtn: 'حفظ',
     codeAvailable: 'متاح!',
     codeTaken: 'مستخدم',
     codeInvalid: 'من 3 إلى 16 حرف أو رقم إنجليزي',
     copyBtn: 'نسخ',
-    addFriendPlaceholder: 'الكود',
+    addFriendPlaceholder: 'اسم المستخدم',
     incomingRequests: 'الطلبات',
     acceptBtn: 'قبول',
     sharedGoalsTitle: 'أهداف مشتركة',
@@ -1486,7 +1486,7 @@ export default function App() {
     setSavingCode(true);
     try {
       await handleSaveProfile({ friendCode: sanitizedCustomCode });
-      showToast(lang === 'ar' ? `تم حفظ كودك المميز: ${sanitizedCustomCode} ✨` : `Custom Friend Code saved: ${sanitizedCustomCode} ✨`);
+      showToast(lang === 'ar' ? `تم حفظ اسم المستخدم: @${sanitizedCustomCode} ✨` : `Username saved: @${sanitizedCustomCode} ✨`);
     } finally {
       setSavingCode(false);
     }
@@ -3524,19 +3524,83 @@ Provide a structured report (in the same language as their entries, or English/A
                     </div>
                   )}
 
-                  <div className="space-y-2">
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="text-lg font-bold truncate">{profile.displayName}</p>
+                    <p dir="ltr" className="text-sm font-semibold truncate text-start" style={{ color: currentTheme.muted }}>
+                      @{profile.friendCode}
+                    </p>
                     <label
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
                       style={{ backgroundColor: 'var(--accent)' }}
                     >
                       <ImageIcon className="w-4 h-4" />
                       <span>{t.uploadPhotoBtn}</span>
                       <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
                     </label>
-                    <p className="text-xs" style={{ color: currentTheme.muted }}>
-                      @{profile.friendCode}
-                    </p>
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold block" style={{ color: currentTheme.muted }}>
+                      {t.yourFriendCode}
+                    </label>
+                    <span
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                        codeValidationStatus === 'available' || codeValidationStatus === 'current'
+                          ? 'bg-emerald-500/15 text-emerald-400'
+                          : 'bg-rose-500/15 text-rose-400'
+                      }`}
+                    >
+                      {codeValidationStatus === 'taken'
+                        ? t.codeTaken
+                        : codeValidationStatus === 'invalid'
+                        ? t.codeInvalid
+                        : t.codeAvailable}
+                    </span>
+                  </div>
+
+                  {/* Interactive Custom Code Input + Save + Copy */}
+                  <form onSubmit={handleClaimCustomFriendCode} className="flex flex-wrap items-center gap-2">
+                    <div
+                      className="flex-1 min-w-[160px] flex items-center gap-1.5 px-3 py-2 rounded-2xl border"
+                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
+                    >
+                      <AtSign className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                      <input
+                        type="text"
+                        dir="ltr"
+                        maxLength={16}
+                        placeholder={t.customizeCodePlaceholder}
+                        value={customCodeInput}
+                        onChange={(e) => setCustomCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
+                        className="w-full bg-transparent font-mono font-bold text-sm tracking-wider outline-none uppercase"
+                        style={{ color: 'var(--accent)' }}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={savingCode || (codeValidationStatus !== 'available' && codeValidationStatus !== 'current')}
+                      className="px-3.5 py-2.5 rounded-xl text-xs font-bold text-white disabled:opacity-40"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      {t.claimCodeBtn}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(profile.friendCode);
+                        showToast(lang === 'ar' ? 'تم نسخ اسم المستخدم' : 'Username copied');
+                      }}
+                      className="flex items-center gap-1 px-3 py-2.5 rounded-xl text-xs font-semibold border"
+                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{t.copyBtn}</span>
+                    </button>
+                  </form>
                 </div>
 
                 <div className="space-y-3">
@@ -3609,69 +3673,8 @@ Provide a structured report (in the same language as their entries, or English/A
               {/* Custom Friend Code Selector & Add Friend Row */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="p-5 rounded-3xl border space-y-3" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: currentTheme.muted }}>
-                      {t.yourFriendCode}
-                    </p>
-                    <span
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                        codeValidationStatus === 'available' || codeValidationStatus === 'current'
-                          ? 'bg-emerald-500/15 text-emerald-400'
-                          : 'bg-rose-500/15 text-rose-400'
-                      }`}
-                    >
-                      {codeValidationStatus === 'taken'
-                        ? t.codeTaken
-                        : codeValidationStatus === 'invalid'
-                        ? t.codeInvalid
-                        : t.codeAvailable}
-                    </span>
-                  </div>
-
-                  {/* Interactive Custom Code Input + Save + Copy */}
-                  <form onSubmit={handleClaimCustomFriendCode} className="flex flex-wrap items-center gap-2">
-                    <div
-                      className="flex-1 min-w-[160px] flex items-center gap-1.5 px-3 py-2 rounded-2xl border"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <AtSign className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-                      <input
-                        type="text"
-                        dir="ltr"
-                        maxLength={16}
-                        placeholder={t.customizeCodePlaceholder}
-                        value={customCodeInput}
-                        onChange={(e) => setCustomCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
-                        className="w-full bg-transparent font-mono font-bold text-sm tracking-wider outline-none uppercase"
-                        style={{ color: 'var(--accent)' }}
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={savingCode || (codeValidationStatus !== 'available' && codeValidationStatus !== 'current')}
-                      className="px-3.5 py-2.5 rounded-xl text-xs font-bold text-white disabled:opacity-40"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {t.claimCodeBtn}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(profile.friendCode);
-                        showToast(lang === 'ar' ? 'تم نسخ كودك المميز!' : 'Friend Code copied!');
-                      }}
-                      className="flex items-center gap-1 px-3 py-2.5 rounded-xl text-xs font-semibold border"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>{t.copyBtn}</span>
-                    </button>
-                  </form>
-
                   {/* Search & Add Friend by Custom Code */}
-                  <form onSubmit={handleSendFriendRequest} className="flex gap-2 pt-1">
+                  <form onSubmit={handleSendFriendRequest} className="flex gap-2">
                     <input
                       type="text"
                       dir="ltr"
