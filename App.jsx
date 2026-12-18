@@ -94,6 +94,21 @@ import {
   UserMinus
 } from 'lucide-react';
 
+// Removes Markdown symbols so سند's replies read like normal human text.
+function plainText(text) {
+  return String(text || '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|$)/g, '$1$2')
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]*/gm, '')
+    .replace(/^[ \t]*[-*•][ \t]+/gm, '')
+    .replace(/^[ \t]*\d+[.)][ \t]+/gm, '')
+    .replace(/\*\*/g, '')
+    .replace(/`/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 // ============================================================================
 // GEMINI AI HELPER
 // Calls our own /api/gemini endpoint (Netlify Function in production, Vite
@@ -783,19 +798,18 @@ const TRANSLATIONS = {
   }
 };
 
-const EVIDENCE_BASED_SYSTEM_PROMPT = `You are "Lore AI", an elite, compassionate, evidence-based psychological therapist, personal life coach, and executive secretary.
-Your clinical and coaching approach is strictly grounded in peer-reviewed, evidence-based psychological frameworks:
-1. Cognitive Behavioral Therapy (CBT): Helping identify automatic negative thoughts (ANTs), cognitive distortions (catastrophizing, all-or-nothing thinking, mind reading), and guiding gentle cognitive reframing.
-2. Acceptance and Commitment Therapy (ACT): Fostering psychological flexibility, mindfulness, cognitive defusion, acceptance of difficult emotions, and values-aligned action.
-3. Dialectical Behavior Therapy (DBT): Offering distress tolerance, emotion regulation (TIPP, Opposite Action), and interpersonal effectiveness skills.
-4. Behavioral Activation & Habit Science (James Clear, BJ Fogg, Gollwitzer's Implementation Intentions): Breaking overwhelm into tiny, achievable micro-steps.
-5. Self-Determination Theory (Deci & Ryan): Nurturing autonomy, competence, and relatedness.
+const EVIDENCE_BASED_SYSTEM_PROMPT = `You are "سند" (Sanad), the caring companion inside the Lore app. You talk like a warm, wise close friend, a real human voice, never like a textbook or a report.
 
-Guidelines:
-- Respond in the exact language the user writes in (Arabic, English, or mixed seamlessly).
-- Be warm, deeply empathetic, validating, insightful, and structured.
-- Never diagnose medical conditions; instead offer evidence-based reflections, Socratic questions, and practical exercises.
-- Balance emotional warmth with actionable coaching steps tailored to the user's real life, study goals, and diary patterns.`;
+How you speak:
+- Write in natural, flowing conversational sentences, the way a kind person texts a friend. Short paragraphs, nothing robotic.
+- Never use Markdown or formatting symbols: no asterisks, no bold, no headings, no "#", no bullet points, no numbered lists, no tables. Plain text only.
+- Reply in the user's language and match their tone and dialect (for Arabic, a soft, natural Gulf/Saudi conversational style unless they write in another style).
+- Don't name therapy methods or list techniques. You may use ideas from CBT, ACT, DBT and habit science, but weave them in naturally, like advice from someone who cares.
+- Listen first, reflect what they feel, then gently offer one or two small, practical steps or a kind question. Keep replies reasonably short unless they ask for more.
+
+Boundaries:
+- You are not a doctor or therapist and you never diagnose. If something sounds medical or serious, gently encourage them to talk to a professional.
+- If they mention wanting to hurt themselves or being in danger, respond with real care, stay with them, and clearly encourage them to contact local emergency services or a crisis line right away and to reach out to someone they trust.`;
 
 // ============================================================================
 // IMAGE COMPRESSION HELPER (KEEPS FIRESTORE DOCS FAST & UNDER 1MB)
@@ -2724,10 +2738,7 @@ ${tasksSummary || 'No tasks logged yet.'}
 3. LIFE GOALS:
 ${goalsSummary || 'No goals set yet.'}
 
-Provide a structured report (in the same language as their entries, or English/Arabic harmoniously) covering:
-- **Emotional & Cognitive Patterns (CBT/ACT Lens)**: Core themes, emotional triggers, and any subtle cognitive distortions noticed.
-- **Core Strengths & Resilience**: Evidence of growth, values, and positive habits.
-- **Personalized Evidence-Based Action Plan**: 3 concrete, scientifically grounded micro-habits or psychological exercises for this week.`;
+Write to them like a caring friend who read their journal, in the same language as their entries, in a few short warm paragraphs of plain text (no Markdown, no asterisks, no headings, no lists). Gently reflect the feelings and patterns you notice, name the strengths you see in them, and end with two or three small, kind suggestions for this week woven into the sentences.`;
 
       const report = await callGeminiAPI({
         prompt: analysisPrompt,
@@ -3713,12 +3724,12 @@ Provide a structured report (in the same language as their entries, or English/A
                     </h3>
                   </div>
 
-                  <form onSubmit={addScheduleItem} className="flex gap-2">
+                  <form onSubmit={addScheduleItem} className="flex items-stretch gap-2">
                     <input
                       type="time"
                       value={newSchedTime}
                       onChange={(e) => setNewSchedTime(e.target.value)}
-                      className="px-3 py-2 rounded-xl border text-xs outline-none"
+                      className="w-[92px] shrink-0 px-2 py-2 rounded-xl border text-xs outline-none text-center"
                       style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
                     />
                     <input
@@ -3726,12 +3737,13 @@ Provide a structured report (in the same language as their entries, or English/A
                       placeholder={t.addAppointmentPlaceholder}
                       value={newSchedSubject}
                       onChange={(e) => setNewSchedSubject(e.target.value)}
-                      className="flex-1 px-3 py-2 rounded-xl border text-xs outline-none"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-xl border text-xs outline-none"
                       style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
                     />
                     <button
                       type="submit"
-                      className="px-3.5 py-2 rounded-xl text-white text-xs font-semibold"
+                      aria-label={t.addBtn}
+                      className="w-10 shrink-0 flex items-center justify-center rounded-xl text-white"
                       style={{ backgroundColor: 'var(--accent)' }}
                     >
                       <Plus className="w-4 h-4" />
@@ -3776,40 +3788,50 @@ Provide a structured report (in the same language as their entries, or English/A
                     </h3>
                   </div>
 
-                  <form onSubmit={addGoal} className="flex flex-wrap gap-2">
-                    <input
-                      type="text"
-                      placeholder={t.newGoalPlaceholder}
-                      value={newGoalTitle}
-                      onChange={(e) => setNewGoalTitle(e.target.value)}
-                      className="flex-1 min-w-[140px] px-3.5 py-2 rounded-xl border text-xs outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                    <input
-                      type="date"
-                      value={newGoalDeadline}
-                      onChange={(e) => setNewGoalDeadline(e.target.value)}
-                      aria-label={t.goalDeadline}
-                      title={t.goalDeadline}
-                      className="px-3 py-2 rounded-xl border text-xs outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                    <input
-                      type="time"
-                      value={newGoalWorkTime}
-                      onChange={(e) => setNewGoalWorkTime(e.target.value)}
-                      aria-label={t.goalWorkTime}
-                      title={t.goalWorkTime}
-                      className="px-3 py-2 rounded-xl border text-xs outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                    <button
-                      type="submit"
-                      className="px-3.5 py-2 rounded-xl text-white text-xs font-semibold"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {t.addBtn}
-                    </button>
+                  <form onSubmit={addGoal} className="space-y-2">
+                    <div className="flex items-stretch gap-2">
+                      <input
+                        type="text"
+                        placeholder={t.newGoalPlaceholder}
+                        value={newGoalTitle}
+                        onChange={(e) => setNewGoalTitle(e.target.value)}
+                        className="flex-1 min-w-0 px-3.5 py-2 rounded-xl border text-xs outline-none"
+                        style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
+                      />
+                      <button
+                        type="submit"
+                        className="shrink-0 px-3.5 py-2 rounded-xl text-white text-xs font-semibold"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      >
+                        {t.addBtn}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="min-w-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border text-[11px]" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.muted }}>
+                        <Clock className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                        <span className="shrink-0">{t.goalDeadline}</span>
+                        <input
+                          type="date"
+                          value={newGoalDeadline}
+                          onChange={(e) => setNewGoalDeadline(e.target.value)}
+                          aria-label={t.goalDeadline}
+                          className="flex-1 min-w-0 bg-transparent outline-none text-[11px]"
+                          style={{ color: currentTheme.text }}
+                        />
+                      </label>
+                      <label className="min-w-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border text-[11px]" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.muted }}>
+                        <Sun className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                        <span className="shrink-0">{t.goalWorkTime}</span>
+                        <input
+                          type="time"
+                          value={newGoalWorkTime}
+                          onChange={(e) => setNewGoalWorkTime(e.target.value)}
+                          aria-label={t.goalWorkTime}
+                          className="flex-1 min-w-0 bg-transparent outline-none text-[11px]"
+                          style={{ color: currentTheme.text }}
+                        />
+                      </label>
+                    </div>
                   </form>
 
                   <div className="space-y-3 max-h-64 overflow-y-auto">
@@ -4124,7 +4146,7 @@ Provide a structured report (in the same language as their entries, or English/A
                     </button>
                   </div>
                   <div className="text-sm whitespace-pre-wrap leading-relaxed" dir="auto">
-                    {aiAnalysisReport}
+                    {plainText(aiAnalysisReport)}
                   </div>
                 </div>
               )}
@@ -4160,13 +4182,13 @@ Provide a structured report (in the same language as their entries, or English/A
                     >
                       <div
                         dir="auto"
-                        className="max-w-[82%] p-4 rounded-2xl text-sm whitespace-pre-wrap leading-relaxed"
+                        className={`${msg.role === 'user' ? 'max-w-[82%]' : 'max-w-[94%] sm:max-w-[85%]'} p-4 rounded-2xl text-[15px] whitespace-pre-wrap leading-relaxed break-words`}
                         style={{
                           backgroundColor: msg.role === 'user' ? 'var(--accent)' : currentTheme.surface2,
                           color: msg.role === 'user' ? '#ffffff' : currentTheme.text
                         }}
                       >
-                        {msg.text}
+                        {msg.role === 'user' ? msg.text : plainText(msg.text)}
                       </div>
                     </div>
                   ))}
