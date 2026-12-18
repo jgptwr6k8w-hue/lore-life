@@ -277,7 +277,9 @@ const TRANSLATIONS = {
     navSocial: 'Friends & Feed',
     navProfile: 'Profile',
     navMessages: 'Messages',
-    timelineTitle: 'Posts',
+    timelineTitle: 'Thoughts',
+    feedPrivate: 'Private',
+    privateOnlyYou: 'Only you can see what you save here.',
     feedAll: 'All',
     feedPublic: 'Public',
     atharTitle: 'Lore … means athar',
@@ -575,7 +577,9 @@ const TRANSLATIONS = {
     navSocial: 'الأصدقاء',
     navProfile: 'الملف الشخصي',
     navMessages: 'الرسائل',
-    timelineTitle: 'المنشورات',
+    timelineTitle: 'هواجيس',
+    feedPrivate: 'خاص',
+    privateOnlyYou: 'اللي تحفظه هنا تشوفه أنت بس.',
     feedAll: 'الكل',
     feedPublic: 'عام',
     atharTitle: 'لور … يعني أثر',
@@ -1481,7 +1485,11 @@ export default function App() {
   const [postMode, setPostMode] = useState('post'); // 'post' | 'goal'
   const [postGoalTitle, setPostGoalTitle] = useState('');
   const [openThreads, setOpenThreads] = useState({});
-  const [feedFilter, setFeedFilter] = useState('public'); // 'public' | 'friends' | 'mine'
+  const [feedFilter, setFeedFilter] = useState('public'); // 'public' | 'friends' | 'mine' | 'private'
+  // هواجسي now lives inside هواجيس (the timeline) as the "خاص" tab.
+  useEffect(() => {
+    if (activeTab === 'diary') { setActiveTab('timeline'); setFeedFilter('private'); }
+  }, [activeTab]);
   const [postAudience, setPostAudience] = useState('public'); // who can see a new post: 'public' | 'friends'
   const [everyonePosts, setEveryonePosts] = useState([]); // public posts from every account
   const [publicLimit, setPublicLimit] = useState(30); // public timeline loads 30 at a time
@@ -3370,7 +3378,6 @@ Write to them like a caring friend who read their journal, in the same language 
   // ==========================================================================
   const navItems = [
     { id: 'dashboard', label: t.navDashboard, icon: Sparkles },
-    { id: 'diary', label: t.navDiary, icon: BookOpen },
     { id: 'timeline', label: t.timelineTitle, icon: PlusSquare },
     { id: 'messages', label: t.navMessages, icon: MessageCircle },
     { id: 'therapist', label: t.navTherapist, icon: HeartHandshake },
@@ -3598,7 +3605,6 @@ Write to them like a caring friend who read their journal, in the same language 
       >
         {[
           { id: 'dashboard', icon: HomeIcon, label: t.navDashboard },
-          { id: 'diary', icon: BookOpen, label: t.navDiary },
           { id: 'create', icon: PlusSquare, label: '+' },
           { id: 'messages', icon: Send, label: t.navMessages },
           { id: 'therapist', icon: HeartHandshake, label: t.navTherapist },
@@ -4208,201 +4214,6 @@ Write to them like a caring friend who read their journal, in the same language 
           {/* ================================================================ */}
           {/* TAB 3: LONG-FORM DIARY & PRO CREATIVE DRAWING STUDIO             */}
           {/* ================================================================ */}
-          {activeTab === 'diary' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-2xl font-bold">{t.diaryStudioTitle}</h2>
-                </div>
-                <button
-                  onClick={() => setShowCanvasStudio(!showCanvasStudio)}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold text-white shadow-lg"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  <Palette className="w-4 h-4" />
-                  <span>{showCanvasStudio ? t.hideCanvasBtn : t.openCanvasBtn}</span>
-                </button>
-              </div>
-
-              {/* Pro Drawing & Scrapbooking Studio */}
-              {showCanvasStudio && (
-                <CreativeCanvasStudio
-                  theme={currentTheme}
-                  t={t}
-                  initialImage={diaryArtwork}
-                  onSaveArtwork={(dataUrl) => {
-                    setDiaryArtwork(dataUrl);
-                    setShowCanvasStudio(false);
-                    showToast(lang === 'ar' ? 'تم إرفاق الرسمة في اليومية! 🎨' : 'Artwork attached to your diary entry! 🎨');
-                  }}
-                />
-              )}
-
-              {/* Long-Form Diary Composer */}
-              <form
-                onSubmit={publishDiaryEntry}
-                className="lore-journal-sheet p-6 md:p-10 rounded-3xl border flex flex-col gap-2 min-h-[78vh]"
-                style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
-              >
-                <p className="text-xs font-semibold" style={{ color: currentTheme.muted }}>
-                  {new Date().toLocaleDateString(lang === 'ar' ? 'ar-u-ca-gregory' : 'en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-                </p>
-                <div>
-                  <input
-                    type="text"
-                    placeholder={t.entryTitlePlaceholder}
-                    data-diary-title
-                    value={diaryTitle}
-                    onChange={(e) => setDiaryTitle(e.target.value)}
-                    dir="auto"
-                    className="w-full bg-transparent text-2xl md:text-3xl font-bold outline-none py-1"
-                    style={{ color: currentTheme.text }}
-                  />
-
-                </div>
-
-                {/* Expansive Long-Form Textarea */}
-                <textarea
-                  placeholder={t.entryBodyPlaceholder}
-                  value={diaryBody}
-                  onChange={(e) => setDiaryBody(e.target.value)}
-                  dir="auto"
-                  className="w-full flex-1 min-h-[50vh] bg-transparent text-[17px] leading-8 outline-none resize-none"
-                  style={{ color: currentTheme.text }}
-                />
-
-                {/* Attached Media Previews */}
-                {(diaryArtwork || diaryPhoto) && (
-                  <div className="flex flex-wrap gap-4">
-                    {diaryArtwork && (
-                      <div className="relative rounded-2xl overflow-hidden border max-w-xs" style={{ borderColor: currentTheme.border }}>
-                        <img src={diaryArtwork} alt="Drawing" className="w-full h-40 object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => setDiaryArtwork('')}
-                          className="absolute top-2 right-2 p-1 rounded-full bg-black/70 text-white"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    )}
-                    {diaryPhoto && (
-                      <div className="relative rounded-2xl overflow-hidden border max-w-xs" style={{ borderColor: currentTheme.border }}>
-                        <img src={diaryPhoto} alt="Attached" className="w-full h-40 object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => setDiaryPhoto('')}
-                          className="absolute top-2 right-2 p-1 rounded-full bg-black/70 text-white"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Bottom Controls: Photo Upload, Privacy Toggle, Save Button */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t" style={{ borderColor: currentTheme.border }}>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer border"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <ImageIcon className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                      <span>{t.attachPhoto}</span>
-                      <input type="file" accept="image/*" onChange={handleDiaryPhotoUpload} className="hidden" />
-                    </label>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowCanvasStudio(!showCanvasStudio)}
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <Brush className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                      <span>{t.drawStickers}</span>
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    {/* Visibility: private (only me) or published to the timeline */}
-                    <div className="flex p-1 rounded-full border" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
-                      {[
-                        { id: 'private', icon: Lock, label: t.privateOnlyMe },
-                        { id: 'public', icon: Globe, label: t.publicFriends }
-                      ].map(opt => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setDiaryPrivacy(opt.id)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors"
-                          style={diaryPrivacy === opt.id
-                            ? { backgroundColor: 'var(--accent)', color: '#fff' }
-                            : { color: currentTheme.muted }}
-                        >
-                          <opt.icon className="w-3.5 h-3.5" />
-                          <span>{opt.label}</span>
-                        </button>
-                      ))}
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="px-5 py-2.5 rounded-2xl text-white text-xs font-bold shadow-lg"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {t.saveEntryBtn}
-                    </button>
-                  </div>
-                </div>
-              </form>
-
-              {/* My Private Diary Vault */}
-              <div className="space-y-4">
-                <h3 className="font-bold text-lg flex items-center gap-2">
-                  <Lock className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                  <span>{t.privateVaultTitle} ({privateDiaries.length})</span>
-                </h3>
-
-                {privateDiaries.length === 0 ? null : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {privateDiaries.map(entry => (
-                      <div
-                        key={entry.id}
-                        className="p-5 rounded-3xl border space-y-3"
-                        style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span />
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px]" style={{ color: currentTheme.muted }}>
-                              {new Date(entry.createdAt).toLocaleDateString()}
-                            </span>
-                            <button
-                              onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'private_diaries', entry.id))}
-                              className="text-rose-400"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                        <h4 className="font-bold text-base" dir="auto">{entry.title}</h4>
-                        <p className="text-sm whitespace-pre-wrap leading-relaxed" dir="auto" style={{ color: currentTheme.text }}>
-                          {entry.body}
-                        </p>
-                        {entry.artwork && (
-                          <img src={entry.artwork} alt="Diary Artwork" className="w-full rounded-2xl border" style={{ borderColor: currentTheme.border }} />
-                        )}
-                        {entry.photo && (
-                          <img src={entry.photo} alt="Diary Photo" className="w-full rounded-2xl border" style={{ borderColor: currentTheme.border }} />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
 
           {/* ================================================================ */}
           {/* TAB 4: EVIDENCE-BASED AI THERAPIST, LIFE COACH & JOURNAL ANALYZER*/}
@@ -4563,7 +4374,7 @@ Write to them like a caring friend who read their journal, in the same language 
             <div className="space-y-4 max-w-2xl mx-auto">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1">
-                  {[{ id: 'public', label: t.feedPublic }, { id: 'friends', label: t.feedFriendsOnly }, { id: 'mine', label: t.feedMine }].map(tab => (
+                  {[{ id: 'public', label: t.feedPublic }, { id: 'friends', label: t.feedFriendsOnly }, { id: 'mine', label: t.feedMine }, { id: 'private', label: t.feedPrivate }].map(tab => (
                     <button
                       key={tab.id}
                       onClick={() => { setFeedFilter(tab.id); setDmShowAdd(false); }}
@@ -4587,7 +4398,7 @@ Write to them like a caring friend who read their journal, in the same language 
                 </button>
               </div>
 
-              {!dmShowAdd && (<>
+              {!dmShowAdd && feedFilter !== 'private' && (<>
               {/* Composer */}
               <form
                 onSubmit={publishPost}
@@ -4881,6 +4692,203 @@ Write to them like a caring friend who read their journal, in the same language 
                 </button>
               )}
               </>)}
+
+              {/* خاص: your private هواجيس (only you), with drawing and photos */}
+              {!dmShowAdd && feedFilter === 'private' && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm" style={{ color: currentTheme.muted }}>{t.privateOnlyYou}</p>
+                  </div>
+                  <button
+                    onClick={() => setShowCanvasStudio(!showCanvasStudio)}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold text-white shadow-lg"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    <Palette className="w-4 h-4" />
+                    <span>{showCanvasStudio ? t.hideCanvasBtn : t.openCanvasBtn}</span>
+                  </button>
+                </div>
+
+                {/* Pro Drawing & Scrapbooking Studio */}
+                {showCanvasStudio && (
+                  <CreativeCanvasStudio
+                    theme={currentTheme}
+                    t={t}
+                    initialImage={diaryArtwork}
+                    onSaveArtwork={(dataUrl) => {
+                      setDiaryArtwork(dataUrl);
+                      setShowCanvasStudio(false);
+                      showToast(lang === 'ar' ? 'تم إرفاق الرسمة في اليومية! 🎨' : 'Artwork attached to your diary entry! 🎨');
+                    }}
+                  />
+                )}
+
+                {/* Long-Form Diary Composer */}
+                <form
+                  onSubmit={publishDiaryEntry}
+                  className="lore-journal-sheet p-6 md:p-10 rounded-3xl border flex flex-col gap-2 min-h-[78vh]"
+                  style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
+                >
+                  <p className="text-xs font-semibold" style={{ color: currentTheme.muted }}>
+                    {new Date().toLocaleDateString(lang === 'ar' ? 'ar-u-ca-gregory' : 'en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  </p>
+                  <div>
+                    <input
+                      type="text"
+                      placeholder={t.entryTitlePlaceholder}
+                      data-diary-title
+                      value={diaryTitle}
+                      onChange={(e) => setDiaryTitle(e.target.value)}
+                      dir="auto"
+                      className="w-full bg-transparent text-2xl md:text-3xl font-bold outline-none py-1"
+                      style={{ color: currentTheme.text }}
+                    />
+
+                  </div>
+
+                  {/* Expansive Long-Form Textarea */}
+                  <textarea
+                    placeholder={t.entryBodyPlaceholder}
+                    value={diaryBody}
+                    onChange={(e) => setDiaryBody(e.target.value)}
+                    dir="auto"
+                    className="w-full flex-1 min-h-[50vh] bg-transparent text-[17px] leading-8 outline-none resize-none"
+                    style={{ color: currentTheme.text }}
+                  />
+
+                  {/* Attached Media Previews */}
+                  {(diaryArtwork || diaryPhoto) && (
+                    <div className="flex flex-wrap gap-4">
+                      {diaryArtwork && (
+                        <div className="relative rounded-2xl overflow-hidden border max-w-xs" style={{ borderColor: currentTheme.border }}>
+                          <img src={diaryArtwork} alt="Drawing" className="w-full h-40 object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setDiaryArtwork('')}
+                            className="absolute top-2 right-2 p-1 rounded-full bg-black/70 text-white"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+                      {diaryPhoto && (
+                        <div className="relative rounded-2xl overflow-hidden border max-w-xs" style={{ borderColor: currentTheme.border }}>
+                          <img src={diaryPhoto} alt="Attached" className="w-full h-40 object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setDiaryPhoto('')}
+                            className="absolute top-2 right-2 p-1 rounded-full bg-black/70 text-white"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Bottom Controls: Photo Upload, Privacy Toggle, Save Button */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t" style={{ borderColor: currentTheme.border }}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label
+                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer border"
+                        style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
+                      >
+                        <ImageIcon className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                        <span>{t.attachPhoto}</span>
+                        <input type="file" accept="image/*" onChange={handleDiaryPhotoUpload} className="hidden" />
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowCanvasStudio(!showCanvasStudio)}
+                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border"
+                        style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
+                      >
+                        <Brush className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                        <span>{t.drawStickers}</span>
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {/* Visibility: private (only me) or published to the timeline */}
+                      <div className="flex p-1 rounded-full border" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
+                        {[
+                          { id: 'private', icon: Lock, label: t.privateOnlyMe },
+                          { id: 'public', icon: Globe, label: t.publicFriends }
+                        ].map(opt => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setDiaryPrivacy(opt.id)}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors"
+                            style={diaryPrivacy === opt.id
+                              ? { backgroundColor: 'var(--accent)', color: '#fff' }
+                              : { color: currentTheme.muted }}
+                          >
+                            <opt.icon className="w-3.5 h-3.5" />
+                            <span>{opt.label}</span>
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="px-5 py-2.5 rounded-2xl text-white text-xs font-bold shadow-lg"
+                        style={{ backgroundColor: 'var(--accent)' }}
+                      >
+                        {t.saveEntryBtn}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+
+                {/* My Private Diary Vault */}
+                <div className="space-y-4">
+                  <h3 className="font-bold text-lg flex items-center gap-2">
+                    <Lock className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+                    <span>{t.privateVaultTitle} ({privateDiaries.length})</span>
+                  </h3>
+
+                  {privateDiaries.length === 0 ? null : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {privateDiaries.map(entry => (
+                        <div
+                          key={entry.id}
+                          className="p-5 rounded-3xl border space-y-3"
+                          style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span />
+                            <div className="flex items-center gap-2">
+                              <span className="text-[11px]" style={{ color: currentTheme.muted }}>
+                                {new Date(entry.createdAt).toLocaleDateString()}
+                              </span>
+                              <button
+                                onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'private_diaries', entry.id))}
+                                className="text-rose-400"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                          <h4 className="font-bold text-base" dir="auto">{entry.title}</h4>
+                          <p className="text-sm whitespace-pre-wrap leading-relaxed" dir="auto" style={{ color: currentTheme.text }}>
+                            {entry.body}
+                          </p>
+                          {entry.artwork && (
+                            <img src={entry.artwork} alt="Diary Artwork" className="w-full rounded-2xl border" style={{ borderColor: currentTheme.border }} />
+                          )}
+                          {entry.photo && (
+                            <img src={entry.photo} alt="Diary Photo" className="w-full rounded-2xl border" style={{ borderColor: currentTheme.border }} />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+              )}
             </div>
           )}
 
