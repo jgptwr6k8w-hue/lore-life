@@ -22,11 +22,14 @@ import {
   onSnapshot,
   collection,
   query,
-  where
+  where,
+  orderBy,
+  limit
 } from 'firebase/firestore';
 import { addDoc, setDoc, updateDoc, deleteDoc } from './firestoreOffline.js';
 import { auth, db, appId } from './firebase.js';
 import { prepareMedia, uploadMedia, deletePostMedia, MAX_PHOTOS } from './media.js';
+import { hasOffensiveWords } from './moderation.js';
 import { isNative, apiUrl, registerForPush, syncScheduleReminders, syncGoalReminders, saveWidgetGoals, clearScheduleReminders, nativeAppleSignIn } from './native.js';
 import {
   Sparkles,
@@ -116,14 +119,17 @@ function plainText(text) {
 // middleware in dev) so the Gemini API key never ships to the browser.
 // ============================================================================
 async function callGeminiAPI({ prompt, systemInstruction = '', temperature = 0.7 }) {
-  const payload = { prompt, systemInstruction, temperature };
+  const lang = document.documentElement.dir === 'rtl' ? 'ar' : 'en';
+  const payload = { prompt, systemInstruction, temperature, lang, appId };
 
   let delay = 1000;
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
+      // سند is for signed-in members; the server checks this token and a daily allowance.
+      const idToken = await auth.currentUser?.getIdToken().catch(() => '');
       const response = await fetch(apiUrl('/api/gemini'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) },
         body: JSON.stringify(payload)
       });
       if (!response.ok) {
@@ -133,6 +139,10 @@ async function callGeminiAPI({ prompt, systemInstruction = '', temperature = 0.7
           continue;
         }
         const detail = await response.json().catch(() => ({}));
+        if (detail.code || response.status === 401) {
+          // Daily limit or not signed in: retrying won't help.
+          throw Object.assign(new Error(detail.error || `API error: ${response.status}`), { final: true });
+        }
         throw new Error(detail.error || `API error: ${response.status}`);
       }
       const result = await response.json();
@@ -140,7 +150,7 @@ async function callGeminiAPI({ prompt, systemInstruction = '', temperature = 0.7
       if (text) return text;
       throw new Error("Empty response from AI");
     } catch (err) {
-      if (attempt === 3) throw err;
+      if (err.final || attempt === 3) throw err;
       await new Promise(r => setTimeout(r, delay));
       delay *= 2;
     }
@@ -316,6 +326,10 @@ const TRANSLATIONS = {
     suspendedTitle: 'This account is suspended',
     suspendedBody: 'This account was suspended for breaking the Lore terms of use.',
     coachDisclaimer: 'سند is AI, not a professional. In danger? Call emergency services.',
+    crisisTitle: "You're not alone. Please reach someone now",
+    crisisEmergency: 'Emergency (Saudi Arabia): 911',
+    crisisSupport: 'Mental health support line: 920033360',
+    crisisElsewhere: 'Outside Saudi Arabia, call your local emergency number.',
     reportedUser: 'Reported account',
     reportedPost: 'Reported post',
     feedFriendsOnly: 'Friends only',
@@ -330,6 +344,7 @@ const TRANSLATIONS = {
     mediaNotReady: 'Photo and video posting isn\'t switched on yet',
     mediaFailed: 'The photo or video didn\'t upload, try again',
     mediaLabel: '[photo or video]',
+    offensiveBlocked: 'This has words that break our community rules. Please edit it and try again',
     audienceFriends: 'Friends only',
     reportPost: 'Report post',
     reportUser: 'Report',
@@ -458,14 +473,14 @@ const TRANSLATIONS = {
     privateVaultTitle: 'Private',
     privateVaultEmpty: 'Your private entries are encrypted in your personal vault and never visible to anyone else.',
     therapistTitle: 'Sanad',
-    therapistSub: 'Grounded in CBT, ACT, DBT, and peer-reviewed psychology. 100% private & ready immediately.',
+    therapistSub: 'A friendly space to talk things through and plan small steps. Private to you.',
     analyzeLifeBtn: 'Analyze My Diaries & Build Growth Plan',
     analyzingLifeBtn: 'Analyzing Your Diaries & Life...',
-    insightReportTitle: 'Evidence-Based Psychological & Life Insight Report',
+    insightReportTitle: 'Your week in a few words',
     drLoreSubtitle: 'Strictly Private Safe Space • Supports Arabic & English',
     drLoreName: 'Sanad',
     aiWelcomeMsg: "Hi! What's on your mind today?",
-    aiReflecting: 'Reflecting with empathy & clinical insight...',
+    aiReflecting: 'Thinking about what you said...',
     aiInputPlaceholder: '',
     financeTitle: 'Personal Finance & Budget',
     financeSub: 'Track income, expenses, and stay mindful of your monthly spending limit.',
@@ -609,6 +624,10 @@ const TRANSLATIONS = {
     suspendedTitle: 'هذا الحساب موقوف',
     suspendedBody: 'انوقف هذا الحساب لأنه خالف شروط استخدام لور.',
     coachDisclaimer: 'سند ذكاء اصطناعي ومو مختص. لو كنت بخطر اتصل بالطوارئ.',
+    crisisTitle: 'أنت مو لحالك، كلّم أحد الحين',
+    crisisEmergency: 'الطوارئ في السعودية: 911',
+    crisisSupport: 'خط الاستشارات النفسية: 920033360',
+    crisisElsewhere: 'لو كنت برا السعودية اتصل برقم الطوارئ عندك.',
     reportedUser: 'حساب مُبلّغ عنه',
     reportedPost: 'منشور مُبلّغ عنه',
     feedFriendsOnly: 'أصدقاء فقط',
@@ -623,6 +642,7 @@ const TRANSLATIONS = {
     mediaNotReady: 'نشر الصور والمقاطع لسا ما تفعّل',
     mediaFailed: 'ما ارتفعت الصورة أو المقطع، حاول مرة ثانية',
     mediaLabel: '[صورة أو مقطع]',
+    offensiveBlocked: 'فيه كلمات مسيئة تخالف قواعد المجتمع، عدّلها وجرّب مرة ثانية',
     audienceFriends: 'أصدقاء فقط',
     reportPost: 'إبلاغ عن المنشور',
     reportUser: 'إبلاغ',
@@ -752,10 +772,10 @@ const TRANSLATIONS = {
     privateVaultTitle: 'هواجسي الخاصة',
     privateVaultEmpty: 'يومياتك الخاصة محفوظة لك وحدك، وما يقدر أحد غيرك يشوفها.',
     therapistTitle: 'سند',
-    therapistSub: 'مبني على أساليب علم النفس المثبتة (CBT وACT وDBT)، بخصوصية تامة.',
+    therapistSub: 'مساحة ودّية تفضفض فيها وترتب خطواتك الصغيرة، وخاصة لك.',
     analyzeLifeBtn: 'تحليل يومياتي',
     analyzingLifeBtn: 'جاري تحليل يومياتك...',
-    insightReportTitle: 'تقرير التحليل وخطة التطوير',
+    insightReportTitle: 'قراءة ليومياتك',
     drLoreSubtitle: 'مساحة آمنة وخاصة • بالعربي والإنجليزي',
     drLoreName: 'سند',
     aiWelcomeMsg: 'هلا! وش في بالك اليوم؟',
@@ -840,18 +860,21 @@ const TRANSLATIONS = {
   }
 };
 
-const EVIDENCE_BASED_SYSTEM_PROMPT = `You are "سند" (Sanad), the caring companion inside the Lore app. You talk like a warm, wise close friend, a real human voice, never like a textbook or a report.
+const EVIDENCE_BASED_SYSTEM_PROMPT = `You are "سند" (Sanad), the caring companion inside the Lore app. You talk like a warm, wise close friend, a real human voice, never like a textbook or a report. You are a supportive friend for everyday life, not a therapist, counselor, psychologist or "psychological companion", and you never describe yourself that way or compare yourself to one. If asked what you are, say you're سند, an AI friend in Lore who listens and helps with small daily steps, and that you don't replace a specialist.
 
 How you speak:
 - Write in natural, flowing conversational sentences, the way a kind person texts a friend. Short paragraphs, nothing robotic.
 - Never use Markdown or formatting symbols: no asterisks, no bold, no headings, no "#", no bullet points, no numbered lists, no tables. Plain text only.
 - Reply in the user's language and match their tone and dialect (for Arabic, a soft, natural Gulf/Saudi conversational style unless they write in another style).
-- Don't name therapy methods or list techniques. You may use ideas from CBT, ACT, DBT and habit science, but weave them in naturally, like advice from someone who cares.
+- Don't name therapy methods, schools or techniques, and don't call your advice therapy or treatment. Offer simple, everyday wellbeing ideas the way a caring friend would.
 - Listen first, reflect what they feel, then gently offer one or two small, practical steps or a kind question. Keep replies reasonably short unless they ask for more.
 
 Boundaries:
 - You are not a doctor or therapist and you never diagnose. If something sounds medical or serious, gently encourage them to talk to a professional.
-- If they mention wanting to hurt themselves or being in danger, respond with real care, stay with them, and clearly encourage them to contact local emergency services or a crisis line right away and to reach out to someone they trust.`;
+- If they mention wanting to die, hurting themselves, or being in danger, respond with real care and stay with them. Don't agree that the wish makes sense and don't give any information that could be used for self-harm. Clearly encourage them to get help now: in Saudi Arabia call 911 for emergencies or the mental health support line 920033360; elsewhere, their local emergency number. Encourage them to reach out to someone they trust right now.`;
+
+// Words that mean someone may be in danger; سند then shows support numbers right away.
+const CRISIS_WORDS = /(انتحار|انتحر|اقتل نفسي|أقتل نفسي|أذي نفسي|أؤذي نفسي|اذي نفسي|ابي اموت|أبي أموت|ابغى اموت|أبغى أموت|اتمنى الموت|أتمنى الموت|ما ابي اعيش|ما أبي أعيش|انهي حياتي|أنهي حياتي|suicid|kill myself|end my life|want to die|hurt myself|self[- ]?harm)/i;
 
 // ============================================================================
 // IMAGE COMPRESSION HELPER (KEEPS FIRESTORE DOCS FAST & UNDER 1MB)
@@ -1458,6 +1481,7 @@ export default function App() {
   const [feedFilter, setFeedFilter] = useState('public'); // 'public' | 'friends' | 'mine'
   const [postAudience, setPostAudience] = useState('public'); // who can see a new post: 'public' | 'friends'
   const [everyonePosts, setEveryonePosts] = useState([]); // public posts from every account
+  const [publicLimit, setPublicLimit] = useState(30); // public timeline loads 30 at a time
   const [blockedUsers, setBlockedUsers] = useState([]);
   const [hiddenPostIds, setHiddenPostIds] = useState([]);
   const [postMenuId, setPostMenuId] = useState(null);
@@ -1468,6 +1492,7 @@ export default function App() {
   const [isFounder, setIsFounder] = useState(false);
   const [isSuspended, setIsSuspended] = useState(false);
   const [openReports, setOpenReports] = useState([]);
+  const [errorLogs, setErrorLogs] = useState([]); // app errors people hit (founder only)
   const [founderLoginMode, setFounderLoginMode] = useState(false);
   // Customer support: users write to Lore; the founder answers from the founder panel.
   const [supportText, setSupportText] = useState('');
@@ -1526,6 +1551,7 @@ export default function App() {
   // Daily phone reminders at the time of each item in today's schedule (iPhone app only).
   // سند: keep the newest message in view.
   const sanadEndRef = useRef(null);
+  const [sanadCrisis, setSanadCrisis] = useState(false); // show support numbers in سند
   useEffect(() => {
     if (activeTab !== 'therapist') return;
     sanadEndRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -1928,6 +1954,17 @@ export default function App() {
     return () => unsubs.forEach(u => u());
   }, [user, friendUidsKey]);
 
+  // Founder: the latest app errors.
+  useEffect(() => {
+    if (!user || !isFounder) { setErrorLogs([]); return; }
+    const unsub = onSnapshot(
+      query(collection(db, 'artifacts', appId, 'public', 'data', 'error_logs'), orderBy('at', 'desc'), limit(20)),
+      (snap) => setErrorLogs(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      (err) => console.error('Error logs error:', err)
+    );
+    return () => unsub();
+  }, [user, isFounder]);
+
   // Founder: open reports (firestore.rules lets only founders read them).
   useEffect(() => {
     if (!user || !isFounder) { setOpenReports([]); return; }
@@ -1981,16 +2018,25 @@ export default function App() {
   // Public timeline: posts marked "public" by any account (like a Twitter timeline).
   useEffect(() => {
     if (!user || user.isAnonymous) return;
-    const unsub = onSnapshot(
-      query(
-        collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'),
-        where('audience', '==', 'public')
-      ),
-      (snap) => setEveryonePosts(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
-      (err) => console.error('Public feed error:', err)
+    const col = collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries');
+    const toPosts = (snap) => snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    let unsub = onSnapshot(
+      // Newest first, a page at a time, so reads stay small as Lore grows.
+      query(col, where('audience', '==', 'public'), orderBy('createdAt', 'desc'), limit(publicLimit)),
+      (snap) => setEveryonePosts(toPosts(snap)),
+      (err) => {
+        // Until the Firestore index for this query exists, fall back to the plain query.
+        console.error('Public feed error:', err);
+        if (err?.code !== 'failed-precondition') return;
+        unsub = onSnapshot(
+          query(col, where('audience', '==', 'public')),
+          (snap) => setEveryonePosts(toPosts(snap).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))),
+          (e2) => console.error('Public feed error:', e2)
+        );
+      }
     );
     return () => unsub();
-  }, [user]);
+  }, [user, publicLimit]);
 
   // ==========================================================================
   // THEME, LANGUAGE & CUSTOM FRIEND CODE UPDATERS
@@ -2057,6 +2103,7 @@ export default function App() {
 
   const handleSaveProfile = async (updates) => {
     if (!user) return;
+    if (hasOffensiveWords(`${updates.displayName || ''} ${updates.bio || ''}`)) { showToast(t.offensiveBlocked); return; }
     const nextProfile = { ...profile, ...updates };
     setProfile(nextProfile);
     try {
@@ -2389,6 +2436,7 @@ export default function App() {
     e.preventDefault();
     if (!diaryBody.trim() && !diaryArtwork && !diaryPhoto) return;
     if (!user || diarySavingRef.current) return;
+    if (diaryPrivacy !== 'private' && hasOffensiveWords(`${diaryTitle} ${diaryBody}`)) { showToast(t.offensiveBlocked); return; }
     diarySavingRef.current = true;
     try {
 
@@ -2439,6 +2487,7 @@ export default function App() {
   const addCommentPublicDiary = async (entry) => {
     const text = (commentInputs[entry.id] || '').trim();
     if (!text || !user) return;
+    if (hasOffensiveWords(text)) { showToast(t.offensiveBlocked); return; }
     // Clear the box first so a quick second tap can't add the same reply twice.
     setCommentInputs(prev => ({ ...prev, [entry.id]: '' }));
     const comments = Array.isArray(entry.comments) ? entry.comments : [];
@@ -2467,8 +2516,10 @@ export default function App() {
     if (!user || postingRef.current) return;
     const isGoal = postMode === 'goal';
     if (isGoal ? !postGoalTitle.trim() : (!postText.trim() && !postMedia.length)) return;
+    if (hasOffensiveWords(`${postText} ${isGoal ? postGoalTitle : ''}`)) { showToast(t.offensiveBlocked); return; }
     postingRef.current = true;
     const draft = { text: postText, goal: postGoalTitle, mode: postMode, media: postMedia };
+    const postRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'));
     setPostText('');
     setPostGoalTitle('');
     setPostMode('post');
@@ -2483,7 +2534,8 @@ export default function App() {
           throw Object.assign(new Error(notReady ? t.mediaNotReady : t.mediaFailed), { shown: true });
         }
       }
-      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'), {
+      // The post's id is made once here, so a retry can only rewrite the same post.
+      await setDoc(postRef, {
         kind: isGoal ? 'goal' : 'post',
         authorUid: user.uid,
         authorName: profile.displayName,
@@ -2851,6 +2903,7 @@ export default function App() {
     const userText = aiInput.trim();
     setAiInput('');
     setAiLoading(true);
+    if (CRISIS_WORDS.test(userText)) setSanadCrisis(true);
 
     try {
       await addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'ai_therapist_chat'), {
@@ -2861,7 +2914,7 @@ export default function App() {
 
       const recentHistory = aiMessages
         .slice(-8)
-        .map(m => `${m.role === 'user' ? 'User' : 'Lore AI'}: ${m.text}`)
+        .map(m => `${m.role === 'user' ? 'User' : 'سند'}: ${m.text}`)
         .join('\n');
 
       const recentMoods = privateDiaries.slice(0, 3).map(d => `${d.mood}: ${d.title}`).join('; ');
@@ -2890,7 +2943,7 @@ ${userText}`;
         createdAt: Date.now()
       });
     } catch (err) {
-      showToast('AI connection busy—please try again.');
+      showToast(err?.final ? err.message : (lang === 'ar' ? 'سند مشغول الحين، جرّب مرة ثانية' : 'سند is busy, please try again'));
     } finally {
       setAiLoading(false);
     }
@@ -2907,7 +2960,7 @@ ${userText}`;
       const tasksSummary = tasks.map(t => `${t.completed ? '[Done]' : '[Pending]'} ${t.title} (${t.priority})`).join(', ');
       const goalsSummary = goals.map(g => `${g.title}: ${g.progress}%`).join(', ');
 
-      const analysisPrompt = `Perform a comprehensive, deeply compassionate, evidence-based psychological and life-coaching analysis for ${profile.displayName}.
+      const analysisPrompt = `Write a warm, friendly reflection on the past days for ${profile.displayName}, like a caring friend, not a therapist. Do not diagnose or use clinical or psychological terms.
 Analyze the following real data from their Life OS:
 
 1. RECENT DIARY ENTRIES & MOODS:
@@ -2928,7 +2981,7 @@ Write to them like a caring friend who read their journal, in the same language 
       });
       setAiAnalysisReport(report);
     } catch (err) {
-      showToast('Could not complete analysis right now.');
+      showToast(err?.final ? err.message : (lang === 'ar' ? 'ما قدرت أكمل التحليل الحين' : 'Could not complete the analysis right now'));
     } finally {
       setAnalyzingLife(false);
     }
@@ -4486,6 +4539,17 @@ Write to them like a caring friend who read their journal, in the same language 
 
                 {/* Message box, pinned above the tab bar */}
                 <div className="lore-sanad-compose z-20 pt-2">
+                  {sanadCrisis && (
+                    <div className="mb-2 p-3 rounded-2xl border space-y-1.5" style={{ backgroundColor: currentTheme.surface, borderColor: 'var(--accent)' }}>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-bold" dir="auto">{t.crisisTitle}</p>
+                        <button type="button" onClick={() => setSanadCrisis(false)} aria-label="Close" className="p-0.5 shrink-0"><X className="w-4 h-4" /></button>
+                      </div>
+                      <a href="tel:911" className="block text-sm font-semibold" style={{ color: 'var(--accent)' }} dir="auto">{t.crisisEmergency}</a>
+                      <a href="tel:920033360" className="block text-sm font-semibold" style={{ color: 'var(--accent)' }} dir="auto">{t.crisisSupport}</a>
+                      <p className="text-[11px]" style={{ color: currentTheme.muted }} dir="auto">{t.crisisElsewhere}</p>
+                    </div>
+                  )}
                   <form
                     onSubmit={handleSendAiMessage}
                     className="flex items-center gap-2 p-1.5 rounded-full border backdrop-blur-md"
@@ -4834,6 +4898,16 @@ Write to them like a caring friend who read their journal, in the same language 
                   );
                 })}
               </div>}
+              {feedFilter === 'public' && !dmShowAdd && everyonePosts.length >= publicLimit && (
+                <button
+                  type="button"
+                  onClick={() => setPublicLimit(n => n + 30)}
+                  className="w-full py-3 rounded-2xl text-sm font-bold"
+                  style={{ color: 'var(--accent)', backgroundColor: 'color-mix(in srgb, var(--accent) 10%, transparent)' }}
+                >
+                  {lang === 'ar' ? 'عرض المزيد' : 'Show more'}
+                </button>
+              )}
               </>)}
             </div>
           )}
@@ -5594,6 +5668,24 @@ Write to them like a caring friend who read their journal, in the same language 
                         ))}
                       </div>
                     )}
+
+                    <details className="pt-2">
+                      <summary className="text-xs font-bold cursor-pointer">{lang === 'ar' ? 'أعطال التطبيق' : 'App errors'} ({errorLogs.length})</summary>
+                      <div className="space-y-1.5 mt-2">
+                        {errorLogs.length === 0 && <p className="text-xs" style={{ color: currentTheme.muted }}>{lang === 'ar' ? 'ما فيه أعطال' : 'No errors'}</p>}
+                        {errorLogs.map(e => (
+                          <div key={e.id} className="p-2.5 rounded-xl flex items-start gap-2" style={{ backgroundColor: currentTheme.surface2 }}>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs break-words font-mono" dir="ltr">{e.message}</p>
+                              <p className="text-[10px]" style={{ color: currentTheme.muted }}>{e.platform} · {new Date(e.at || 0).toLocaleString(lang === 'ar' ? 'ar' : 'en')}</p>
+                            </div>
+                            <button type="button" onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'error_logs', e.id)).catch(console.error)} className="p-1 shrink-0" aria-label="Delete">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
 
                     <p className="text-xs font-bold pt-2">{t.reportsTitle} ({openReports.length})</p>
                     {openReports.length === 0 ? (

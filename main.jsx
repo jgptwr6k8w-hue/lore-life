@@ -52,6 +52,7 @@ if (missing.length) {
     </div>
   );
 } else {
+  import('./errorLog.js').then((m) => m.installErrorLogging()).catch(() => {});
   import('./App.jsx').then(({ default: App }) => {
     root.render(
       <React.StrictMode>

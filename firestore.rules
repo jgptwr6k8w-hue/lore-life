@@ -48,7 +48,18 @@ service cloud.firestore {
         // tasks, schedule, notes, goals, transactions, workouts,
         // private_diaries, ai_therapist_chat, settings/profile
         match /{collection}/{docId} {
-          allow read, write: if isMe(uid);
+          allow read, write: if isMe(uid) && collection != 'ai_usage';
+        }
+
+        // سند's daily use counter. /api/gemini counts each request here as the
+        // signed-in person; it can only go up by one, so it can't be reset.
+        match /ai_usage/{day} {
+          allow read: if isMe(uid);
+          allow create: if isMe(uid) && request.resource.data.keys().hasOnly(['count'])
+            && request.resource.data.count == 1;
+          allow update: if isMe(uid) && request.resource.data.keys().hasOnly(['count'])
+            && request.resource.data.count == resource.data.count + 1;
+          allow delete: if false;
         }
 
         // What an heir may read after the account is memorialized.
@@ -215,6 +226,16 @@ service cloud.firestore {
         }
 
         // Suspended accounts: set by founders; an account can see its own status.
+        // App errors, so the founder knows when Lore breaks for someone.
+        match /error_logs/{logId} {
+          allow create: if member()
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.keys().hasOnly(['uid', 'kind', 'message', 'stack', 'platform', 'page', 'at'])
+            && request.resource.data.message is string && request.resource.data.message.size() <= 300
+            && request.resource.data.stack is string && request.resource.data.stack.size() <= 1000;
+          allow read, delete: if founder();
+        }
+
         match /banned/{uid} {
           allow read: if isMe(uid) || founder();
           allow write: if founder() && uid != request.auth.uid;
