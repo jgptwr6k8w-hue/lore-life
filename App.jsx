@@ -229,8 +229,10 @@ const TRANSLATIONS = {
     navSocial: 'Friends & Feed',
     navProfile: 'Profile',
     navMessages: 'Messages',
-    timelineTitle: 'Timeline',
-    composePlaceholder: 'New post',
+    timelineTitle: 'Thoughts',
+    feedAll: 'All',
+    feedMine: 'My thoughts',
+    composePlaceholder: 'New thought',
     goalTitlePlaceholder: 'Goal',
     goalModeBtn: 'Goal',
     postBtn: 'Post',
@@ -418,8 +420,10 @@ const TRANSLATIONS = {
     navSocial: 'الأصدقاء',
     navProfile: 'الملف الشخصي',
     navMessages: 'الرسائل',
-    timelineTitle: 'التايم لاين',
-    composePlaceholder: 'تغريدة جديدة',
+    timelineTitle: 'هواجيس',
+    feedAll: 'الكل',
+    feedMine: 'هواجيسي',
+    composePlaceholder: 'هاجس جديد',
     goalTitlePlaceholder: 'الهدف',
     goalModeBtn: 'هدف',
     postBtn: 'نشر',
@@ -495,7 +499,7 @@ const TRANSLATIONS = {
     attachPhoto: 'إرفاق صورة',
     drawStickers: 'رسم وملصقات',
     privateOnlyMe: 'خاص',
-    seenLabel: 'Seen',
+    seenLabel: 'تمت المشاهدة',
     sentLabel: 'تم الإرسال',
     attachImage: 'صورة',
     attachVideo: 'فيديو',
@@ -1202,6 +1206,7 @@ export default function App() {
   const [postMode, setPostMode] = useState('post'); // 'post' | 'goal'
   const [postGoalTitle, setPostGoalTitle] = useState('');
   const [openThreads, setOpenThreads] = useState({});
+  const [feedFilter, setFeedFilter] = useState('all'); // 'all' | 'mine'
   const [dmPanel, setDmPanel] = useState(null); // null | 'stickers' | 'gif'
   const [gifLinkInput, setGifLinkInput] = useState('');
   const chatEndRef = useRef(null);
@@ -1762,7 +1767,7 @@ export default function App() {
       showToast(lang === 'ar' ? 'انحفظت في يومياتك الخاصة 🔒' : 'Saved to your private journal 🔒');
     } else {
       await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'), payload);
-      showToast(lang === 'ar' ? 'انتشرت في التايم لاين 🌍' : 'Published to the timeline 🌍');
+      showToast(lang === 'ar' ? 'انتشرت في هواجيس 🌍' : 'Published to Thoughts 🌍');
     }
 
     setDiaryTitle('');
@@ -1836,6 +1841,8 @@ export default function App() {
       goalProgress: Number(value)
     });
   };
+
+  const feedPosts = feedFilter === 'mine' ? publicDiaries.filter(p => p.authorUid === user?.uid) : publicDiaries;
 
   const deletePost = async (entry) => {
     if (!user || entry.authorUid !== user.uid) return;
@@ -3188,7 +3195,22 @@ Provide a structured report (in the same language as their entries, or English/A
           {/* ================================================================ */}
           {activeTab === 'timeline' && (
             <div className="space-y-4 max-w-2xl mx-auto">
-              <div className="flex items-center justify-end gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-1">
+                  {[{ id: 'all', label: t.feedAll }, { id: 'mine', label: t.feedMine }].map(tab => (
+                    <button
+                      key={tab.id}
+                      onClick={() => { setFeedFilter(tab.id); setDmShowAdd(false); }}
+                      className="relative px-3 py-2 text-sm font-bold transition-colors"
+                      style={{ color: feedFilter === tab.id && !dmShowAdd ? currentTheme.text : currentTheme.muted }}
+                    >
+                      {tab.label}
+                      {feedFilter === tab.id && !dmShowAdd && (
+                        <span className="absolute inset-x-3 -bottom-0.5 h-[3px] rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
+                      )}
+                    </button>
+                  ))}
+                </div>
                 <button
                   onClick={() => setDmShowAdd(!dmShowAdd)}
                   className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border"
@@ -3260,8 +3282,8 @@ Provide a structured report (in the same language as their entries, or English/A
               </form>
 
               {/* Feed */}
-              {publicDiaries.length > 0 && <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                {publicDiaries.map((entry, idx) => {
+              {feedPosts.length > 0 && <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                {feedPosts.map((entry, idx) => {
                   const likes = Array.isArray(entry.likes) ? entry.likes : [];
                   const comments = Array.isArray(entry.comments) ? entry.comments : [];
                   const liked = likes.includes(user?.uid);
