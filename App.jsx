@@ -266,7 +266,7 @@ const TRANSLATIONS = {
     timelineTitle: 'Posts',
     feedAll: 'All',
     feedPublic: 'Public',
-    atharTitle: 'Lore means athar, the mark you leave',
+    atharTitle: 'Lore … means athar',
     atharBody: 'Every day you live leaves a mark, a thought you wrote, a goal you reached, a moment you shared with someone you love, and Lore keeps your mark, organizes your day today, and stays a witness to your journey tomorrow',
     heirTitle: 'Legacy heir',
     heirExplain: 'Choose a friend to receive your mark if something happens to you, they can ask for it from the app, and once it is confirmed your account becomes a memorial that no one can sign in to',
@@ -549,7 +549,7 @@ const TRANSLATIONS = {
     timelineTitle: 'المنشورات',
     feedAll: 'الكل',
     feedPublic: 'عام',
-    atharTitle: 'لور يعني أثر',
+    atharTitle: 'لور … يعني أثر',
     atharBody: 'كل يوم تعيشه يترك أثر، فكرة كتبتها، هدف وصلت له، لحظة شاركتها مع شخص تحبه، ولور مكان يحفظ أثرك، يرتب يومك اليوم، ويبقى شاهد على رحلتك بكرة',
     heirTitle: 'وريث الأثر',
     heirExplain: 'اختر صديق يستلم أثرك لو صار لك شي، ويقدر يطلبه من داخل التطبيق، وبعد التأكيد يتحول حسابك لحساب في الذاكرة ما أحد يقدر يدخل عليه',
@@ -3764,15 +3764,22 @@ Write to them like a caring friend who read their journal, in the same language 
           {/* ================================================================ */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
+              {/* لور يعني أثر */}
+              <div
+                className="p-5 rounded-3xl border space-y-1.5"
+                style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, backgroundImage: 'linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%)' }}
+              >
+                <p className="lore-script text-2xl" style={{ color: 'var(--accent)' }}>Lore</p>
+                <p className="text-base font-bold">{t.atharTitle}</p>
+                <p dir="auto" className="text-sm leading-relaxed" style={{ color: currentTheme.muted }}>{t.atharBody}</p>
+              </div>
+
               {/* Hero Welcome Banner */}
               <div
-                className="rounded-3xl p-6 sm:p-8 border relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="rounded-3xl px-5 py-4 border relative overflow-hidden flex flex-wrap items-center justify-between gap-3"
                 style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
               >
                 <div className="space-y-1.5">
-                  <h2 className="text-2xl sm:text-3xl font-bold">
-                    {t.welcomeBack}{lang === 'ar' ? '،' : ','} {profile.displayName}
-                  </h2>
                   <p className="text-sm max-w-xl" style={{ color: currentTheme.muted }}>
                     {new Date().toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                   </p>
@@ -3798,16 +3805,6 @@ Write to them like a caring friend who read their journal, in the same language 
                     <span>{t.talkToTherapistBtn}</span>
                   </button>
                 </div>
-              </div>
-
-              {/* لور يعني أثر */}
-              <div
-                className="p-5 rounded-3xl border space-y-1.5"
-                style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, backgroundImage: 'linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%)' }}
-              >
-                <p className="lore-script text-2xl" style={{ color: 'var(--accent)' }}>Lore</p>
-                <p className="text-base font-bold">{t.atharTitle}</p>
-                <p dir="auto" className="text-sm leading-relaxed" style={{ color: currentTheme.muted }}>{t.atharBody}</p>
               </div>
 
               {/* Two Column Secretary Grid: Appointments/Reminders + Long-Term Goals */}
