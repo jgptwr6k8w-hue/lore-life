@@ -9,11 +9,13 @@ import {
   signInWithPopup,
   signInWithCredential,
   signOut,
+  deleteUser,
   updateProfile
 } from 'firebase/auth';
 import {
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   collection,
   query,
@@ -80,7 +82,9 @@ import {
   Paperclip,
   Film,
   CheckCheck,
-  WifiOff
+  WifiOff,
+  UserX,
+  Shield
 } from 'lucide-react';
 
 // ============================================================================
@@ -262,6 +266,12 @@ const TRANSLATIONS = {
     signIn: 'Sign In',
     signUp: 'Create Account',
     signOut: 'Sign Out',
+    deleteAccount: 'Delete account',
+    deleteAccountConfirm: 'Delete your Lore account and everything in it (tasks, notes, diaries, messages, friends)? This cannot be undone.',
+    deleteAccountRecent: 'For your safety, sign out and sign in again, then delete your account.',
+    deleteAccountOffline: 'Connect to the internet to delete your account.',
+    deleteAccountDone: 'Your account and data were deleted',
+    privacyPolicy: 'Privacy policy',
     signInToLore: 'Sign In to Lore',
     createLoreAccount: 'Create Lore Account',
     continueWithGoogle: 'Continue with Google',
@@ -457,6 +467,12 @@ const TRANSLATIONS = {
     signIn: 'تسجيل الدخول',
     signUp: 'إنشاء حساب',
     signOut: 'تسجيل الخروج',
+    deleteAccount: 'حذف الحساب',
+    deleteAccountConfirm: 'تبي تحذف حسابك في لور وكل اللي فيه (المهام والملاحظات واليوميات والرسائل والأصدقاء)؟ ما تقدر ترجعه بعد الحذف.',
+    deleteAccountRecent: 'عشان أمان حسابك، سجّل خروج وادخل من جديد، وبعدها احذف الحساب.',
+    deleteAccountOffline: 'اتصل بالإنترنت عشان تقدر تحذف حسابك.',
+    deleteAccountDone: 'انحذف حسابك وكل بياناتك',
+    privacyPolicy: 'سياسة الخصوصية',
     signInToLore: 'تسجيل الدخول إلى لور',
     createLoreAccount: 'إنشاء حساب جديد في لور',
     continueWithGoogle: 'المتابعة بحساب Google',
@@ -1697,6 +1713,51 @@ export default function App() {
     } catch (err) {
       if (err && (err.code === 'SIGN_IN_CANCELED' || err.code === 'auth/popup-closed-by-user' || /cancel/i.test(err.message || ''))) return;
       setAuthError(err.message);
+    }
+  };
+
+  // Account deletion (required by the App Store for apps with sign-up).
+  // Deletes the user's private data, their shared posts/messages, then the login itself.
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const handleDeleteAccount = async () => {
+    const current = auth.currentUser;
+    if (!current || current.isAnonymous) return;
+    if (!isOnline) { showToast(t.deleteAccountOffline); return; }
+    // Firebase only deletes a login that signed in within the last few minutes.
+    const lastSignIn = Date.parse(current.metadata?.lastSignInTime || '') || 0;
+    if (Date.now() - lastSignIn > 4 * 60 * 1000) { showToast(t.deleteAccountRecent); return; }
+    if (!window.confirm(t.deleteAccountConfirm)) return;
+
+    setDeletingAccount(true);
+    const uid = current.uid;
+    const removeAll = async (q) => {
+      const snap = await getDocs(q);
+      await Promise.all(snap.docs.map(d => deleteDoc(d.ref).catch(console.error)));
+    };
+    try {
+      const priv = ['tasks', 'schedule', 'notes', 'goals', 'transactions', 'workouts', 'private_diaries', 'ai_therapist_chat', 'friends', 'settings'];
+      for (const name of priv) {
+        await removeAll(collection(db, 'artifacts', appId, 'users', uid, name));
+      }
+      const pub = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
+      await removeAll(query(pub('public_diaries'), where('authorUid', '==', uid)));
+      await removeAll(query(pub('direct_messages'), where('senderUid', '==', uid)));
+      await removeAll(query(pub('shared_goals'), where('ownerUid', '==', uid)));
+      await removeAll(query(pub('friend_requests'), where('fromUid', '==', uid)));
+      await removeAll(query(pub('friend_requests'), where('toUid', '==', uid)));
+      await removeAll(query(collection(db, 'likes'), where('user', '==', uid)));
+      await removeAll(query(collection(db, 'comments'), where('user', '==', uid)));
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', uid)).catch(console.error);
+      await clearScheduleReminders();
+      await deleteUser(current);
+      showToast(t.deleteAccountDone);
+      setActiveTab('dashboard');
+      await signInAnonymously(auth);
+    } catch (err) {
+      console.error(err);
+      showToast(err && err.code === 'auth/requires-recent-login' ? t.deleteAccountRecent : (err.message || 'Error'));
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -4015,16 +4076,37 @@ Provide a structured report (in the same language as their entries, or English/A
                       <span>{t.signIn} / {t.signUp}</span>
                     </button>
                   ) : (
-                    <button
-                      onClick={handleSignOut}
-                      className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border text-rose-400"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <LogOut className="w-4 h-4" />
-                      <span>{t.signOut}</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={handleSignOut}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border text-rose-400"
+                        style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>{t.signOut}</span>
+                      </button>
+                      <button
+                        onClick={handleDeleteAccount}
+                        disabled={deletingAccount}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-500 disabled:opacity-60"
+                      >
+                        <UserX className="w-4 h-4" />
+                        <span>{t.deleteAccount}</span>
+                      </button>
+                    </div>
                   )}
                 </div>
+
+                <a
+                  href={apiUrl('/privacy.html')}
+                  target="_blank"
+                  rel="noopener"
+                  className="flex items-center gap-2 text-xs font-semibold"
+                  style={{ color: currentTheme.muted }}
+                >
+                  <Shield className="w-4 h-4" />
+                  <span>{t.privacyPolicy}</span>
+                </a>
               </div>
             </div>
           )}
