@@ -307,7 +307,7 @@ const TRANSLATIONS = {
     suspendConfirm: 'Suspend this account? Their public profile and posts will be removed and they will not be able to post, comment or message.',
     suspendedTitle: 'This account is suspended',
     suspendedBody: 'This account was suspended for breaking the Lore terms of use.',
-    coachDisclaimer: 'سند is an AI assistant, not a doctor or therapist. If you are in danger or crisis, contact your local emergency number.',
+    coachDisclaimer: 'سند is AI, not a professional. In danger? Call emergency services.',
     reportedUser: 'Reported account',
     reportedPost: 'Reported post',
     feedFriendsOnly: 'Friends only',
@@ -583,7 +583,7 @@ const TRANSLATIONS = {
     suspendConfirm: 'تبي توقف هالحساب؟ بينحذف ملفه العام ومنشوراته وما راح يقدر ينشر أو يعلق أو يرسل رسائل.',
     suspendedTitle: 'هذا الحساب موقوف',
     suspendedBody: 'انوقف هذا الحساب لأنه خالف شروط استخدام لور.',
-    coachDisclaimer: 'سند مساعد بالذكاء الاصطناعي، مو طبيب ولا مختص نفسي. لو كنت بخطر أو بأزمة، اتصل على رقم الطوارئ في بلدك.',
+    coachDisclaimer: 'سند ذكاء اصطناعي ومو مختص. لو كنت بخطر اتصل بالطوارئ.',
     reportedUser: 'حساب مُبلّغ عنه',
     reportedPost: 'منشور مُبلّغ عنه',
     feedFriendsOnly: 'أصدقاء فقط',
@@ -1474,6 +1474,13 @@ export default function App() {
   }, []);
 
   // Daily phone reminders at the time of each item in today's schedule (iPhone app only).
+  // سند: keep the newest message in view.
+  const sanadEndRef = useRef(null);
+  useEffect(() => {
+    if (activeTab !== 'therapist') return;
+    sanadEndRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [aiMessages.length, aiLoading, activeTab]);
+
   const remindersAnnounced = useRef(false);
   useEffect(() => {
     if (!isNative || !user) return;
@@ -4151,83 +4158,89 @@ Write to them like a caring friend who read their journal, in the same language 
                 </div>
               )}
 
-              {/* Private AI Therapy Chat Room */}
-              <div
-                className="rounded-3xl border flex flex-col h-[520px] overflow-hidden"
-                style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
-              >
-                <div className="p-4 border-b flex items-center justify-between" style={{ borderColor: currentTheme.border }}>
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: 'var(--accent)' }}>
-                      <HeartHandshake className="w-5 h-5" />
+              {/* سند as one clean conversation: bubbles across the screen, box fixed at the bottom */}
+              <div className="lore-sanad-chat space-y-3">
+                {aiMessages.length === 0 && (
+                  <div className="flex items-end gap-2">
+                    <div className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: 'var(--accent)' }}>
+                      <HeartHandshake className="w-4 h-4" />
                     </div>
-                    <div>
-                      <p className="text-sm font-bold">{t.drLoreName}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Messages Stream */}
-                <div className="flex-1 p-4 overflow-y-auto space-y-3">
-                  {aiMessages.length === 0 && (
-                    <div className="p-5 rounded-2xl max-w-lg text-sm leading-relaxed" style={{ backgroundColor: currentTheme.surface2 }}>
+                    <div dir="auto" className="max-w-[85%] px-4 py-3 rounded-3xl rounded-es-md text-[15px] leading-relaxed" style={{ backgroundColor: currentTheme.surface, color: currentTheme.text }}>
                       {t.aiWelcomeMsg}
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  {aiMessages.map(msg => (
-                    <div
-                      key={msg.id}
-                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                    >
+                {aiMessages.map((msg, i) => {
+                  const mine = msg.role === 'user';
+                  const nextSame = aiMessages[i + 1]?.role === msg.role;
+                  return (
+                    <div key={msg.id} className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'}`}>
+                      {!mine && (
+                        <div className="w-8 h-8 shrink-0">
+                          {!nextSame && (
+                            <div className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: 'var(--accent)' }}>
+                              <HeartHandshake className="w-4 h-4" />
+                            </div>
+                          )}
+                        </div>
+                      )}
                       <div
                         dir="auto"
-                        className={`${msg.role === 'user' ? 'max-w-[82%]' : 'max-w-[94%] sm:max-w-[85%]'} p-4 rounded-2xl text-[15px] whitespace-pre-wrap leading-relaxed break-words`}
+                        className={`max-w-[85%] px-4 py-3 rounded-3xl text-[15px] whitespace-pre-wrap leading-relaxed break-words ${mine ? 'rounded-ee-md' : 'rounded-es-md'}`}
                         style={{
-                          backgroundColor: msg.role === 'user' ? 'var(--accent)' : currentTheme.surface2,
-                          color: msg.role === 'user' ? '#ffffff' : currentTheme.text
+                          backgroundColor: mine ? 'var(--accent)' : currentTheme.surface,
+                          color: mine ? '#ffffff' : currentTheme.text,
+                          boxShadow: mine ? 'none' : '0 4px 14px rgba(60,30,70,0.06)'
                         }}
                       >
-                        {msg.role === 'user' ? msg.text : plainText(msg.text)}
+                        {mine ? msg.text : plainText(msg.text)}
                       </div>
                     </div>
-                  ))}
+                  );
+                })}
 
-                  {aiLoading && (
-                    <div className="flex justify-start">
-                      <div className="px-4 py-3 rounded-2xl text-xs animate-pulse" style={{ backgroundColor: currentTheme.surface2 }}>
-                        {t.aiReflecting}
-                      </div>
+                {aiLoading && (
+                  <div className="flex items-end gap-2">
+                    <div className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: 'var(--accent)' }}>
+                      <HeartHandshake className="w-4 h-4" />
                     </div>
-                  )}
-                </div>
+                    <div className="px-4 py-3 rounded-3xl rounded-es-md text-sm animate-pulse" style={{ backgroundColor: currentTheme.surface, color: currentTheme.muted }}>
+                      {t.aiReflecting}
+                    </div>
+                  </div>
+                )}
+                <div ref={sanadEndRef} />
 
-                {/* Chat Input */}
-                <form
-                  onSubmit={handleSendAiMessage}
-                  className="p-3 border-t flex gap-2"
-                  style={{ borderColor: currentTheme.border }}
-                >
-                  <input
-                    type="text"
-                    placeholder={t.aiInputPlaceholder}
-                    value={aiInput}
-                    onChange={(e) => setAiInput(e.target.value)}
-                    dir="auto"
-                    className="flex-1 px-4 py-3 rounded-2xl border text-sm outline-none"
-                    style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                  />
-                  <button
-                    type="submit"
-                    disabled={aiLoading}
-                    className="px-5 py-3 rounded-2xl text-white font-semibold flex items-center gap-1.5"
-                    style={{ backgroundColor: 'var(--accent)' }}
+                {/* Message box, pinned above the tab bar */}
+                <div className="lore-sanad-compose sticky z-20 pt-2">
+                  <form
+                    onSubmit={handleSendAiMessage}
+                    className="flex items-center gap-2 p-1.5 rounded-full border backdrop-blur-md"
+                    style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
                   >
-                    <Send className="w-4 h-4" />
-                  </button>
-                </form>
-                {/* Safety note required for AI wellbeing features */}
-                <p className="text-[10px] text-center mt-2 px-2" style={{ color: currentTheme.muted }}>{t.coachDisclaimer}</p>
+                    <input
+                      type="text"
+                      placeholder={t.aiInputPlaceholder}
+                      value={aiInput}
+                      onChange={(e) => setAiInput(e.target.value)}
+                      dir="auto"
+                      className="flex-1 min-w-0 px-4 py-2.5 bg-transparent text-[16px] outline-none"
+                      style={{ color: currentTheme.text }}
+                    />
+                    <button
+                      type="submit"
+                      disabled={aiLoading || !aiInput.trim()}
+                      aria-label={t.supportSend}
+                      className="w-10 h-10 shrink-0 rounded-full text-white flex items-center justify-center disabled:opacity-50"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    >
+                      <Send className={`w-4 h-4 ${isRTL ? '-scale-x-100' : ''}`} />
+                    </button>
+                  </form>
+                  {/* Safety note */}
+                  <p className="text-[10px] text-center mt-1.5 px-2 leading-snug" style={{ color: currentTheme.muted }}>{t.coachDisclaimer}</p>
+                </div>
               </div>
             </div>
           )}

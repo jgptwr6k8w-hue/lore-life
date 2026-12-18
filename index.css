@@ -175,3 +175,7 @@ input, textarea, select { min-width: 0; max-width: 100%; }
 /* iPhone date/time boxes have a built-in width; let them shrink and keep text on one line. */
 input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; }
 input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: start; }
+
+/* سند chat: message box sticks just above the bottom tab bar on phones. */
+.lore-sanad-compose { bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 768px) { .lore-sanad-compose { bottom: 1rem; } }
