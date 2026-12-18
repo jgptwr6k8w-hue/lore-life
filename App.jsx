@@ -510,8 +510,8 @@ const TRANSLATIONS = {
     deleteChat: 'حذف المحادثة',
     deleteChatConfirm: 'تبي تحذف هالمحادثة؟ بتنحذف الرسائل عندك، وصديقك تبقى عنده نسخته.',
     chatDeleted: 'انحذفت المحادثة',
-    founderPanel: 'لوحة الفاوندر',
-    founderLogin: 'دخول الفاوندر',
+    founderPanel: 'لوحة المؤسِّسة',
+    founderLogin: 'دخول المؤسِّسة',
     reportsTitle: 'البلاغات',
     noReports: 'ما فيه بلاغات مفتوحة',
     deleteAsFounder: 'حذف',
@@ -2394,7 +2394,7 @@ export default function App() {
       batch.set(doc(db, 'artifacts', appId, 'public', 'data', 'admins', user.uid), { uid: user.uid, createdAt: Date.now() });
       batch.set(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'founder'), { uid: user.uid, createdAt: Date.now() });
       await batch.commit();
-      showToast(lang === 'ar' ? 'تفعّلت لوحة الفاوندر' : 'Founder panel is on');
+      showToast(lang === 'ar' ? 'تفعّلت لوحة المؤسِّسة' : 'Founder panel is on');
     } catch (err) {
       console.error(err);
       showToast(lang === 'ar' ? 'ما تفعّلت. تأكدي إن قواعد Firebase الجديدة منشورة.' : 'Could not turn it on. Check the new Firebase rules are published.');
@@ -4922,7 +4922,7 @@ Provide a structured report (in the same language as their entries, or English/A
                     style={{ backgroundColor: 'var(--accent)' }}
                   >
                     <Shield className="w-4 h-4" />
-                    <span>{lang === 'ar' ? 'تفعيل لوحة الفاوندر' : 'Turn on founder panel'}</span>
+                    <span>{lang === 'ar' ? 'تفعيل لوحة المؤسِّسة' : 'Turn on founder panel'}</span>
                   </button>
                 )}
                 {isFounder && (
