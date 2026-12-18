@@ -128,3 +128,11 @@
 .cat-sticker { filter: drop-shadow(2px 3px 0 rgba(43,43,43,.18)); }
 .cat-send { background: var(--ink); color: #fff; }
 .cat-chat .lore-chat-compose { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+/* Open conversation fills exactly the visible screen (above the keyboard when it's up). */
+.cat-chat { height: var(--lore-vvh, 100dvh); transform: translateY(var(--lore-vvtop, 0px)); }
+/* Keep the conversation above every bar of the app. */
+.lore-glass > .lore-main:has(.cat-chat) { z-index: 60; }
+/* With the keyboard up the home bar is hidden, so no extra space under the box. */
+.lore-keyboard-open .cat-chat .lore-chat-compose { padding-bottom: 0.6rem; }
+/* iPhone zooms in on text boxes smaller than 16px; keep the chat box at 16px. */
+.cat-chat .lore-chat-compose input, .cat-chat .lore-chat-compose textarea { font-size: 16px; }

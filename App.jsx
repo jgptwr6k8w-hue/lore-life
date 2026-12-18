@@ -1232,6 +1232,37 @@ export default function App() {
   }, [currentTheme]);
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ar;
   const isRTL = lang === 'ar';
+  const inConversation = activeTab === 'messages' && !!selectedChatFriend;
+
+  // In an open conversation, size the chat to the part of the screen the keyboard
+  // leaves visible, so the message box always sits right above the keyboard.
+  useEffect(() => {
+    if (!inConversation) return;
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+    const update = () => {
+      const h = vv ? vv.height : window.innerHeight;
+      const top = vv ? vv.offsetTop : 0;
+      root.style.setProperty('--lore-vvh', `${Math.round(h)}px`);
+      root.style.setProperty('--lore-vvtop', `${Math.round(top)}px`);
+      root.classList.toggle('lore-keyboard-open', !!vv && window.innerHeight - vv.height > 120);
+      chatEndRef.current?.scrollIntoView({ block: 'end' });
+    };
+    update();
+    vv?.addEventListener('resize', update);
+    vv?.addEventListener('scroll', update);
+    window.addEventListener('resize', update);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      vv?.removeEventListener('resize', update);
+      vv?.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      document.body.style.overflow = '';
+      root.style.removeProperty('--lore-vvh');
+      root.style.removeProperty('--lore-vvtop');
+      root.classList.remove('lore-keyboard-open');
+    };
+  }, [inConversation]);
 
   useEffect(() => {
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
@@ -2435,7 +2466,7 @@ Provide a structured report (in the same language as their entries, or English/A
       {/* MOBILE & IPAD PORTRAIT TOP BAR & BOTTOM NAVIGATION                   */}
       {/* ==================================================================== */}
       <header
-        className="lore-top-bar md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b backdrop-blur-md"
+        className={`lore-top-bar md:hidden ${inConversation ? 'hidden' : ''} sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b backdrop-blur-md`}
         style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
       >
         <div className="flex items-center gap-2.5">
@@ -2465,7 +2496,7 @@ Provide a structured report (in the same language as their entries, or English/A
       </header>
 
       <nav
-        className="lore-bottom-nav md:hidden fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t backdrop-blur-md"
+        className={`lore-bottom-nav md:hidden ${inConversation ? 'hidden' : ''} fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t backdrop-blur-md`}
         style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
       >
         {[
@@ -3508,7 +3539,7 @@ Provide a structured report (in the same language as their entries, or English/A
 
           {/* Full-screen conversation: cute cat notebook style */}
           {activeTab === 'messages' && selectedChatFriend && (
-            <div className="cat-chat fixed inset-0 z-50 flex flex-col">
+            <div className="cat-chat fixed inset-x-0 top-0 z-50 flex flex-col">
               {/* Header: sketchy name + date pills */}
               <div className="cat-chat-head flex items-center gap-2 px-3 pt-3 pb-2">
                 <button onClick={() => { setSelectedChatFriend(null); setDmPanel(null); }} className="cat-pill w-10 h-10 flex items-center justify-center shrink-0" aria-label="back">
