@@ -22,7 +22,22 @@ service cloud.firestore {
       }
       // Suspended accounts can't post, comment, message or send requests.
       function active() {
-        return member() && !exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/banned/$(request.auth.uid));
+        return member()
+          && !exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/banned/$(request.auth.uid))
+          && !exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/memorial/$(request.auth.uid));
+      }
+      // Legacy ("وريث الأثر"): after the founder memorializes an account, its heir
+      // can read what the owner chose to pass on.
+      function legacyDoc(ownerUid) {
+        return /databases/$(database)/documents/artifacts/$(appId)/public/data/legacy/$(ownerUid);
+      }
+      function heirOf(ownerUid) {
+        return signedIn() && exists(legacyDoc(ownerUid))
+          && get(legacyDoc(ownerUid)).data.heirUid == request.auth.uid
+          && get(legacyDoc(ownerUid)).data.status == 'memorialized';
+      }
+      function heirOfAll(ownerUid) {
+        return heirOf(ownerUid) && get(legacyDoc(ownerUid)).data.scope == 'all';
       }
       function blockedBy(ownerUid) {
         return exists(/databases/$(database)/documents/artifacts/$(appId)/users/$(ownerUid)/blocked/$(request.auth.uid));
@@ -34,6 +49,16 @@ service cloud.firestore {
         // private_diaries, ai_therapist_chat, settings/profile
         match /{collection}/{docId} {
           allow read, write: if isMe(uid);
+        }
+
+        // What an heir may read after the account is memorialized.
+        match /goals/{goalId} {
+          allow read: if isMe(uid) || heirOf(uid);
+          allow write: if isMe(uid);
+        }
+        match /private_diaries/{entryId} {
+          allow read: if isMe(uid) || heirOfAll(uid);
+          allow write: if isMe(uid);
         }
 
         // Push tokens of this user's phones: friends (not blocked) can read them so
@@ -82,7 +107,7 @@ service cloud.firestore {
           }
           function isPublic() { return resource.data.audience == 'public'; }
           // Public posts: every member. Friends-only posts: the author and their friends.
-          allow read: if isAuthor() || isAuthorsFriend() || founder() || (member() && isPublic());
+          allow read: if isAuthor() || isAuthorsFriend() || founder() || heirOf(resource.data.authorUid) || (member() && isPublic());
           allow create: if active() && request.resource.data.authorUid == request.auth.uid;
           allow delete: if isAuthor() || founder();
           allow update: if isAuthor()
@@ -142,6 +167,32 @@ service cloud.firestore {
             || (member() && resource.data.fromUid == request.auth.uid
                 && onlyChanges(['messages', 'updatedAt']));
           allow delete: if founder() || (signedIn() && resource.data.fromUid == request.auth.uid);
+        }
+
+        // Legacy heir settings for an account (doc id = the owner's uid).
+        match /legacy/{ownerUid} {
+          allow read: if isMe(ownerUid) || founder()
+            || (signedIn() && resource.data.heirUid == request.auth.uid);
+          // The owner picks or changes the heir while the account is active.
+          allow create: if isMe(ownerUid) && active()
+            && request.resource.data.ownerUid == ownerUid
+            && request.resource.data.status == 'active';
+          allow update: if (isMe(ownerUid) && active() && resource.data.status == 'active'
+                && request.resource.data.status == 'active')
+            // The heir can only ask the founder to pass the legacy on.
+            || (member() && resource.data.heirUid == request.auth.uid
+                && resource.data.status == 'active' && request.resource.data.status == 'requested'
+                && onlyChanges(['status', 'requestedAt']))
+            // The founder confirms (memorialized) or turns the request down (active).
+            || (founder() && onlyChanges(['status', 'decidedAt'])
+                && request.resource.data.status in ['memorialized', 'active']);
+          allow delete: if (isMe(ownerUid) && resource.data.status == 'active') || founder();
+        }
+
+        // Memorialized accounts can no longer post, message or change anything shared.
+        match /memorial/{uid} {
+          allow read: if signedIn();
+          allow write: if founder();
         }
 
         // Suspended accounts: set by founders; an account can see its own status.

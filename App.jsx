@@ -244,6 +244,30 @@ const TRANSLATIONS = {
     timelineTitle: 'Posts',
     feedAll: 'All',
     feedPublic: 'Public',
+    atharTitle: 'Lore means "athar": the mark you leave',
+    atharBody: 'Every day you live leaves a mark: a thought you wrote, a goal you reached, a moment you shared with someone you love. Lore keeps your mark, organizes your day today, and stays a witness to your journey tomorrow.',
+    heirTitle: 'Legacy heir',
+    heirExplain: 'Choose a friend to receive your mark if something happens to you. They can ask for it from the app, and after it is confirmed your account becomes a memorial that no one can sign in to.',
+    heirPick: 'Choose a friend',
+    heirScopePosts: 'Posts and goals',
+    heirScopeAll: 'Posts, goals and private journals',
+    heirSave: 'Save heir',
+    heirRemove: 'Remove heir',
+    heirSaved: 'Your legacy heir is saved',
+    heirCurrent: 'Your heir',
+    heirNoFriends: 'Add a friend first to choose your heir',
+    heirOfTitle: 'You are the heir of',
+    heirRequest: 'Request their mark',
+    heirRequestConfirm: 'Send a request to receive this person\'s mark? Only do this if something has happened to them.',
+    heirRequested: 'Request sent',
+    heirOpen: 'Read their mark',
+    legacyRequests: 'Legacy requests',
+    legacyConfirm: 'Confirm and memorialize',
+    legacyDecline: 'Decline',
+    legacyConfirmAsk: 'Memorialize this account? No one will be able to sign in to it, and the heir will be able to read what the owner chose.',
+    memorialTitle: 'In memory',
+    memorialBody: 'This account has become a memorial.',
+    legacyViewerTitle: 'Their mark',
     supportTitle: 'Customer support',
     supportPlaceholder: 'How can we help?',
     supportSend: 'Send',
@@ -496,6 +520,30 @@ const TRANSLATIONS = {
     timelineTitle: 'المنشورات',
     feedAll: 'الكل',
     feedPublic: 'عام',
+    atharTitle: 'لور.. يعني أثر',
+    atharBody: 'كل يوم تعيشه يترك أثر: فكرة كتبتها، هدف وصلت له، لحظة شاركتها مع شخص تحبه. لور مكان يحفظ أثرك، يرتب يومك اليوم، ويبقى شاهد على رحلتك بكرة.',
+    heirTitle: 'وريث الأثر',
+    heirExplain: 'اختر صديق يستلم أثرك لو صار لك شي. يقدر يطلبه من داخل التطبيق، وبعد التأكيد يتحول حسابك لحساب في الذاكرة ما أحد يقدر يدخل عليه.',
+    heirPick: 'اختر صديق',
+    heirScopePosts: 'المنشورات والأهداف',
+    heirScopeAll: 'المنشورات والأهداف واليوميات الخاصة',
+    heirSave: 'حفظ الوريث',
+    heirRemove: 'إزالة الوريث',
+    heirSaved: 'انحفظ وريث أثرك',
+    heirCurrent: 'وريثك',
+    heirNoFriends: 'أضف صديق أول عشان تختار وريثك',
+    heirOfTitle: 'أنت وريث أثر',
+    heirRequest: 'طلب استلام الأثر',
+    heirRequestConfirm: 'تبي ترسل طلب تستلم فيه أثر هالشخص؟ لا ترسله إلا إذا صار له شي.',
+    heirRequested: 'انرسل الطلب',
+    heirOpen: 'اقرأ الأثر',
+    legacyRequests: 'طلبات الأثر',
+    legacyConfirm: 'تأكيد وتحويله لذكرى',
+    legacyDecline: 'رفض',
+    legacyConfirmAsk: 'تحوّل هالحساب لحساب في الذاكرة؟ ما أحد بيقدر يدخل عليه، والوريث بيقدر يقرأ اللي اختاره صاحبه.',
+    memorialTitle: 'في الذاكرة 🕊️',
+    memorialBody: 'هذا الحساب صار ذكرى.',
+    legacyViewerTitle: 'أثره',
     supportTitle: 'خدمة العملاء',
     supportPlaceholder: 'كيف نقدر نساعدك؟',
     supportSend: 'إرسال',
@@ -1362,6 +1410,14 @@ export default function App() {
   const [myTickets, setMyTickets] = useState([]);
   const [allTickets, setAllTickets] = useState([]);
   const [ticketReplies, setTicketReplies] = useState({});
+  // Legacy heir ("وريث الأثر")
+  const [myLegacy, setMyLegacy] = useState(null);
+  const [heirOfList, setHeirOfList] = useState([]);
+  const [legacyRequestsList, setLegacyRequestsList] = useState([]);
+  const [heirPickUid, setHeirPickUid] = useState('');
+  const [heirScope, setHeirScope] = useState('posts');
+  const [isMemorial, setIsMemorial] = useState(false);
+  const [legacyViewer, setLegacyViewer] = useState(null); // { owner, posts, goals, diaries }
   const [dmPanel, setDmPanel] = useState(null); // null | 'stickers' | 'gif'
   const [gifLinkInput, setGifLinkInput] = useState('');
   const chatEndRef = useRef(null);
@@ -1653,6 +1709,25 @@ export default function App() {
       (err) => console.error(err)
     );
 
+    // Legacy: my heir settings, accounts I'm the heir of, and whether I'm a memorial.
+    const legacyCol = collection(db, 'artifacts', appId, 'public', 'data', 'legacy');
+    const unsubMyLegacy = onSnapshot(doc(legacyCol, uid),
+      (snap) => {
+        const d = snap.exists() ? snap.data() : null;
+        setMyLegacy(d);
+        if (d) { setHeirPickUid(d.heirUid || ''); setHeirScope(d.scope || 'posts'); }
+      },
+      () => setMyLegacy(null)
+    );
+    const unsubHeirOf = onSnapshot(query(legacyCol, where('heirUid', '==', uid)),
+      (snap) => setHeirOfList(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      (err) => console.error(err)
+    );
+    const unsubMemorial = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'memorial', uid),
+      (snap) => setIsMemorial(snap.exists()),
+      () => setIsMemorial(false)
+    );
+
     // Founder role and suspension status for this account.
     const unsubFounder = onSnapshot(
       doc(db, 'artifacts', appId, 'public', 'data', 'admins', uid),
@@ -1734,6 +1809,9 @@ export default function App() {
       unsubFounder();
       unsubSuspended();
       unsubCleared();
+      unsubMyLegacy();
+      unsubHeirOf();
+      unsubMemorial();
       unsubRequests();
       unsubSharedGoals();
       unsubDMs();
@@ -1791,6 +1869,17 @@ export default function App() {
       query(collection(db, 'artifacts', appId, 'public', 'data', 'support_tickets'), where('status', '==', 'open')),
       (snap) => setAllTickets(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))),
       (err) => console.error('Support inbox error:', err)
+    );
+    return () => unsub();
+  }, [user, isFounder]);
+
+  // Founder: legacy requests waiting for confirmation.
+  useEffect(() => {
+    if (!user || !isFounder) { setLegacyRequestsList([]); return; }
+    const unsub = onSnapshot(
+      query(collection(db, 'artifacts', appId, 'public', 'data', 'legacy'), where('status', '==', 'requested')),
+      (snap) => setLegacyRequestsList(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      (err) => console.error('Legacy requests error:', err)
     );
     return () => unsub();
   }, [user, isFounder]);
@@ -2023,6 +2112,7 @@ export default function App() {
       await removeAll(query(collection(db, 'likes'), where('user', '==', uid)));
       await removeAll(query(collection(db, 'comments'), where('user', '==', uid)));
       await removeAll(query(pub('support_tickets'), where('fromUid', '==', uid)));
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'legacy', uid)).catch(console.error);
       await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', uid)).catch(console.error);
       await clearScheduleReminders();
       await deleteUser(current);
@@ -2399,6 +2489,62 @@ export default function App() {
       console.error(err);
       showToast(lang === 'ar' ? 'ما تفعّلت. تأكدي إن قواعد Firebase الجديدة منشورة.' : 'Could not turn it on. Check the new Firebase rules are published.');
     }
+  };
+
+  // ---- Legacy heir ----
+  const handleSaveHeir = async () => {
+    if (!user || !heirPickUid) return;
+    const heir = friends.find(f => f.uid === heirPickUid);
+    if (!heir) return;
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'legacy', user.uid), {
+      ownerUid: user.uid,
+      ownerName: profile.displayName || '',
+      heirUid: heir.uid,
+      heirName: heir.displayName || '',
+      scope: heirScope === 'all' ? 'all' : 'posts',
+      status: 'active',
+      updatedAt: Date.now()
+    });
+    showToast(t.heirSaved);
+  };
+
+  const handleRemoveHeir = async () => {
+    if (!user) return;
+    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'legacy', user.uid));
+    setHeirPickUid('');
+  };
+
+  const handleRequestLegacy = async (legacy) => {
+    if (!window.confirm(t.heirRequestConfirm)) return;
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'legacy', legacy.id), {
+      status: 'requested',
+      requestedAt: Date.now()
+    });
+    showToast(t.heirRequested);
+  };
+
+  const founderDecideLegacy = async (legacy, confirm) => {
+    if (!isFounder) return;
+    if (confirm && !window.confirm(t.legacyConfirmAsk)) return;
+    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'legacy', legacy.id);
+    if (confirm) {
+      const batch = writeBatch(db);
+      batch.update(ref, { status: 'memorialized', decidedAt: Date.now() });
+      batch.set(doc(db, 'artifacts', appId, 'public', 'data', 'memorial', legacy.ownerUid), { uid: legacy.ownerUid, by: user.uid, createdAt: Date.now() });
+      await batch.commit();
+    } else {
+      await updateDoc(ref, { status: 'active', decidedAt: Date.now() });
+    }
+  };
+
+  const openLegacyViewer = async (legacy) => {
+    const owner = legacy.ownerUid;
+    const read = async (q) => (await getDocs(q).catch(() => null))?.docs.map(d => ({ id: d.id, ...d.data() })) || [];
+    const posts = await read(query(collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'), where('authorUid', '==', owner)));
+    const goalsOf = await read(collection(db, 'artifacts', appId, 'users', owner, 'goals'));
+    const diaries = legacy.scope === 'all' ? await read(collection(db, 'artifacts', appId, 'users', owner, 'private_diaries')) : [];
+    const byDate = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
+    setLegacyViewer({ owner: legacy.ownerName, posts: posts.sort(byDate), goals: goalsOf, diaries: diaries.sort(byDate) });
   };
 
   // ---- Customer support ----
@@ -2997,6 +3143,25 @@ Provide a structured report (in the same language as their entries, or English/A
     );
   }
 
+  if (isMemorial && user && !user.isAnonymous) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center p-6 text-center"
+        style={{ background: 'radial-gradient(120% 90% at 85% 0%, #d9bfd6, #e9dbe7 62%)', color: '#1c1c1e' }}
+        dir={isRTL ? 'rtl' : 'ltr'}
+      >
+        <div className="max-w-sm space-y-3">
+          <p className="lore-script text-4xl" style={{ color: '#8e5f8a' }}>Lore</p>
+          <h1 className="text-lg font-bold">{t.memorialTitle}</h1>
+          <p className="text-sm opacity-80">{t.memorialBody}</p>
+          <button onClick={handleSignOut} className="px-5 py-2.5 rounded-full text-sm font-bold text-white" style={{ backgroundColor: '#8e5f8a' }}>
+            {t.signOut}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (isSuspended && user && !user.isAnonymous) {
     return (
       <div
@@ -3322,6 +3487,39 @@ Provide a structured report (in the same language as their entries, or English/A
       {/* ==================================================================== */}
       {/* AUTHENTICATION MODAL (SIGN UP / LOGIN / GOOGLE)                      */}
       {/* ==================================================================== */}
+      {legacyViewer && (
+        <div className="fixed inset-0 z-[75] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div
+            className="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 space-y-4"
+            style={{ backgroundColor: currentTheme.surface, paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold">{t.legacyViewerTitle} · {legacyViewer.owner} 🕊️</h3>
+              <button onClick={() => setLegacyViewer(null)} className="p-1.5"><X className="w-5 h-5" /></button>
+            </div>
+            {legacyViewer.goals.length > 0 && (
+              <div className="space-y-2">
+                {legacyViewer.goals.map(g => (
+                  <div key={g.id} className="px-3 py-2 rounded-2xl" style={{ backgroundColor: currentTheme.surface2 }}>
+                    <p className="text-sm font-semibold flex items-center gap-1.5"><Target className="w-4 h-4" style={{ color: 'var(--accent)' }} />{g.title} · {g.progress || 0}%</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {[...legacyViewer.diaries, ...legacyViewer.posts].map(p => (
+              <div key={p.id} className="p-3 rounded-2xl space-y-1" style={{ backgroundColor: currentTheme.surface2 }}>
+                {p.title && <p dir="auto" className="text-sm font-bold">{p.title}</p>}
+                {p.body && <p dir="auto" className="text-sm whitespace-pre-wrap break-words">{p.body}</p>}
+                {p.goalTitle && <p dir="auto" className="text-sm font-semibold">{p.goalTitle}</p>}
+                {p.photo && <img src={p.photo} alt="" className="rounded-xl max-h-72 w-full object-cover" />}
+                {p.artwork && <img src={p.artwork} alt="" className="rounded-xl max-h-72 w-full object-contain bg-white" />}
+                {p.createdAt && <p className="text-[10px]" style={{ color: currentTheme.muted }}>{new Date(p.createdAt).toLocaleDateString(lang === 'ar' ? 'ar' : 'en')}</p>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {(authModalOpen || needsAccount) && (
         <div
           className={`fixed inset-0 z-[80] flex items-center justify-center p-4 ${needsAccount ? '' : 'bg-black/60 backdrop-blur-sm'}`}
@@ -4871,6 +5069,79 @@ Provide a structured report (in the same language as their entries, or English/A
                   <span>{t.termsLink}</span>
                 </a>
 
+                {/* أثر: what Lore means + legacy heir */}
+                <div className="pt-4 border-t space-y-3" style={{ borderColor: currentTheme.border }}>
+                  <div className="p-4 rounded-2xl space-y-1.5" style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent)' }}>
+                    <p className="lore-script text-2xl" style={{ color: 'var(--accent)' }}>Lore</p>
+                    <p className="text-sm font-bold">{t.atharTitle}</p>
+                    <p className="text-sm leading-relaxed" style={{ color: currentTheme.muted }}>{t.atharBody}</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold flex items-center gap-2"><Heart className="w-4 h-4" style={{ color: 'var(--accent)' }} />{t.heirTitle}</p>
+                    <p className="text-xs leading-relaxed" style={{ color: currentTheme.muted }}>{t.heirExplain}</p>
+                    {myLegacy?.heirName && (
+                      <p className="text-xs font-semibold">{t.heirCurrent}: <span style={{ color: 'var(--accent)' }}>{myLegacy.heirName}</span></p>
+                    )}
+                    {friends.length === 0 ? (
+                      <p className="text-xs" style={{ color: currentTheme.muted }}>{t.heirNoFriends}</p>
+                    ) : (
+                      <>
+                        <select
+                          value={heirPickUid}
+                          onChange={(e) => setHeirPickUid(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
+                          style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
+                        >
+                          <option value="">{t.heirPick}</option>
+                          {friends.map(f => <option key={f.uid} value={f.uid}>{f.displayName}</option>)}
+                        </select>
+                        <div className="flex flex-wrap gap-2">
+                          {[{ id: 'posts', label: t.heirScopePosts }, { id: 'all', label: t.heirScopeAll }].map(opt => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setHeirScope(opt.id)}
+                              className="px-3 py-1.5 rounded-full text-xs font-semibold border"
+                              style={heirScope === opt.id ? { backgroundColor: 'var(--accent)', color: '#fff', borderColor: 'transparent' } : { borderColor: currentTheme.border, color: currentTheme.muted }}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex gap-2">
+                          <button onClick={handleSaveHeir} disabled={!heirPickUid} className="px-4 py-2 rounded-xl text-white text-xs font-bold disabled:opacity-50" style={{ backgroundColor: 'var(--accent)' }}>
+                            {t.heirSave}
+                          </button>
+                          {myLegacy && (
+                            <button onClick={handleRemoveHeir} className="px-4 py-2 rounded-xl text-xs font-bold border" style={{ borderColor: currentTheme.border }}>
+                              {t.heirRemove}
+                            </button>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {heirOfList.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold">{t.heirOfTitle}</p>
+                      {heirOfList.map(l => (
+                        <div key={l.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl" style={{ backgroundColor: currentTheme.surface2 }}>
+                          <span className="text-sm truncate">{l.ownerName}</span>
+                          {l.status === 'memorialized' ? (
+                            <button onClick={() => openLegacyViewer(l)} className="text-xs font-bold" style={{ color: 'var(--accent)' }}>{t.heirOpen}</button>
+                          ) : l.status === 'requested' ? (
+                            <span className="text-xs" style={{ color: currentTheme.muted }}>{t.heirRequested}</span>
+                          ) : (
+                            <button onClick={() => handleRequestLegacy(l)} className="text-xs font-bold" style={{ color: 'var(--accent)' }}>{t.heirRequest}</button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 {/* Customer support */}
                 <div className="pt-4 border-t space-y-2" style={{ borderColor: currentTheme.border }}>
                   <p className="text-xs font-bold flex items-center gap-2"><MessageSquare className="w-4 h-4" />{t.supportTitle}</p>
@@ -4957,6 +5228,21 @@ Provide a structured report (in the same language as their entries, or English/A
                         </div>
                       </div>
                     ))}
+
+                    {legacyRequestsList.length > 0 && (
+                      <div className="space-y-2 pt-2">
+                        <p className="text-xs font-bold">{t.legacyRequests} ({legacyRequestsList.length})</p>
+                        {legacyRequestsList.map(l => (
+                          <div key={l.id} className="p-3 rounded-2xl space-y-2" style={{ backgroundColor: currentTheme.surface2 }}>
+                            <p className="text-sm">{l.heirName} ← {l.ownerName}</p>
+                            <div className="flex gap-2">
+                              <button onClick={() => founderDecideLegacy(l, true)} className="px-3 py-1.5 rounded-full text-xs font-bold text-white" style={{ backgroundColor: 'var(--accent)' }}>{t.legacyConfirm}</button>
+                              <button onClick={() => founderDecideLegacy(l, false)} className="px-3 py-1.5 rounded-full text-xs font-bold border" style={{ borderColor: currentTheme.border }}>{t.legacyDecline}</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
 
                     <p className="text-xs font-bold pt-2">{t.reportsTitle} ({openReports.length})</p>
                     {openReports.length === 0 ? (
