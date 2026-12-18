@@ -36,6 +36,16 @@ service cloud.firestore {
           allow read, write: if isMe(uid);
         }
 
+        // Push tokens of this user's phones: friends (not blocked) can read them so
+        // /api/notify can alert this user about a new message.
+        match /push_tokens/{tokenId} {
+          allow read: if isMe(uid)
+            || (member()
+                && exists(/databases/$(database)/documents/artifacts/$(appId)/users/$(uid)/friends/$(request.auth.uid))
+                && !blockedBy(uid));
+          allow write: if isMe(uid);
+        }
+
         // Friends list: the owner manages it. Someone else may add *themselves*
         // only after accepting a friend request this user sent them.
         match /friends/{friendUid} {

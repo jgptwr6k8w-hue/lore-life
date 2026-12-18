@@ -1,8 +1,9 @@
 // Native (iPhone app) helpers. Everything here also runs safely in a normal
 // browser: each feature checks whether it is inside the Capacitor app first.
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { PushNotifications } from '@capacitor/push-notifications';
 import { AppleSignIn, SignInScope } from '@capawesome/capacitor-apple-sign-in';
 
 export const isNative = Capacitor.isNativePlatform();
@@ -87,11 +88,76 @@ export async function syncScheduleReminders(items, { title = 'Lore', askPermissi
   }
 }
 
+// Goal reminders: a daily nudge at the time the user picked to work on each goal,
+// until the goal is done or its deadline has passed.
+const GOAL_GROUP = 'lore-goals';
+
+export async function syncGoalReminders(goals, { title = 'Lore', bodyFor = (g) => g.title, askPermission = true } = {}) {
+  if (!isNative) return { scheduled: 0, reason: 'web' };
+  try {
+    const active = goals.filter(g => {
+      if (!g.workTime || !/^\d{1,2}:\d{2}$/.test(g.workTime) || !g.title) return false;
+      if ((g.progress || 0) >= 100) return false;
+      if (g.deadline) {
+        const [y, m, d] = g.deadline.split('-').map(Number);
+        if (new Date(y, m - 1, d, 23, 59) < new Date()) return false;
+      }
+      return true;
+    });
+    let perm = await LocalNotifications.checkPermissions();
+    if (perm.display !== 'granted') {
+      if (!askPermission || !active.length) return { scheduled: 0, reason: 'no-permission' };
+      perm = await LocalNotifications.requestPermissions();
+      if (perm.display !== 'granted') return { scheduled: 0, reason: 'denied' };
+    }
+    const pending = await LocalNotifications.getPending();
+    const ours = pending.notifications.filter(n => n.extra && n.extra.group === GOAL_GROUP);
+    if (ours.length) await LocalNotifications.cancel({ notifications: ours.map(n => ({ id: n.id })) });
+    const notifications = active.slice(0, 20).map(g => {
+      const [hour, minute] = g.workTime.split(':').map(Number);
+      return {
+        id: notificationId(`goal_${g.id}`),
+        title,
+        body: bodyFor(g),
+        schedule: { on: { hour, minute }, allowWhileIdle: true },
+        extra: { group: GOAL_GROUP, goalId: g.id },
+      };
+    });
+    if (notifications.length) await LocalNotifications.schedule({ notifications });
+    return { scheduled: notifications.length };
+  } catch (err) {
+    console.error('[lore] goal reminders failed', err);
+    return { scheduled: 0, reason: 'error' };
+  }
+}
+
+// Home-screen widget: hand the goals to the iPhone widget (see ios/App/LoreWidget).
+const LoreWidget = registerPlugin('LoreWidget');
+
+export async function saveWidgetGoals(goals, lang = 'ar') {
+  if (!isNative || platform !== 'ios') return;
+  try {
+    const data = {
+      lang,
+      goals: goals.map(g => ({
+        id: String(g.id),
+        title: String(g.title || ''),
+        deadline: g.deadline || null,
+        progress: Number(g.progress) || 0,
+        workTime: g.workTime || null,
+      })),
+    };
+    await LoreWidget.setGoals({ json: JSON.stringify(data) });
+  } catch (err) {
+    console.error('[lore] widget update failed', err);
+  }
+}
+
 export async function clearScheduleReminders() {
   if (!isNative) return;
   try {
     const pending = await LocalNotifications.getPending();
-    const ours = pending.notifications.filter(n => n.extra && n.extra.group === REMINDER_GROUP);
+    const ours = pending.notifications.filter(n => n.extra && (n.extra.group === REMINDER_GROUP || n.extra.group === GOAL_GROUP));
     if (ours.length) await LocalNotifications.cancel({ notifications: ours.map(n => ({ id: n.id })) });
   } catch (err) {
     console.error(err);
@@ -120,4 +186,32 @@ export async function nativeAppleSignIn() {
   });
   const fullName = [result.givenName, result.familyName].filter(Boolean).join(' ');
   return { idToken: result.idToken, rawNonce, fullName };
+}
+
+// ---------------------------------------------------------------------------
+// Push notifications for new private messages (iPhone app).
+// The phone's push token is saved in Firestore; /api/notify sends the alert.
+// ---------------------------------------------------------------------------
+let pushListenersAdded = false;
+
+export async function registerForPush({ onToken, onOpen }) {
+  if (!isNative || platform !== 'ios') return;
+  try {
+    if (!pushListenersAdded) {
+      pushListenersAdded = true;
+      await PushNotifications.addListener('registration', (token) => onToken && onToken(token.value));
+      await PushNotifications.addListener('registrationError', (err) => console.error('[lore] push registration', err));
+      await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
+        onOpen && onOpen(action.notification?.data || {});
+      });
+    }
+    let perm = await PushNotifications.checkPermissions();
+    if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') {
+      perm = await PushNotifications.requestPermissions();
+    }
+    if (perm.receive !== 'granted') return;
+    await PushNotifications.register();
+  } catch (err) {
+    console.error('[lore] push setup failed', err);
+  }
 }

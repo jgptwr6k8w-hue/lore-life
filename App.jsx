@@ -26,7 +26,7 @@ import {
 } from 'firebase/firestore';
 import { addDoc, setDoc, updateDoc, deleteDoc } from './firestoreOffline.js';
 import { auth, db, appId } from './firebase.js';
-import { isNative, apiUrl, syncScheduleReminders, clearScheduleReminders, nativeAppleSignIn } from './native.js';
+import { isNative, apiUrl, registerForPush, syncScheduleReminders, syncGoalReminders, saveWidgetGoals, clearScheduleReminders, nativeAppleSignIn } from './native.js';
 import {
   Sparkles,
   BookOpen,
@@ -342,6 +342,8 @@ const TRANSLATIONS = {
     clearAgenda: 'Your agenda is clear. Add an appointment or study session above!',
     lifeGoalsMilestones: 'Goals',
     goalDeadline: 'Deadline',
+    goalWorkTime: 'Work time',
+    goalNudge: (title) => `Time to work on your goal: ${title}`,
     daysLeft: (n) => n === 0 ? 'Due today' : n > 0 ? `${n} day${n === 1 ? '' : 's'} left` : `${-n} day${n === -1 ? '' : 's'} late`,
     newGoalPlaceholder: 'New goal',
     addBtn: 'Add',
@@ -582,6 +584,8 @@ const TRANSLATIONS = {
     clearAgenda: '',
     lifeGoalsMilestones: 'أهداف',
     goalDeadline: 'الموعد النهائي',
+    goalWorkTime: 'وقت الشغل',
+    goalNudge: (title) => `يلا تعال اشتغل على هدفك: ${title}`,
     daysLeft: (n) => n === 0 ? 'آخر يوم اليوم' : n > 0 ? `باقي ${n} ${n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? 'أيام' : 'يوم'}` : `متأخر ${-n} ${-n === 1 ? 'يوم' : -n === 2 ? 'يومين' : -n <= 10 ? 'أيام' : 'يوم'}`,
     newGoalPlaceholder: 'هدف جديد',
     addBtn: 'إضافة',
@@ -1280,6 +1284,7 @@ export default function App() {
   const [newGoalTitle, setNewGoalTitle] = useState('');
   const [newGoalCategory, setNewGoalCategory] = useState('Personal Growth');
   const [newGoalDeadline, setNewGoalDeadline] = useState(''); // YYYY-MM-DD
+  const [newGoalWorkTime, setNewGoalWorkTime] = useState(''); // HH:MM, daily reminder
 
   const [txTitle, setTxTitle] = useState('');
   const [txAmount, setTxAmount] = useState('');
@@ -1384,6 +1389,40 @@ export default function App() {
     }, 800);
     return () => clearTimeout(handle);
   }, [schedule, user]);
+
+  // Push notifications for new messages (iPhone app): save this phone's token
+  // so friends' messages can alert it, and open the chat when one is tapped.
+  const friendsRef = useRef([]);
+  friendsRef.current = friends;
+  useEffect(() => {
+    if (!isNative || !user || user.isAnonymous) return;
+    const uid = user.uid;
+    registerForPush({
+      onToken: (token) => {
+        if (!token) return;
+        setDoc(doc(db, 'artifacts', appId, 'users', uid, 'push_tokens', token.slice(0, 200)), {
+          token,
+          platform: 'ios',
+          updatedAt: Date.now()
+        }).catch(console.error);
+      },
+      onOpen: (data) => {
+        setActiveTab('messages');
+        const friend = friendsRef.current.find(f => f.uid === data.fromUid);
+        if (friend) setSelectedChatFriend(friend);
+      }
+    });
+  }, [user]);
+
+  // Daily "time to work on this goal" reminder at each goal's work time (iPhone app only).
+  useEffect(() => {
+    if (!isNative || !user || user.isAnonymous) return;
+    const handle = setTimeout(() => {
+      syncGoalReminders(goals, { title: 'Lore', bodyFor: (g) => t.goalNudge(g.title) });
+      saveWidgetGoals(goals, lang);
+    }, 900);
+    return () => clearTimeout(handle);
+  }, [goals, user, lang]);
 
   // In an open conversation, size the chat to the part of the screen the keyboard
   // leaves visible, so the message box always sits right above the keyboard.
@@ -1924,7 +1963,7 @@ export default function App() {
       await Promise.all(snap.docs.map(d => deleteDoc(d.ref).catch(console.error)));
     };
     try {
-      const priv = ['tasks', 'schedule', 'notes', 'goals', 'transactions', 'workouts', 'private_diaries', 'ai_therapist_chat', 'friends', 'blocked', 'hidden_posts', 'cleared_chats', 'settings'];
+      const priv = ['tasks', 'schedule', 'notes', 'goals', 'transactions', 'workouts', 'private_diaries', 'ai_therapist_chat', 'friends', 'blocked', 'hidden_posts', 'cleared_chats', 'push_tokens', 'settings'];
       for (const name of priv) {
         await removeAll(collection(db, 'artifacts', appId, 'users', uid, name));
       }
@@ -1952,6 +1991,7 @@ export default function App() {
   const handleSignOut = async () => {
     try {
       await clearScheduleReminders();
+      await saveWidgetGoals([], lang);
       await signOut(auth);
       showToast('Signed out');
     } catch (err) {
@@ -2030,10 +2070,17 @@ export default function App() {
       category: newGoalCategory,
       progress: 10,
       deadline: newGoalDeadline || '',
+      workTime: newGoalWorkTime || '',
       createdAt: Date.now()
     });
     setNewGoalTitle('');
     setNewGoalDeadline('');
+    setNewGoalWorkTime('');
+  };
+
+  const updateGoalWorkTime = async (goalId, workTime) => {
+    if (!user) return;
+    await updateDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'goals', goalId), { workTime: workTime || '' });
   };
 
   const updateGoalDeadline = async (goalId, deadline) => {
@@ -2558,6 +2605,28 @@ Provide a structured report (in the same language as their entries, or English/A
     });
   };
 
+  // Asks the server to send a push alert to the friend's phones (best effort).
+  const notifyNewMessage = async (toUid, payload) => {
+    try {
+      if (!navigator.onLine || !auth.currentUser) return;
+      const idToken = await auth.currentUser.getIdToken();
+      const preview = payload.kind === 'text' ? String(payload.text || '').slice(0, 120)
+        : payload.kind === 'sticker' ? t.stickerLabel
+        : payload.kind === 'image' ? t.attachImageShort
+        : payload.kind === 'audio' ? t.voiceNoteShort
+        : payload.kind === 'video' ? t.attachVideoShort
+        : payload.kind === 'gif' ? 'GIF'
+        : t.attachFileShort;
+      await fetch(apiUrl('/api/notify'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ appId, toUid, fromName: profile.displayName, preview })
+      });
+    } catch (err) {
+      console.warn('[lore] push notify skipped', err);
+    }
+  };
+
   // Sends a chat message: text, a sticker, or a GIF.
   const sendDm = async (payload) => {
     if (!selectedChatFriend || !user) return;
@@ -2571,6 +2640,7 @@ Provide a structured report (in the same language as their entries, or English/A
         ...payload,
         createdAt: Date.now()
       });
+      notifyNewMessage(selectedChatFriend.uid, payload);
     } catch (err) {
       console.error(err);
       showToast(lang === 'ar' ? 'ما انرسلت الرسالة، حاول مرة ثانية' : 'Message not sent, try again');
@@ -3437,6 +3507,15 @@ Provide a structured report (in the same language as their entries, or English/A
                       className="px-3 py-2 rounded-xl border text-xs outline-none"
                       style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
                     />
+                    <input
+                      type="time"
+                      value={newGoalWorkTime}
+                      onChange={(e) => setNewGoalWorkTime(e.target.value)}
+                      aria-label={t.goalWorkTime}
+                      title={t.goalWorkTime}
+                      className="px-3 py-2 rounded-xl border text-xs outline-none"
+                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
+                    />
                     <button
                       type="submit"
                       className="px-3.5 py-2 rounded-xl text-white text-xs font-semibold"
@@ -3484,6 +3563,17 @@ Provide a structured report (in the same language as their entries, or English/A
                                 value={g.deadline || ''}
                                 onChange={(e) => updateGoalDeadline(g.id, e.target.value)}
                                 aria-label={t.goalDeadline}
+                                className="bg-transparent outline-none text-[11px]"
+                                style={{ color: currentTheme.text }}
+                              />
+                            </label>
+                            <label className="flex items-center gap-1.5" style={{ color: currentTheme.muted }}>
+                              <Sun className="w-3.5 h-3.5" />
+                              <input
+                                type="time"
+                                value={g.workTime || ''}
+                                onChange={(e) => updateGoalWorkTime(g.id, e.target.value)}
+                                aria-label={t.goalWorkTime}
                                 className="bg-transparent outline-none text-[11px]"
                                 style={{ color: currentTheme.text }}
                               />
