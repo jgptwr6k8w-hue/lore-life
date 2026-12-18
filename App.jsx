@@ -3431,7 +3431,7 @@ Provide a structured report (in the same language as their entries, or English/A
             {authMode === 'signup' && (
               <p className="text-center text-[11px] leading-relaxed" style={{ color: currentTheme.muted }}>
                 {t.termsAgree}{' '}
-                <a href={apiUrl('/terms.html')} target="_blank" rel="noopener" className="font-bold underline" style={{ color: 'var(--accent)' }}>{t.termsLink}</a>
+                <a href={apiUrl('/terms.html')} className="font-bold underline" style={{ color: 'var(--accent)' }}>{t.termsLink}</a>
                 {' '}{t.termsNote}
               </p>
             )}
@@ -4862,8 +4862,6 @@ Provide a structured report (in the same language as their entries, or English/A
 
                 <a
                   href={apiUrl('/privacy.html')}
-                  target="_blank"
-                  rel="noopener"
                   className="flex items-center gap-2 text-xs font-semibold"
                   style={{ color: currentTheme.muted }}
                 >
@@ -4872,8 +4870,6 @@ Provide a structured report (in the same language as their entries, or English/A
                 </a>
                 <a
                   href={apiUrl('/terms.html')}
-                  target="_blank"
-                  rel="noopener"
                   className="flex items-center gap-2 text-xs font-semibold"
                   style={{ color: currentTheme.muted }}
                 >

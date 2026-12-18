@@ -1,6 +1,6 @@
 // Lore service worker (website only): keeps the app's own files on the device
 // so it opens with no internet. Data itself is cached by Firestore, not here.
-const CACHE = 'lore-shell-v1';
+const CACHE = 'lore-shell-v2';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -24,14 +24,19 @@ self.addEventListener('fetch', (event) => {
 
   // Pages: try the network first so updates show up, fall back to the saved copy.
   if (req.mode === 'navigate') {
+    // The app itself is "/" (or /index.html); other pages (privacy, terms) keep their own copy.
+    const isApp = url.pathname === '/' || url.pathname === '/index.html';
+    const key = isApp ? '/index.html' : url.pathname;
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/index.html', copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(key, copy));
+          }
           return res;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => caches.match(key).then((hit) => hit || caches.match('/index.html')))
     );
     return;
   }
