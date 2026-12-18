@@ -153,6 +153,7 @@ const THEMES = {
   // Lore Company look: soft mauve "liquid glass"
   lore: {
     name: 'Lore Glass',
+    nameAr: 'لور الزجاجي',
     mode: 'light',
     glass: true,
     bg: '#e9dbe7',
@@ -165,6 +166,7 @@ const THEMES = {
   },
   loreNight: {
     name: 'Lore Glass Night',
+    nameAr: 'لور الليلي',
     mode: 'dark',
     glass: true,
     bg: '#1e1a1e',
@@ -177,6 +179,7 @@ const THEMES = {
   },
   midnight: {
     name: 'Midnight Slate',
+    nameAr: 'منتصف الليل',
     mode: 'dark',
     bg: '#0b0f19',
     surface: '#131a2a',
@@ -188,6 +191,7 @@ const THEMES = {
   },
   paper: {
     name: 'Minimalist Paper',
+    nameAr: 'الورق',
     mode: 'light',
     bg: '#faf9f6',
     surface: '#ffffff',
@@ -199,6 +203,7 @@ const THEMES = {
   },
   sage: {
     name: 'Warm Sage',
+    nameAr: 'المريمية الدافئة',
     mode: 'light',
     bg: '#f2f6f3',
     surface: '#ffffff',
@@ -210,6 +215,7 @@ const THEMES = {
   },
   rose: {
     name: 'Soft Rose',
+    nameAr: 'الوردي الناعم',
     mode: 'light',
     bg: '#fdf4f6',
     surface: '#ffffff',
@@ -221,6 +227,7 @@ const THEMES = {
   },
   lavender: {
     name: 'Lavender Dusk',
+    nameAr: 'غروب الخزامى',
     mode: 'dark',
     bg: '#130e1f',
     surface: '#1d162e',
@@ -351,8 +358,10 @@ const TRANSLATIONS = {
     sendBtn: 'Send',
     messagesTitle: 'Messages',
     messagesSub: 'Your private chats with friends.',
-    themeAndColors: 'Theme & Colors',
-    appearanceStudio: 'Lore Appearance Studio',
+    themeAndColors: 'Theme',
+    appearanceStudio: 'Theme',
+    pickThemeTitle: 'Choose your theme',
+    pickThemeContinue: 'Continue',
     aestheticThemes: 'Aesthetic Themes',
     customAccentColor: 'Custom Accent Color',
     done: 'Done',
@@ -628,8 +637,10 @@ const TRANSLATIONS = {
     messagesTitle: 'الرسائل',
     messagesSub: '',
     mlUnit: 'مل',
-    themeAndColors: 'الألوان والثيمات',
-    appearanceStudio: 'ألوان وثيمات لور',
+    themeAndColors: 'الثيم',
+    appearanceStudio: 'الثيم',
+    pickThemeTitle: 'اختر الثيم',
+    pickThemeContinue: 'متابعة',
     aestheticThemes: 'ثيمات جاهزة',
     customAccentColor: 'لون خاص',
     done: 'تم',
@@ -1632,6 +1643,7 @@ export default function App() {
           themeKey: 'lore',
           accentColor: '#8e5f8a',
           lookVersion: 2,
+          themeChosen: false,
           monthlyBudget: 3000,
           waterGoal: 2500,
           waterToday: 500,
@@ -3441,9 +3453,6 @@ Write to them like a caring friend who read their journal, in the same language 
             </div>
 
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider mb-2.5" style={{ color: currentTheme.muted }}>
-                {t.aestheticThemes}
-              </p>
               <div className="grid grid-cols-1 gap-2">
                 {Object.entries(THEMES).map(([key, th]) => (
                   <button
@@ -3457,37 +3466,13 @@ Write to them like a caring friend who read their journal, in the same language 
                       borderWidth: themeKey === key ? '2px' : '1px'
                     }}
                   >
-                    <span className="font-medium text-sm">{th.name}</span>
+                    <span className="font-medium text-sm">{lang === 'ar' ? th.nameAr : th.name}</span>
                     <div className="flex items-center gap-1.5">
                       <span className="w-4 h-4 rounded-full" style={{ backgroundColor: th.surface }} />
                       <span className="w-4 h-4 rounded-full" style={{ backgroundColor: th.defaultAccent }} />
                     </div>
                   </button>
                 ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider mb-2.5" style={{ color: currentTheme.muted }}>
-                {t.customAccentColor}
-              </p>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  value={accentColor}
-                  onChange={(e) => handleUpdateTheme(themeKey, e.target.value)}
-                  className="w-12 h-10 rounded-xl cursor-pointer border-0 bg-transparent"
-                />
-                <div className="flex flex-wrap gap-2">
-                  {['#818cf8', '#ec4899', '#10b981', '#f59e0b', '#06b6d4', '#a855f7', '#f43f5e'].map(c => (
-                    <button
-                      key={c}
-                      onClick={() => handleUpdateTheme(themeKey, c)}
-                      className="w-7 h-7 rounded-full border-2 border-white/20 transition-transform hover:scale-110"
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </div>
               </div>
             </div>
 
@@ -3505,6 +3490,53 @@ Write to them like a caring friend who read their journal, in the same language 
       {/* ==================================================================== */}
       {/* AUTHENTICATION MODAL (SIGN UP / LOGIN / GOOGLE)                      */}
       {/* ==================================================================== */}
+      {/* First run: a new account picks its theme before the app opens */}
+      {!needsAccount && user && profile.themeChosen === false && (
+        <div
+          className="fixed inset-0 z-[85] overflow-y-auto"
+          style={{ backgroundColor: currentTheme.bg, paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))', paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div className="max-w-md mx-auto px-5 space-y-4">
+            <div className="text-center space-y-1 pt-4">
+              <p className="lore-script text-4xl" style={{ color: 'var(--accent)' }}>Lore</p>
+              <h2 className="text-xl font-bold" style={{ color: currentTheme.text }}>{t.pickThemeTitle}</h2>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5">
+              {Object.entries(THEMES).map(([key, th]) => (
+                <button
+                  key={key}
+                  onClick={() => handleUpdateTheme(key, th.defaultAccent)}
+                  className="flex items-center justify-between p-4 rounded-2xl border text-start transition-all"
+                  style={{
+                    backgroundColor: th.bg,
+                    color: th.text,
+                    borderColor: themeKey === key ? th.defaultAccent : th.border,
+                    borderWidth: themeKey === key ? '2px' : '1px'
+                  }}
+                >
+                  <span className="font-semibold text-sm">{lang === 'ar' ? th.nameAr : th.name}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-5 h-5 rounded-full" style={{ backgroundColor: th.surface, border: `1px solid ${th.border}` }} />
+                    <span className="w-5 h-5 rounded-full" style={{ backgroundColor: th.defaultAccent }} />
+                    {themeKey === key && <Check className="w-4 h-4" style={{ color: th.defaultAccent }} />}
+                  </div>
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => {
+                setProfile(prev => ({ ...prev, themeChosen: true }));
+                setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'settings', 'profile'), { themeChosen: true }, { merge: true }).catch(console.error);
+              }}
+              className="w-full py-3 rounded-2xl font-bold text-white text-sm"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
+              {t.pickThemeContinue}
+            </button>
+          </div>
+        </div>
+      )}
+
       {legacyViewer && (
         <div className="fixed inset-0 z-[75] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm">
           <div
