@@ -5,3 +5,5 @@ node_modules
 dist
 .firebase
 *.log
+ios
+android

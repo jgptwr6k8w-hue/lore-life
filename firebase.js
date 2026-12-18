@@ -1,7 +1,10 @@
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { getAuth, initializeAuth, indexedDBLocalPersistence } from "firebase/auth";
+import { Capacitor } from "@capacitor/core";
 import {
-  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   collection,
   doc,
   setDoc,
@@ -37,8 +40,17 @@ if (missingFirebaseKeys.length) {
 
 // تهيئة Firebase
 export const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+// Inside the iPhone app, Firebase's popup/redirect helpers can't load, so auth
+// keeps its session in IndexedDB without them (sign-in uses native credentials).
+export const auth = Capacitor.isNativePlatform()
+  ? initializeAuth(app, { persistence: indexedDBLocalPersistence })
+  : getAuth(app);
+
+// Offline support: Firestore keeps a copy of the user's data on the device,
+// shows it with no internet, and queues new changes until the connection is back.
+export const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+});
 
 // Namespace for all app data in Firestore: artifacts/{appId}/...
 export const appId = import.meta.env.VITE_LORE_APP_ID || 'lore-life-os-v1';

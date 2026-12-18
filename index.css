@@ -136,3 +136,34 @@
 .lore-keyboard-open .cat-chat .lore-chat-compose { padding-bottom: 0.6rem; }
 /* iPhone zooms in on text boxes smaller than 16px; keep the chat box at 16px. */
 .cat-chat .lore-chat-compose input, .cat-chat .lore-chat-compose textarea { font-size: 16px; }
+
+/* ===================================================================== */
+/* App feel (iPhone app and home-screen app): no browser behaviour       */
+/* ===================================================================== */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+html, body { overscroll-behavior: none; }
+/* No long-press menus, link previews or text selection on buttons and labels;
+   typing and selecting inside text boxes still works. */
+.lore-native body, .lore-standalone body {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.lore-native input, .lore-native textarea, .lore-native [contenteditable="true"],
+.lore-standalone input, .lore-standalone textarea, .lore-standalone [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+.lore-native img, .lore-standalone img { -webkit-user-drag: none; }
+/* iPhone zooms the page when a text box is smaller than 16px. */
+@media (max-width: 767px) {
+  .lore-native input, .lore-native textarea, .lore-native select,
+  .lore-standalone input, .lore-standalone textarea, .lore-standalone select { font-size: 16px; }
+}
+/* Offline notice sits just under the top bar. */
+.lore-offline { top: calc(4.25rem + env(safe-area-inset-top, 0px)); }
+@media (min-width: 768px) { .lore-offline { top: 1rem; } }

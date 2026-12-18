@@ -1,0 +1,50 @@
+# Builds the Lore iPhone app in the cloud and uploads it to TestFlight / App Store Connect.
+# Start a build from codemagic.io (works from a phone browser); no Mac needed.
+#
+# One-time setup in Codemagic (see IOS_RELEASE.md):
+#   1. Team integrations -> Developer Portal -> add an App Store Connect API key
+#      and name it exactly:  Lore App Store Key
+#   2. Code signing identities -> iOS certificates -> Generate an Apple Distribution
+#      certificate, then iOS provisioning profiles -> Fetch the App Store profile
+#      for com.lorelife.app.
+#   3. Environment variables -> group  lore_web  with the same VITE_FIREBASE_* values
+#      as on Vercel (VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN,
+#      VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_STORAGE_BUCKET,
+#      VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_APP_ID).
+workflows:
+  ios-testflight:
+    name: Lore iOS to TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Lore App Store Key
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.lorelife.app
+      groups:
+        - lore_web
+      node: 24
+      xcode: latest
+    scripts:
+      - name: Install packages
+        script: npm ci
+      - name: Build the app pages
+        script: npm run build
+      - name: Copy into the iPhone project
+        script: npx cap sync ios
+      - name: Set build number
+        script: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = ${BUILD_NUMBER};/g" ios/App/App.xcodeproj/project.pbxproj
+      - name: Signing
+        script: xcode-project use-profiles
+      - name: Build the iPhone app
+        script: |
+          xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

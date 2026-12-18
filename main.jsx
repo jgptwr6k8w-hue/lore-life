@@ -1,10 +1,26 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
+import { isNative, installHaptics } from './native.js';
+
+// App feel: light haptic tap on every button press.
+installHaptics();
+if (isNative) document.documentElement.classList.add('lore-native');
+if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+  document.documentElement.classList.add('lore-standalone');
+}
+
+// Website only: a service worker keeps the app's files on the phone so Lore
+// opens with no internet (the iPhone app already carries its files inside).
+if (!isNative && 'serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.error('[lore] sw', err));
+  });
+}
 
 // Netlify's free plan injects this script, which shows a "Powered by Netlify" badge.
 // index.css leaves room for it under the mobile nav bar.
-if (document.querySelector('script[src*="/.netlify/scripts/hud"][data-nf-variant="public"]')) {
+if (!isNative && document.querySelector('script[src*="/.netlify/scripts/hud"][data-nf-variant="public"]')) {
   document.documentElement.classList.add('has-netlify-badge');
 }
 
