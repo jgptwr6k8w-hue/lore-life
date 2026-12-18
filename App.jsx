@@ -3176,21 +3176,6 @@ Provide a structured report (in the same language as their entries, or English/A
           </div>
           <span className="lore-script text-2xl">Lore</span>
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => { setActiveTab('messages'); setSelectedChatFriend(null); }}
-            className="relative p-2"
-            aria-label={t.navMessages}
-            style={{ color: activeTab === 'messages' ? 'var(--accent)' : currentTheme.text }}
-          >
-            <Send className={`w-6 h-6 ${isRTL ? '-scale-x-100' : ''}`} strokeWidth={activeTab === 'messages' ? 2.4 : 1.8} />
-            {friendRequests.length > 0 && (
-              <span className="absolute top-1 end-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
-                {friendRequests.length}
-              </span>
-            )}
-          </button>
-        </div>
       </header>
 
       <nav
@@ -3201,6 +3186,7 @@ Provide a structured report (in the same language as their entries, or English/A
           { id: 'dashboard', icon: HomeIcon, label: t.navDashboard },
           { id: 'diary', icon: BookOpen, label: t.navDiary },
           { id: 'create', icon: PlusSquare, label: '+' },
+          { id: 'messages', icon: Send, label: t.navMessages },
           { id: 'therapist', icon: HeartHandshake, label: t.navTherapist },
           { id: 'profile', icon: null, label: t.navSettings }
         ].map(item => {
@@ -3210,12 +3196,20 @@ Provide a structured report (in the same language as their entries, or English/A
             if (item.id === 'create') {
               setActiveTab('timeline');
               setDmShowAdd(false);
+            } else if (item.id === 'messages') {
+              setActiveTab('messages');
+              setSelectedChatFriend(null);
             } else {
               setActiveTab(item.id);
             }
           };
           return (
-            <button key={item.id} onClick={go} aria-label={item.label} className="flex-1 flex items-center justify-center py-3">
+            <button key={item.id} onClick={go} aria-label={item.label} className="relative flex-1 flex items-center justify-center py-3">
+              {item.id === 'messages' && friendRequests.length > 0 && (
+                <span className="absolute top-1.5 left-1/2 ms-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                  {friendRequests.length}
+                </span>
+              )}
               {item.id === 'profile' ? (
                 <span
                   className="rounded-full p-[2px]"
@@ -3234,7 +3228,7 @@ Provide a structured report (in the same language as their entries, or English/A
                 </span>
               ) : (
                 <Icon
-                  className="w-7 h-7"
+                  className={`w-7 h-7 ${item.id === 'messages' && isRTL ? '-scale-x-100' : ''}`}
                   strokeWidth={active ? 2.5 : 1.7}
                   style={{ color: active ? currentTheme.text : currentTheme.muted }}
                 />
