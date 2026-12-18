@@ -17,6 +17,7 @@
     "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/push-notifications": "^9.0.2",
     "@capawesome/capacitor-apple-sign-in": "^9.0.0",
+    "@vercel/blob": "^3.0.0",
     "firebase": "^13.4.0",
     "lucide-react": "^1.75.0",
     "react": "^19.3.1",

@@ -106,11 +106,30 @@ service cloud.firestore {
             );
           }
           function isPublic() { return resource.data.audience == 'public'; }
+          // Photos and videos must be files from Lore's own storage, in the
+          // author's folder: up to 4 items, each { type, url, w, h }.
+          function okItem(m) {
+            return (m is map)
+              && m.keys().hasOnly(['type', 'url', 'w', 'h'])
+              && (m['type'] == 'image' || m['type'] == 'video')
+              && (m['url'] is string)
+              && m['url'].matches('^https://[a-z0-9]+[.]public[.]blob[.]vercel-storage[.]com/posts/' + request.auth.uid + '/[A-Za-z0-9._-]+$');
+          }
+          function okMedia(d) {
+            return !('media' in d) || (
+              d.media is list && d.media.size() <= 4
+              && (d.media.size() < 1 || okItem(d.media[0]))
+              && (d.media.size() < 2 || okItem(d.media[1]))
+              && (d.media.size() < 3 || okItem(d.media[2]))
+              && (d.media.size() < 4 || okItem(d.media[3]))
+            );
+          }
           // Public posts: every member. Friends-only posts: the author and their friends.
           allow read: if isAuthor() || isAuthorsFriend() || founder() || heirOf(resource.data.authorUid) || (member() && isPublic());
-          allow create: if active() && request.resource.data.authorUid == request.auth.uid;
+          allow create: if active() && request.resource.data.authorUid == request.auth.uid
+            && okMedia(request.resource.data);
           allow delete: if isAuthor() || founder();
-          allow update: if isAuthor()
+          allow update: if (isAuthor() && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['media']) || okMedia(request.resource.data)))
             || ((isAuthorsFriend() || isPublic()) && active() && !blockedBy(resource.data.authorUid) && onlyChanges(['likes', 'comments']))
             || (founder() && onlyChanges(['comments']));
         }

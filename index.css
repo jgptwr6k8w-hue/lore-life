@@ -176,6 +176,23 @@ input, textarea, select { min-width: 0; max-width: 100%; }
 input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; }
 input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: start; }
 
-/* سند chat: message box sticks just above the bottom tab bar on phones. */
-.lore-sanad-compose { bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px)); }
-@media (min-width: 768px) { .lore-sanad-compose { bottom: 1rem; } }
+/* سند: the title stays on top, only the conversation scrolls, the box sits at the bottom. */
+.lore-sanad-page { display: flex; flex-direction: column; gap: 1rem; }
+.lore-sanad-compose { position: sticky; bottom: 1rem; }
+@media (max-width: 767px) {
+  .lore-sanad-page {
+    position: fixed;
+    inset-inline: 0;
+    top: var(--lore-vvtop, 0px);
+    height: calc(var(--lore-vvh, 100dvh) - var(--lore-nav-h, calc(3.75rem + env(safe-area-inset-bottom, 0px))));
+    z-index: 25;
+    gap: 0.75rem;
+    padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.75rem 0.5rem;
+  }
+  .lore-sanad-head { flex-shrink: 0; }
+  .lore-sanad-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 0.25rem; }
+  .lore-sanad-compose { position: static; flex-shrink: 0; padding-top: 0; }
+  /* With the keyboard up, hide the tab bar so the box sits right on the keyboard. */
+  .lore-keyboard-open .lore-sanad-page { height: var(--lore-vvh, 100dvh); padding-bottom: 0.4rem; }
+  .lore-keyboard-open .lore-bottom-nav { display: none; }
+}

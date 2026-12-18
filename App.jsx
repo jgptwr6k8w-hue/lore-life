@@ -26,6 +26,7 @@ import {
 } from 'firebase/firestore';
 import { addDoc, setDoc, updateDoc, deleteDoc } from './firestoreOffline.js';
 import { auth, db, appId } from './firebase.js';
+import { prepareMedia, uploadMedia, deletePostMedia, MAX_PHOTOS } from './media.js';
 import { isNative, apiUrl, registerForPush, syncScheduleReminders, syncGoalReminders, saveWidgetGoals, clearScheduleReminders, nativeAppleSignIn } from './native.js';
 import {
   Sparkles,
@@ -319,6 +320,16 @@ const TRANSLATIONS = {
     reportedPost: 'Reported post',
     feedFriendsOnly: 'Friends only',
     audiencePublic: 'Public',
+    addMedia: 'Photo or video',
+    mediaTooMany: 'Up to 4 photos per post',
+    mediaVideoTooLong: 'Videos can be up to 30 seconds',
+    mediaVideoTooBig: 'This video is too large. Try a shorter clip or lower quality',
+    mediaMix: 'A post can have photos or one video, not both',
+    mediaBadFile: 'This file can\'t be added',
+    mediaUploading: 'Uploading',
+    mediaNotReady: 'Photo and video posting isn\'t switched on yet',
+    mediaFailed: 'The photo or video didn\'t upload, try again',
+    mediaLabel: '[photo or video]',
     audienceFriends: 'Friends only',
     reportPost: 'Report post',
     reportUser: 'Report',
@@ -602,6 +613,16 @@ const TRANSLATIONS = {
     reportedPost: 'منشور مُبلّغ عنه',
     feedFriendsOnly: 'أصدقاء فقط',
     audiencePublic: 'عام',
+    addMedia: 'صورة أو مقطع',
+    mediaTooMany: 'تقدر تحط ٤ صور بالكثير في المنشور',
+    mediaVideoTooLong: 'المقطع لازم يكون ٣٠ ثانية أو أقل',
+    mediaVideoTooBig: 'المقطع كبير، جرّب مقطع أقصر أو بجودة أقل',
+    mediaMix: 'المنشور يكون صور أو مقطع واحد، مو الاثنين',
+    mediaBadFile: 'هذا الملف ما ينضاف',
+    mediaUploading: 'جاري الرفع',
+    mediaNotReady: 'نشر الصور والمقاطع لسا ما تفعّل',
+    mediaFailed: 'ما ارتفعت الصورة أو المقطع، حاول مرة ثانية',
+    mediaLabel: '[صورة أو مقطع]',
     audienceFriends: 'أصدقاء فقط',
     reportPost: 'إبلاغ عن المنشور',
     reportUser: 'إبلاغ',
@@ -1427,6 +1448,10 @@ export default function App() {
   const [dmSearch, setDmSearch] = useState('');
   const [dmShowAdd, setDmShowAdd] = useState(false);
   const [postText, setPostText] = useState('');
+  const [postMedia, setPostMedia] = useState([]); // photos or one video picked for the next post
+  const [postUploadPct, setPostUploadPct] = useState(null); // upload progress while posting
+  const [mediaViewer, setMediaViewer] = useState(null); // a photo opened full screen
+  const postMediaInputRef = useRef(null);
   const [postMode, setPostMode] = useState('post'); // 'post' | 'goal'
   const [postGoalTitle, setPostGoalTitle] = useState('');
   const [openThreads, setOpenThreads] = useState({});
@@ -1555,8 +1580,20 @@ export default function App() {
 
   // In an open conversation, size the chat to the part of the screen the keyboard
   // leaves visible, so the message box always sits right above the keyboard.
+  const sanadOpen = activeTab === 'therapist';
+  // The tab bar's real height, so pages pinned above it (سند) never hide under it.
+  const navObserverRef = useRef(null);
+  const bottomNavRef = (el) => {
+    navObserverRef.current?.disconnect();
+    navObserverRef.current = null;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const set = () => { if (el.offsetHeight) document.documentElement.style.setProperty('--lore-nav-h', `${el.offsetHeight}px`); };
+    set();
+    navObserverRef.current = new ResizeObserver(set);
+    navObserverRef.current.observe(el);
+  };
   useEffect(() => {
-    if (!inConversation) return;
+    if (!inConversation && !sanadOpen) return;
     const root = document.documentElement;
     const vv = window.visualViewport;
     const update = () => {
@@ -1566,12 +1603,14 @@ export default function App() {
       root.style.setProperty('--lore-vvtop', `${Math.round(top)}px`);
       root.classList.toggle('lore-keyboard-open', !!vv && window.innerHeight - vv.height > 120);
       chatEndRef.current?.scrollIntoView({ block: 'end' });
+      sanadEndRef.current?.scrollIntoView({ block: 'end' });
     };
     update();
     vv?.addEventListener('resize', update);
     vv?.addEventListener('scroll', update);
     window.addEventListener('resize', update);
-    document.body.style.overflow = 'hidden';
+    const lockPage = inConversation || window.matchMedia('(max-width: 767px)').matches;
+    if (lockPage) document.body.style.overflow = 'hidden';
     return () => {
       vv?.removeEventListener('resize', update);
       vv?.removeEventListener('scroll', update);
@@ -1581,7 +1620,7 @@ export default function App() {
       root.style.removeProperty('--lore-vvtop');
       root.classList.remove('lore-keyboard-open');
     };
-  }, [inConversation]);
+  }, [inConversation, sanadOpen]);
 
   useEffect(() => {
     document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
@@ -2151,7 +2190,11 @@ export default function App() {
         await removeAll(collection(db, 'artifacts', appId, 'users', uid, name));
       }
       const pub = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
-      await removeAll(query(pub('public_diaries'), where('authorUid', '==', uid)));
+      const myPosts = await getDocs(query(pub('public_diaries'), where('authorUid', '==', uid)));
+      await Promise.all(myPosts.docs.map(async d => {
+        await deletePostMedia({ id: d.id, ...d.data() }, appId);
+        await deleteDoc(d.ref).catch(console.error);
+      }));
       await removeAll(query(pub('direct_messages'), where('senderUid', '==', uid)));
       await removeAll(query(pub('shared_goals'), where('ownerUid', '==', uid)));
       await removeAll(query(pub('friend_requests'), where('fromUid', '==', uid)));
@@ -2423,13 +2466,23 @@ export default function App() {
     e.preventDefault();
     if (!user || postingRef.current) return;
     const isGoal = postMode === 'goal';
-    if (isGoal ? !postGoalTitle.trim() : !postText.trim()) return;
+    if (isGoal ? !postGoalTitle.trim() : (!postText.trim() && !postMedia.length)) return;
     postingRef.current = true;
-    const draft = { text: postText, goal: postGoalTitle, mode: postMode };
+    const draft = { text: postText, goal: postGoalTitle, mode: postMode, media: postMedia };
     setPostText('');
     setPostGoalTitle('');
     setPostMode('post');
     try {
+      let media = [];
+      if (draft.media.length) {
+        setPostUploadPct(0);
+        try {
+          media = await uploadMedia(draft.media, appId, setPostUploadPct);
+        } catch (upErr) {
+          const notReady = /not set up|503/i.test(String(upErr?.message || ''));
+          throw Object.assign(new Error(notReady ? t.mediaNotReady : t.mediaFailed), { shown: true });
+        }
+      }
       await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'), {
         kind: isGoal ? 'goal' : 'post',
         authorUid: user.uid,
@@ -2439,20 +2492,80 @@ export default function App() {
         audience: postAudience,
         body: draft.text.trim(),
         ...(isGoal ? { goalTitle: draft.goal.trim(), goalProgress: 0 } : {}),
+        ...(media.length ? { media } : {}),
         likes: [],
         comments: [],
         createdAt: Date.now()
       });
+      draft.media.forEach(m => m.preview && URL.revokeObjectURL(m.preview));
+      setPostMedia(prev => (prev === draft.media ? [] : prev));
     } catch (err) {
       console.error(err);
       // Put the text back so nothing is lost.
       setPostText(draft.text);
       setPostGoalTitle(draft.goal);
       setPostMode(draft.mode);
-      showToast(lang === 'ar' ? 'ما انتشرت، حاول مرة ثانية' : 'Could not post, try again');
+      showToast(err?.shown ? err.message : (lang === 'ar' ? 'ما انتشرت، حاول مرة ثانية' : 'Could not post, try again'));
     } finally {
       postingRef.current = false;
+      setPostUploadPct(null);
     }
+  };
+
+  const handlePickPostMedia = async (e) => {
+    const files = e.target.files;
+    e.target.value = '';
+    if (!files?.length) return;
+    const { items, error } = await prepareMedia(files, postMedia);
+    if (items.length) setPostMedia(prev => [...prev, ...items].slice(0, MAX_PHOTOS));
+    const msg = { tooMany: t.mediaTooMany, videoTooLong: t.mediaVideoTooLong, videoTooBig: t.mediaVideoTooBig, mix: t.mediaMix, badFile: t.mediaBadFile }[error];
+    if (msg) showToast(msg);
+  };
+
+  const removePostMedia = (idx) => {
+    setPostMedia(prev => {
+      const gone = prev[idx];
+      if (gone?.preview) URL.revokeObjectURL(gone.preview);
+      return prev.filter((_, i) => i !== idx);
+    });
+  };
+
+  // Photos in a grid (tap to open), or one video with controls.
+  const renderPostMedia = (media, compact = false) => {
+    if (!Array.isArray(media) || !media.length) return null;
+    const video = media.find(m => m.type === 'video');
+    if (video) {
+      return (
+        <video
+          src={`${video.url}#t=0.1`}
+          controls
+          playsInline
+          preload="metadata"
+          className={`mt-2 w-full rounded-2xl bg-black ${compact ? 'max-h-56' : 'max-h-[28rem]'}`}
+        />
+      );
+    }
+    const photos = media.filter(m => m.type === 'image').slice(0, MAX_PHOTOS);
+    const one = photos.length === 1;
+    return (
+      <div className={`mt-2 grid gap-1 rounded-2xl overflow-hidden ${one ? 'grid-cols-1' : 'grid-cols-2'}`}>
+        {photos.map((m, i) => (
+          <button
+            key={m.url}
+            type="button"
+            onClick={(ev) => { ev.stopPropagation(); setMediaViewer(m.url); }}
+            className={`block w-full overflow-hidden ${photos.length === 3 && i === 0 ? 'row-span-2' : ''}`}
+          >
+            <img
+              src={m.url}
+              alt=""
+              loading="lazy"
+              className={`w-full object-cover ${one ? (compact ? 'max-h-56' : 'max-h-[28rem]') : (photos.length === 3 && i === 0 ? 'h-full min-h-40' : 'h-40')}`}
+            />
+          </button>
+        ))}
+      </div>
+    );
   };
 
   const updateGoalPostProgress = async (entry, value) => {
@@ -2521,7 +2634,7 @@ export default function App() {
     await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'blocked', uid));
   };
 
-  const submitReport = async ({ targetUid, postId = '', snippet = '' }) => {
+  const submitReport = async ({ targetUid, postId = '', snippet = '', media = [] }) => {
     if (!user) return false;
     const reason = window.prompt(t.reportReasonPrompt, '');
     if (reason === null) return false; // cancelled
@@ -2531,6 +2644,7 @@ export default function App() {
       postId,
       reason: reason.trim().slice(0, 500),
       snippet: String(snippet || '').slice(0, 500),
+      ...(Array.isArray(media) && media.length ? { media: media.slice(0, MAX_PHOTOS).map(m => ({ type: m.type, url: m.url })) } : {}),
       status: 'open',
       createdAt: Date.now()
     });
@@ -2539,7 +2653,7 @@ export default function App() {
 
   const handleReportPost = async (entry) => {
     setPostMenuId(null);
-    const sent = await submitReport({ targetUid: entry.authorUid, postId: entry.id, snippet: entry.body || entry.goalTitle || entry.title });
+    const sent = await submitReport({ targetUid: entry.authorUid, postId: entry.id, snippet: entry.body || entry.goalTitle || entry.title || (entry.media?.length ? t.mediaLabel : ''), media: entry.media });
     if (!sent) return;
     await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'hidden_posts', entry.id), { createdAt: Date.now() });
     showToast(t.reportThanks);
@@ -2675,6 +2789,7 @@ export default function App() {
     if (!isFounder) return;
     if (!window.confirm(lang === 'ar' ? 'حذف المنشور؟' : 'Delete this post?')) return;
     setPostMenuId(null);
+    await deletePostMedia(entry, appId);
     await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', entry.id));
   };
 
@@ -2708,7 +2823,10 @@ export default function App() {
         collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'),
         where('authorUid', '==', targetUid)
       ));
-      await Promise.all(posts.docs.map(d => deleteDoc(d.ref).catch(console.error)));
+      await Promise.all(posts.docs.map(async d => {
+        await deletePostMedia({ id: d.id, ...d.data() }, appId);
+        await deleteDoc(d.ref).catch(console.error);
+      }));
       if (report) await founderCloseReport(report);
       showToast(lang === 'ar' ? 'انوقف الحساب' : 'Account suspended');
     } catch (err) {
@@ -2720,6 +2838,7 @@ export default function App() {
   const deletePost = async (entry) => {
     if (!user || entry.authorUid !== user.uid) return;
     if (!window.confirm(lang === 'ar' ? 'حذف المنشور؟' : 'Delete this post?')) return;
+    await deletePostMedia(entry, appId);
     await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', entry.id));
   };
 
@@ -3402,7 +3521,7 @@ Write to them like a caring friend who read their journal, in the same language 
       {/* MOBILE & IPAD PORTRAIT TOP BAR & BOTTOM NAVIGATION                   */}
       {/* ==================================================================== */}
       <header
-        className={`lore-top-bar md:hidden ${inConversation ? 'hidden' : ''} sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b backdrop-blur-md`}
+        className={`lore-top-bar md:hidden ${inConversation || activeTab === 'therapist' ? 'hidden' : ''} sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b backdrop-blur-md`}
         style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
       >
         <div className="flex items-center gap-2.5">
@@ -3417,6 +3536,7 @@ Write to them like a caring friend who read their journal, in the same language 
       </header>
 
       <nav
+        ref={bottomNavRef}
         className={`lore-bottom-nav md:hidden ${inConversation ? 'hidden' : ''} fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t backdrop-blur-md`}
         style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
       >
@@ -3628,12 +3748,30 @@ Write to them like a caring friend who read their journal, in the same language 
                 {p.title && <p dir="auto" className="text-sm font-bold">{p.title}</p>}
                 {p.body && <p dir="auto" className="text-sm whitespace-pre-wrap break-words">{p.body}</p>}
                 {p.goalTitle && <p dir="auto" className="text-sm font-semibold">{p.goalTitle}</p>}
+                {renderPostMedia(p.media, true)}
                 {p.photo && <img src={p.photo} alt="" className="rounded-xl max-h-72 w-full object-cover" />}
                 {p.artwork && <img src={p.artwork} alt="" className="rounded-xl max-h-72 w-full object-contain bg-white" />}
                 {p.createdAt && <p className="text-[10px]" style={{ color: currentTheme.muted }}>{new Date(p.createdAt).toLocaleDateString(lang === 'ar' ? 'ar' : 'en')}</p>}
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {mediaViewer && (
+        <div
+          className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4"
+          onClick={() => setMediaViewer(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setMediaViewer(null)}
+            aria-label="Close"
+            className="absolute top-[max(1rem,env(safe-area-inset-top))] end-4 w-10 h-10 rounded-full flex items-center justify-center bg-white/15 text-white"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img src={mediaViewer} alt="" className="max-w-full max-h-full object-contain rounded-xl" />
         </div>
       )}
 
@@ -4247,8 +4385,8 @@ Write to them like a caring friend who read their journal, in the same language 
           {/* TAB 4: EVIDENCE-BASED AI THERAPIST, LIFE COACH & JOURNAL ANALYZER*/}
           {/* ================================================================ */}
           {activeTab === 'therapist' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="lore-sanad-page">
+              <div className="lore-sanad-head flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-2xl font-bold flex items-center gap-2">
                     <Brain className="w-6 h-6" style={{ color: 'var(--accent)' }} />
@@ -4267,6 +4405,8 @@ Write to them like a caring friend who read their journal, in the same language 
                 </button>
               </div>
 
+              {/* Only the conversation scrolls; the title stays on top and the box at the bottom. */}
+              <div className="lore-sanad-scroll space-y-4">
               {/* Deep Diary & Psychological Analysis Report */}
               {aiAnalysisReport && (
                 <div
@@ -4317,7 +4457,7 @@ Write to them like a caring friend who read their journal, in the same language 
                       )}
                       <div
                         dir="auto"
-                        className={`max-w-[85%] px-4 py-3 rounded-3xl text-[15px] whitespace-pre-wrap leading-relaxed break-words ${mine ? 'rounded-ee-md' : 'rounded-es-md'}`}
+                        className={`${mine ? 'max-w-[85%]' : 'max-w-[calc(100%-2.5rem)]'} px-4 py-3 rounded-3xl text-[15px] whitespace-pre-wrap leading-relaxed break-words ${mine ? 'rounded-ee-md' : 'rounded-es-md'}`}
                         style={{
                           backgroundColor: mine ? 'var(--accent)' : currentTheme.surface,
                           color: mine ? '#ffffff' : currentTheme.text,
@@ -4341,9 +4481,11 @@ Write to them like a caring friend who read their journal, in the same language 
                   </div>
                 )}
                 <div ref={sanadEndRef} />
+              </div>
+              </div>
 
                 {/* Message box, pinned above the tab bar */}
-                <div className="lore-sanad-compose sticky z-20 pt-2">
+                <div className="lore-sanad-compose z-20 pt-2">
                   <form
                     onSubmit={handleSendAiMessage}
                     className="flex items-center gap-2 p-1.5 rounded-full border backdrop-blur-md"
@@ -4371,7 +4513,6 @@ Write to them like a caring friend who read their journal, in the same language 
                   {/* Safety note */}
                   <p className="text-[10px] text-center mt-1.5 px-2 leading-snug" style={{ color: currentTheme.muted }}>{t.coachDisclaimer}</p>
                 </div>
-              </div>
             </div>
           )}
 
@@ -4445,9 +4586,58 @@ Write to them like a caring friend who read their journal, in the same language 
                       className="w-full bg-transparent outline-none resize-none text-[15px] leading-relaxed"
                       style={{ color: currentTheme.text }}
                     />
+                    {postMedia.length > 0 && (
+                      <div className={`grid gap-1.5 ${postMedia.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                        {postMedia.map((m, i) => (
+                          <div key={m.preview} className="relative rounded-2xl overflow-hidden bg-black/5">
+                            {m.type === 'video'
+                              ? <video src={m.preview} muted playsInline controls className="w-full max-h-64 bg-black" />
+                              : <img src={m.preview} alt="" className={`w-full object-cover ${postMedia.length === 1 ? 'max-h-64' : 'h-32'}`} />}
+                            {postUploadPct === null && (
+                              <button
+                                type="button"
+                                onClick={() => removePostMedia(i)}
+                                aria-label="Remove"
+                                className="absolute top-1.5 end-1.5 w-7 h-7 rounded-full flex items-center justify-center bg-black/60 text-white"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {postUploadPct !== null && (
+                      <div className="space-y-1">
+                        <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: currentTheme.border }}>
+                          <div className="h-full rounded-full transition-all" style={{ width: `${postUploadPct}%`, backgroundColor: 'var(--accent)' }} />
+                        </div>
+                        <p className="text-[11px]" style={{ color: currentTheme.muted }}>{t.mediaUploading} {postUploadPct}%</p>
+                      </div>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-center justify-between pt-2 mt-1 border-t" style={{ borderColor: currentTheme.border }}>
+                <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t" style={{ borderColor: currentTheme.border }}>
+                  <div className="flex items-center gap-1.5">
+                  <input
+                    ref={postMediaInputRef}
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    className="hidden"
+                    onChange={handlePickPostMedia}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => postMediaInputRef.current?.click()}
+                    disabled={postMode === 'goal' || postUploadPct !== null}
+                    aria-label={t.addMedia}
+                    title={t.addMedia}
+                    className="w-8 h-8 rounded-full flex items-center justify-center disabled:opacity-40"
+                    style={{ color: 'var(--accent)', backgroundColor: 'color-mix(in srgb, var(--accent) 14%, transparent)' }}
+                  >
+                    <ImageIcon className="w-4 h-4" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => setPostMode(postMode === 'goal' ? 'post' : 'goal')}
@@ -4459,6 +4649,7 @@ Write to them like a caring friend who read their journal, in the same language 
                     <Target className="w-4 h-4" />
                     <span>{t.goalModeBtn}</span>
                   </button>
+                  </div>
                   <div className="flex items-center gap-2">
                     {/* Who can see this post */}
                     <div className="flex p-0.5 rounded-full border" style={{ borderColor: currentTheme.border }}>
@@ -4484,7 +4675,7 @@ Write to them like a caring friend who read their journal, in the same language 
                     </div>
                     <button
                       type="submit"
-                      disabled={postMode === 'goal' ? !postGoalTitle.trim() : !postText.trim()}
+                      disabled={postUploadPct !== null || (postMode === 'goal' ? !postGoalTitle.trim() : (!postText.trim() && !postMedia.length))}
                       className="px-5 py-2 rounded-full text-white text-sm font-bold disabled:opacity-40"
                       style={{ backgroundColor: 'var(--accent)' }}
                     >
@@ -4560,6 +4751,7 @@ Write to them like a caring friend who read their journal, in the same language 
                           {entry.body && (
                             <p dir="auto" className="text-[15px] leading-relaxed mt-0.5 whitespace-pre-wrap break-words">{entry.body}</p>
                           )}
+                          {renderPostMedia(entry.media)}
                           {entry.photo && <img src={entry.photo} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-cover border" style={{ borderColor: currentTheme.border }} />}
                           {entry.artwork && <img src={entry.artwork} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-contain border bg-white" style={{ borderColor: currentTheme.border }} />}
 
@@ -5414,12 +5606,14 @@ Write to them like a caring friend who read their journal, in the same language 
                             {r.postId ? t.reportedPost : t.reportedUser} · {who?.displayName || r.targetUid}
                           </p>
                           {r.snippet && <p dir="auto" className="text-sm break-words">{r.snippet}</p>}
+                          {renderPostMedia(r.media, true)}
                           {r.reason && <p dir="auto" className="text-xs" style={{ color: currentTheme.muted }}>{r.reason}</p>}
                           <div className="flex flex-wrap gap-2">
                             {r.postId && (
                               <button
                                 onClick={async () => {
                                   if (!window.confirm(lang === 'ar' ? 'حذف المنشور؟' : 'Delete this post?')) return;
+                                  await deletePostMedia({ id: r.postId, media: [{}] }, appId);
                                   await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', r.postId)).catch(console.error);
                                   await founderCloseReport(r);
                                 }}
