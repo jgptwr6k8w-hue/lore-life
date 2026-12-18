@@ -5,12 +5,28 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
+    // A real account (guest sessions can't post, message or add anyone).
+    function member() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
     function onlyChanges(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
 
     match /artifacts/{appId} {
+
+      // Founder: has an admins/{uid} document (created once, see config/founder below).
+      function founder() {
+        return signedIn() && exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/admins/$(request.auth.uid));
+      }
+      // Suspended accounts can't post, comment, message or send requests.
+      function active() {
+        return member() && !exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/banned/$(request.auth.uid));
+      }
+      function blockedBy(ownerUid) {
+        return exists(/databases/$(database)/documents/artifacts/$(appId)/users/$(ownerUid)/blocked/$(request.auth.uid));
+      }
 
       // ---------- Private per-user data ----------
       match /users/{uid} {
@@ -23,7 +39,9 @@ service cloud.firestore {
         // Friends list: the owner manages it. Someone else may add *themselves*
         // only after accepting a friend request this user sent them.
         match /friends/{friendUid} {
-          allow read, delete: if isMe(uid);
+          allow read: if isMe(uid);
+          // Either side can end a friendship (remove friend / block).
+          allow delete: if isMe(uid) || isMe(friendUid);
           allow create, update: if isMe(uid)
             || (isMe(friendUid)
                 && request.resource.data.uid == friendUid
@@ -36,8 +54,9 @@ service cloud.firestore {
 
         // Public profile card (name, avatar, friend code, bio).
         match /user_directory/{uid} {
-          allow read: if signedIn();
-          allow write: if isMe(uid);
+          allow read: if member();
+          allow write: if isMe(uid) && active();
+          allow delete: if isMe(uid) || founder();
         }
 
         // Diaries shared with friends: only the author and the author's
@@ -51,21 +70,25 @@ service cloud.firestore {
               /databases/$(database)/documents/artifacts/$(appId)/users/$(resource.data.authorUid)/friends/$(request.auth.uid)
             );
           }
-          allow read: if isAuthor() || isAuthorsFriend();
-          allow create: if signedIn() && request.resource.data.authorUid == request.auth.uid;
-          allow delete: if isAuthor();
+          function isPublic() { return resource.data.audience == 'public'; }
+          // Public posts: every member. Friends-only posts: the author and their friends.
+          allow read: if isAuthor() || isAuthorsFriend() || founder() || (member() && isPublic());
+          allow create: if active() && request.resource.data.authorUid == request.auth.uid;
+          allow delete: if isAuthor() || founder();
           allow update: if isAuthor()
-            || (isAuthorsFriend() && onlyChanges(['likes', 'comments']));
+            || ((isAuthorsFriend() || isPublic()) && active() && !blockedBy(resource.data.authorUid) && onlyChanges(['likes', 'comments']))
+            || (founder() && onlyChanges(['comments']));
         }
 
         match /friend_requests/{reqId} {
           allow read: if signedIn()
             && (resource.data.toUid == request.auth.uid || resource.data.fromUid == request.auth.uid);
           allow get: if signedIn() && reqId.matches('^' + request.auth.uid + '_.*');
-          allow create: if signedIn()
+          allow create: if active()
             && request.resource.data.fromUid == request.auth.uid
             && reqId == request.auth.uid + '_' + request.resource.data.toUid
-            && request.resource.data.status == 'pending';
+            && request.resource.data.status == 'pending'
+            && !blockedBy(request.resource.data.toUid);
           allow update: if signedIn()
             && resource.data.toUid == request.auth.uid
             && onlyChanges(['status']);
@@ -87,8 +110,41 @@ service cloud.firestore {
         match /direct_messages/{msgId} {
           allow read: if signedIn()
             && (resource.data.senderUid == request.auth.uid || resource.data.receiverUid == request.auth.uid);
-          allow create: if signedIn() && request.resource.data.senderUid == request.auth.uid;
+          allow create: if active() && request.resource.data.senderUid == request.auth.uid
+            && !blockedBy(request.resource.data.receiverUid);
           allow delete: if signedIn() && resource.data.senderUid == request.auth.uid;
+        }
+
+        // Reports on posts or accounts: anyone can send one, only founders read them.
+        match /reports/{reportId} {
+          allow create: if member() && request.resource.data.reporterUid == request.auth.uid
+            && request.resource.data.status == 'open';
+          allow read, update, delete: if founder();
+        }
+
+        // Suspended accounts: set by founders; an account can see its own status.
+        match /banned/{uid} {
+          allow read: if isMe(uid) || founder();
+          allow write: if founder() && uid != request.auth.uid;
+        }
+
+        // Founders. The first founder is claimed once by the account whose
+        // username (friend code) is "Rahaf"; after that config/founder exists
+        // and nobody else can claim it. More founders can only be added in the
+        // Firebase console.
+        match /admins/{uid} {
+          allow read: if isMe(uid) || founder();
+          allow create: if isMe(uid) && member()
+            && get(/databases/$(database)/documents/artifacts/$(appId)/public/data/user_directory/$(uid)).data.friendCode.lower() == 'rahaf'
+            && !exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/config/founder)
+            && existsAfter(/databases/$(database)/documents/artifacts/$(appId)/public/data/config/founder);
+          allow update, delete: if false;
+        }
+        match /config/founder {
+          allow read: if member();
+          allow create: if member() && request.resource.data.uid == request.auth.uid
+            && existsAfter(/databases/$(database)/documents/artifacts/$(appId)/public/data/admins/$(request.auth.uid));
+          allow update, delete: if false;
         }
       }
     }

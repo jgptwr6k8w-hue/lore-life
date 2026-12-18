@@ -8,6 +8,8 @@ import {
   OAuthProvider,
   signInWithPopup,
   signInWithCredential,
+  linkWithCredential,
+  EmailAuthProvider,
   signOut,
   deleteUser,
   updateProfile
@@ -15,6 +17,7 @@ import {
 import {
   doc,
   getDoc,
+  writeBatch,
   getDocs,
   onSnapshot,
   collection,
@@ -84,7 +87,11 @@ import {
   CheckCheck,
   WifiOff,
   UserX,
-  Shield
+  Shield,
+  Flag,
+  Ban,
+  MoreHorizontal,
+  UserMinus
 } from 'lucide-react';
 
 // ============================================================================
@@ -236,6 +243,43 @@ const TRANSLATIONS = {
     navMessages: 'Messages',
     timelineTitle: 'Posts',
     feedAll: 'All',
+    feedPublic: 'Public',
+    deleteChat: 'Delete chat',
+    deleteChatConfirm: 'Delete this chat? The messages will be removed from your phone; your friend keeps their copy.',
+    chatDeleted: 'Chat deleted',
+    founderPanel: 'Founder panel',
+    founderLogin: 'Founder sign-in',
+    reportsTitle: 'Reports',
+    noReports: 'No open reports',
+    deleteAsFounder: 'Delete',
+    suspendAccount: 'Suspend account',
+    dismissReport: 'Dismiss',
+    suspendConfirm: 'Suspend this account? Their public profile and posts will be removed and they will not be able to post, comment or message.',
+    suspendedTitle: 'This account is suspended',
+    suspendedBody: 'This account was suspended for breaking the Lore terms of use.',
+    coachDisclaimer: 'سند is an AI assistant, not a doctor or therapist. If you are in danger or crisis, contact your local emergency number.',
+    reportedUser: 'Reported account',
+    reportedPost: 'Reported post',
+    feedFriendsOnly: 'Friends only',
+    audiencePublic: 'Public',
+    audienceFriends: 'Friends only',
+    reportPost: 'Report post',
+    reportUser: 'Report',
+    blockUser: 'Block',
+    unblock: 'Unblock',
+    removeFriend: 'Remove friend',
+    blockedUsers: 'Blocked accounts',
+    noBlocked: 'You have not blocked anyone',
+    reportReasonPrompt: 'What is wrong with it? (optional)',
+    reportThanks: 'Thanks, we got your report and hid it from you',
+    blockConfirm: 'Block this person? They will be removed from your friends and you will not see their posts or messages.',
+    removeFriendConfirm: 'Remove this person from your friends?',
+    blockedDone: 'Blocked',
+    removedDone: 'Removed from friends',
+    accountRequired: 'Create an account or sign in to use Lore',
+    termsAgree: 'By creating an account you agree to the',
+    termsLink: 'Terms of use',
+    termsNote: 'No hateful, abusive or sexual content is allowed. You can report posts and block people at any time.',
     feedMine: 'My posts',
     composePlaceholder: 'New post',
     goalTitlePlaceholder: 'Goal',
@@ -296,7 +340,9 @@ const TRANSLATIONS = {
     manageAll: 'Manage All →',
     addAppointmentPlaceholder: 'New appointment',
     clearAgenda: 'Your agenda is clear. Add an appointment or study session above!',
-    lifeGoalsMilestones: 'Life Goals & Milestones',
+    lifeGoalsMilestones: 'Goals',
+    goalDeadline: 'Deadline',
+    daysLeft: (n) => n === 0 ? 'Due today' : n > 0 ? `${n} day${n === 1 ? '' : 's'} left` : `${-n} day${n === -1 ? '' : 's'} late`,
     newGoalPlaceholder: 'New goal',
     addBtn: 'Add',
     firstGoalEmpty: 'Set your first life goal above and track your progress!',
@@ -436,6 +482,43 @@ const TRANSLATIONS = {
     navMessages: 'الرسائل',
     timelineTitle: 'المنشورات',
     feedAll: 'الكل',
+    feedPublic: 'عام',
+    deleteChat: 'حذف المحادثة',
+    deleteChatConfirm: 'تبي تحذف هالمحادثة؟ بتنحذف الرسائل عندك، وصديقك تبقى عنده نسخته.',
+    chatDeleted: 'انحذفت المحادثة',
+    founderPanel: 'لوحة الفاوندر',
+    founderLogin: 'دخول الفاوندر',
+    reportsTitle: 'البلاغات',
+    noReports: 'ما فيه بلاغات مفتوحة',
+    deleteAsFounder: 'حذف',
+    suspendAccount: 'إيقاف الحساب',
+    dismissReport: 'تجاهل',
+    suspendConfirm: 'تبي توقف هالحساب؟ بينحذف ملفه العام ومنشوراته وما راح يقدر ينشر أو يعلق أو يرسل رسائل.',
+    suspendedTitle: 'هذا الحساب موقوف',
+    suspendedBody: 'انوقف هذا الحساب لأنه خالف شروط استخدام لور.',
+    coachDisclaimer: 'سند مساعد بالذكاء الاصطناعي، مو طبيب ولا مختص نفسي. لو كنت بخطر أو بأزمة، اتصل على رقم الطوارئ في بلدك.',
+    reportedUser: 'حساب مُبلّغ عنه',
+    reportedPost: 'منشور مُبلّغ عنه',
+    feedFriendsOnly: 'أصدقاء فقط',
+    audiencePublic: 'عام',
+    audienceFriends: 'أصدقاء فقط',
+    reportPost: 'إبلاغ عن المنشور',
+    reportUser: 'إبلاغ',
+    blockUser: 'بلوك',
+    unblock: 'فك البلوك',
+    removeFriend: 'حذف من الأصدقاء',
+    blockedUsers: 'الحسابات المحظورة',
+    noBlocked: 'ما سويت بلوك لأحد',
+    reportReasonPrompt: 'وش المشكلة فيه؟ (اختياري)',
+    reportThanks: 'شكراً، وصلنا بلاغك وانخفى عنك',
+    blockConfirm: 'تبي تسوي بلوك لهالشخص؟ بينحذف من أصدقائك وما راح تشوف منشوراته ولا رسائله.',
+    removeFriendConfirm: 'تبي تحذف هالشخص من أصدقائك؟',
+    blockedDone: 'تم البلوك',
+    removedDone: 'انحذف من أصدقائك',
+    accountRequired: 'سوّ حساب أو سجّل دخولك عشان تستخدم لور',
+    termsAgree: 'لما تسوي حساب فأنت توافق على',
+    termsLink: 'شروط الاستخدام',
+    termsNote: 'ممنوع أي محتوى مسيء أو فيه كراهية أو محتوى جنسي، وتقدر تبلغ عن أي منشور وتسوي بلوك لأي شخص.',
     feedMine: 'منشوراتي',
     composePlaceholder: 'منشور جديد',
     goalTitlePlaceholder: 'الهدف',
@@ -497,7 +580,9 @@ const TRANSLATIONS = {
     manageAll: 'عرض الكل ←',
     addAppointmentPlaceholder: 'موعد جديد',
     clearAgenda: '',
-    lifeGoalsMilestones: 'أهدافي وإنجازاتي',
+    lifeGoalsMilestones: 'أهداف',
+    goalDeadline: 'الموعد النهائي',
+    daysLeft: (n) => n === 0 ? 'آخر يوم اليوم' : n > 0 ? `باقي ${n} ${n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? 'أيام' : 'يوم'}` : `متأخر ${-n} ${-n === 1 ? 'يوم' : -n === 2 ? 'يومين' : -n <= 10 ? 'أيام' : 'يوم'}`,
     newGoalPlaceholder: 'هدف جديد',
     addBtn: 'إضافة',
     firstGoalEmpty: '',
@@ -1194,6 +1279,7 @@ export default function App() {
 
   const [newGoalTitle, setNewGoalTitle] = useState('');
   const [newGoalCategory, setNewGoalCategory] = useState('Personal Growth');
+  const [newGoalDeadline, setNewGoalDeadline] = useState(''); // YYYY-MM-DD
 
   const [txTitle, setTxTitle] = useState('');
   const [txAmount, setTxAmount] = useState('');
@@ -1230,7 +1316,20 @@ export default function App() {
   const [postMode, setPostMode] = useState('post'); // 'post' | 'goal'
   const [postGoalTitle, setPostGoalTitle] = useState('');
   const [openThreads, setOpenThreads] = useState({});
-  const [feedFilter, setFeedFilter] = useState('all'); // 'all' | 'mine'
+  const [feedFilter, setFeedFilter] = useState('public'); // 'public' | 'friends' | 'mine'
+  const [postAudience, setPostAudience] = useState('public'); // who can see a new post: 'public' | 'friends'
+  const [everyonePosts, setEveryonePosts] = useState([]); // public posts from every account
+  const [blockedUsers, setBlockedUsers] = useState([]);
+  const [hiddenPostIds, setHiddenPostIds] = useState([]);
+  const [postMenuId, setPostMenuId] = useState(null);
+  const [chatMenuOpen, setChatMenuOpen] = useState(false);
+  const [clearedChats, setClearedChats] = useState({}); // friendUid -> time the chat was deleted
+  // Founder (admin) access comes from the admins/{uid} document, which only the
+  // Firebase console can create; firestore.rules checks the same document.
+  const [isFounder, setIsFounder] = useState(false);
+  const [isSuspended, setIsSuspended] = useState(false);
+  const [openReports, setOpenReports] = useState([]);
+  const [founderLoginMode, setFounderLoginMode] = useState(false);
   const [dmPanel, setDmPanel] = useState(null); // null | 'stickers' | 'gif'
   const [gifLinkInput, setGifLinkInput] = useState('');
   const chatEndRef = useRef(null);
@@ -1257,6 +1356,8 @@ export default function App() {
   const t = TRANSLATIONS[lang] || TRANSLATIONS.ar;
   const isRTL = lang === 'ar';
   const inConversation = activeTab === 'messages' && !!selectedChatFriend;
+  // Lore needs a real account: guests see the sign-in / sign-up screen.
+  const needsAccount = authReady && (!user || user.isAnonymous);
 
   // Online / offline indicator (the app keeps working offline; see firebase.js).
   useEffect(() => {
@@ -1330,10 +1431,8 @@ export default function App() {
   useEffect(() => {
     const initAuth = async () => {
       try {
+        // Lore needs a real account now, so no automatic guest sign-in.
         await auth.authStateReady();
-        if (!auth.currentUser) {
-          await signInAnonymously(auth);
-        }
       } catch (err) {
         console.error('Auth initialization error:', err);
       }
@@ -1361,6 +1460,13 @@ export default function App() {
       if (snap.exists()) {
         const data = snap.data();
         setProfile(prev => ({ ...prev, ...data }));
+        // New accounts could be saved as "Lore Explorer" before their chosen name
+        // arrived; fix the profile and the public directory so friends can find them.
+        const authName = auth.currentUser?.displayName;
+        if (authName && (!data.displayName || data.displayName === 'Lore Explorer')) {
+          setDoc(profileRef, { displayName: authName }, { merge: true }).catch(console.error);
+          setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', uid), { displayName: authName }, { merge: true }).catch(console.error);
+        }
         if (data.friendCode) setCustomCodeInput(data.friendCode);
         if (data.lang && (data.lang === 'ar' || data.lang === 'en')) setLang(data.lang);
         // One-time switch of every account to the Lore Company glass look (lookVersion 2).
@@ -1470,6 +1576,41 @@ export default function App() {
       (err) => console.error(err)
     );
 
+    // Deleted chats: messages up to this time are hidden for this user.
+    const unsubCleared = onSnapshot(
+      collection(db, 'artifacts', appId, 'users', uid, 'cleared_chats'),
+      (snap) => {
+        const map = {};
+        snap.docs.forEach(d => { map[d.id] = d.data().clearedAt || 0; });
+        setClearedChats(map);
+      },
+      (err) => console.error(err)
+    );
+
+    // Founder role and suspension status for this account.
+    const unsubFounder = onSnapshot(
+      doc(db, 'artifacts', appId, 'public', 'data', 'admins', uid),
+      (snap) => setIsFounder(snap.exists()),
+      () => setIsFounder(false)
+    );
+    const unsubSuspended = onSnapshot(
+      doc(db, 'artifacts', appId, 'public', 'data', 'banned', uid),
+      (snap) => setIsSuspended(snap.exists()),
+      () => setIsSuspended(false)
+    );
+
+    // Blocked accounts and posts this user reported (hidden from them).
+    const unsubBlocked = onSnapshot(
+      collection(db, 'artifacts', appId, 'users', uid, 'blocked'),
+      (snap) => setBlockedUsers(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      (err) => console.error(err)
+    );
+    const unsubHidden = onSnapshot(
+      collection(db, 'artifacts', appId, 'users', uid, 'hidden_posts'),
+      (snap) => setHiddenPostIds(snap.docs.map(d => d.id)),
+      (err) => console.error(err)
+    );
+
     // Social collections are queried per-user (not read whole) so firestore.rules
     // can keep other people's requests, goals and DMs private.
     const unsubRequests = onSnapshot(
@@ -1522,6 +1663,11 @@ export default function App() {
       unsubPrivDiaries();
       unsubAi();
       unsubFriends();
+      unsubBlocked();
+      unsubHidden();
+      unsubFounder();
+      unsubSuspended();
+      unsubCleared();
       unsubRequests();
       unsubSharedGoals();
       unsubDMs();
@@ -1551,6 +1697,39 @@ export default function App() {
     ));
     return () => unsubs.forEach(u => u());
   }, [user, friendUidsKey]);
+
+  // Founder: open reports (firestore.rules lets only founders read them).
+  useEffect(() => {
+    if (!user || !isFounder) { setOpenReports([]); return; }
+    const unsub = onSnapshot(
+      query(collection(db, 'artifacts', appId, 'public', 'data', 'reports'), where('status', '==', 'open')),
+      (snap) => setOpenReports(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))),
+      (err) => console.error('Reports error:', err)
+    );
+    return () => unsub();
+  }, [user, isFounder]);
+
+  // After a founder sign-in, open the founder panel in Settings.
+  useEffect(() => {
+    if (founderLoginMode && isFounder && user && !user.isAnonymous) {
+      setActiveTab('profile');
+      setFounderLoginMode(false);
+    }
+  }, [founderLoginMode, isFounder, user]);
+
+  // Public timeline: posts marked "public" by any account (like a Twitter timeline).
+  useEffect(() => {
+    if (!user || user.isAnonymous) return;
+    const unsub = onSnapshot(
+      query(
+        collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'),
+        where('audience', '==', 'public')
+      ),
+      (snap) => setEveryonePosts(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      (err) => console.error('Public feed error:', err)
+    );
+    return () => unsub();
+  }, [user]);
 
   // ==========================================================================
   // THEME, LANGUAGE & CUSTOM FRIEND CODE UPDATERS
@@ -1661,9 +1840,19 @@ export default function App() {
     setAuthError('');
     try {
       if (authMode === 'signup') {
-        const cred = await createUserWithEmailAndPassword(auth, authEmail, authPassword);
+        // A guest session (older versions) keeps its data by linking the new login to it.
+        const wasGuest = !!auth.currentUser?.isAnonymous;
+        const cred = wasGuest
+          ? await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(authEmail, authPassword))
+          : await createUserWithEmailAndPassword(auth, authEmail, authPassword);
         if (authName.trim()) {
           await updateProfile(cred.user, { displayName: authName.trim() });
+        }
+        if (wasGuest && authName.trim()) {
+          const uidNow = cred.user.uid;
+          const nameNow = authName.trim();
+          await setDoc(doc(db, 'artifacts', appId, 'users', uidNow, 'settings', 'profile'), { displayName: nameNow }, { merge: true }).catch(() => {});
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', uidNow), { displayName: nameNow }, { merge: true }).catch(() => {});
         }
         showToast('Welcome to Lore! Account created.');
       } else {
@@ -1735,7 +1924,7 @@ export default function App() {
       await Promise.all(snap.docs.map(d => deleteDoc(d.ref).catch(console.error)));
     };
     try {
-      const priv = ['tasks', 'schedule', 'notes', 'goals', 'transactions', 'workouts', 'private_diaries', 'ai_therapist_chat', 'friends', 'settings'];
+      const priv = ['tasks', 'schedule', 'notes', 'goals', 'transactions', 'workouts', 'private_diaries', 'ai_therapist_chat', 'friends', 'blocked', 'hidden_posts', 'cleared_chats', 'settings'];
       for (const name of priv) {
         await removeAll(collection(db, 'artifacts', appId, 'users', uid, name));
       }
@@ -1752,7 +1941,6 @@ export default function App() {
       await deleteUser(current);
       showToast(t.deleteAccountDone);
       setActiveTab('dashboard');
-      await signInAnonymously(auth);
     } catch (err) {
       console.error(err);
       showToast(err && err.code === 'auth/requires-recent-login' ? t.deleteAccountRecent : (err.message || 'Error'));
@@ -1765,7 +1953,6 @@ export default function App() {
     try {
       await clearScheduleReminders();
       await signOut(auth);
-      await signInAnonymously(auth);
       showToast('Signed out');
     } catch (err) {
       console.error(err);
@@ -1842,9 +2029,26 @@ export default function App() {
       title: newGoalTitle.trim(),
       category: newGoalCategory,
       progress: 10,
+      deadline: newGoalDeadline || '',
       createdAt: Date.now()
     });
     setNewGoalTitle('');
+    setNewGoalDeadline('');
+  };
+
+  const updateGoalDeadline = async (goalId, deadline) => {
+    if (!user) return;
+    await updateDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'goals', goalId), { deadline: deadline || '' });
+  };
+
+  // Whole days from today to a YYYY-MM-DD deadline (negative = late).
+  const daysUntil = (ymd) => {
+    if (!ymd) return null;
+    const [y, m, d] = ymd.split('-').map(Number);
+    const due = new Date(y, m - 1, d);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((due - today) / 86400000);
   };
 
   const updateGoalProgress = async (goalId, progress) => {
@@ -1914,6 +2118,7 @@ export default function App() {
       comments: [],
       createdAt: Date.now()
     };
+    if (diaryPrivacy !== 'private') payload.audience = 'friends';
 
     if (diaryPrivacy === 'private') {
       await addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'private_diaries'), payload);
@@ -1973,6 +2178,7 @@ export default function App() {
         authorName: profile.displayName,
         authorAvatar: profile.avatar || '',
         authorCode: profile.friendCode || '',
+        audience: postAudience,
         body: postText.trim(),
         ...(isGoal ? { goalTitle: postGoalTitle.trim(), goalProgress: 0 } : {}),
         likes: [],
@@ -1995,7 +2201,157 @@ export default function App() {
     });
   };
 
-  const feedPosts = feedFilter === 'mine' ? publicDiaries.filter(p => p.authorUid === user?.uid) : publicDiaries;
+  const blockedUidSet = useMemo(() => new Set(blockedUsers.map(b => b.uid || b.id)), [blockedUsers]);
+  const visiblePost = (p) => !blockedUidSet.has(p.authorUid) && !hiddenPostIds.includes(p.id);
+  const feedPosts = useMemo(() => {
+    let list;
+    if (feedFilter === 'mine') {
+      list = publicDiaries.filter(p => p.authorUid === user?.uid);
+    } else if (feedFilter === 'friends') {
+      list = publicDiaries; // my posts + my friends' posts (public or friends-only)
+    } else {
+      list = everyonePosts;
+    }
+    return list
+      .filter(visiblePost)
+      .map(p => Array.isArray(p.comments) ? { ...p, comments: p.comments.filter(c => !blockedUidSet.has(c.authorUid)) } : p)
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }, [feedFilter, publicDiaries, everyonePosts, blockedUidSet, hiddenPostIds, user]);
+
+  // ==========================================================================
+  // SAFETY: REPORT, BLOCK, REMOVE FRIEND
+  // ==========================================================================
+  const removeFriendLinks = async (otherUid) => {
+    const me = user.uid;
+    await Promise.all([
+      deleteDoc(doc(db, 'artifacts', appId, 'users', me, 'friends', otherUid)),
+      deleteDoc(doc(db, 'artifacts', appId, 'users', otherUid, 'friends', me)),
+      deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'friend_requests', `${me}_${otherUid}`)),
+      deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'friend_requests', `${otherUid}_${me}`)),
+    ].map(p => p.catch(err => console.error(err))));
+  };
+
+  const handleRemoveFriend = async (person) => {
+    if (!user || !person?.uid) return;
+    if (!window.confirm(t.removeFriendConfirm)) return;
+    await removeFriendLinks(person.uid);
+    if (selectedChatFriend?.uid === person.uid) setSelectedChatFriend(null);
+    setChatMenuOpen(false);
+    showToast(t.removedDone);
+  };
+
+  const handleBlockUser = async (person) => {
+    if (!user || !person?.uid || person.uid === user.uid) return;
+    if (!window.confirm(t.blockConfirm)) return;
+    await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'blocked', person.uid), {
+      uid: person.uid,
+      displayName: person.displayName || person.authorName || '',
+      createdAt: Date.now()
+    });
+    await removeFriendLinks(person.uid);
+    if (selectedChatFriend?.uid === person.uid) setSelectedChatFriend(null);
+    setChatMenuOpen(false);
+    setPostMenuId(null);
+    showToast(t.blockedDone);
+  };
+
+  const handleUnblockUser = async (uid) => {
+    if (!user) return;
+    await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'blocked', uid));
+  };
+
+  const submitReport = async ({ targetUid, postId = '', snippet = '' }) => {
+    if (!user) return false;
+    const reason = window.prompt(t.reportReasonPrompt, '');
+    if (reason === null) return false; // cancelled
+    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'reports'), {
+      reporterUid: user.uid,
+      targetUid,
+      postId,
+      reason: reason.trim().slice(0, 500),
+      snippet: String(snippet || '').slice(0, 500),
+      status: 'open',
+      createdAt: Date.now()
+    });
+    return true;
+  };
+
+  const handleReportPost = async (entry) => {
+    setPostMenuId(null);
+    const sent = await submitReport({ targetUid: entry.authorUid, postId: entry.id, snippet: entry.body || entry.goalTitle || entry.title });
+    if (!sent) return;
+    await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'hidden_posts', entry.id), { createdAt: Date.now() });
+    showToast(t.reportThanks);
+  };
+
+  const handleReportUser = async (person) => {
+    setChatMenuOpen(false);
+    const sent = await submitReport({ targetUid: person.uid, snippet: `user:${person.displayName || ''}` });
+    if (sent) showToast(t.reportThanks);
+  };
+
+  // ---- Founder setup: the account with username "Rahaf" claims the founder role once ----
+  const canClaimFounder = !isFounder && user && !user.isAnonymous && (profile.friendCode || '').toLowerCase() === 'rahaf';
+  const handleClaimFounder = async () => {
+    if (!canClaimFounder) return;
+    try {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'artifacts', appId, 'public', 'data', 'admins', user.uid), { uid: user.uid, createdAt: Date.now() });
+      batch.set(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'founder'), { uid: user.uid, createdAt: Date.now() });
+      await batch.commit();
+      showToast(lang === 'ar' ? 'تفعّلت لوحة الفاوندر' : 'Founder panel is on');
+    } catch (err) {
+      console.error(err);
+      showToast(lang === 'ar' ? 'ما تفعّلت. تأكدي إن قواعد Firebase الجديدة منشورة.' : 'Could not turn it on. Check the new Firebase rules are published.');
+    }
+  };
+
+  // ---- Founder moderation (allowed by firestore.rules only for founders) ----
+  const founderDeletePost = async (entry) => {
+    if (!isFounder) return;
+    if (!window.confirm(lang === 'ar' ? 'حذف المنشور؟' : 'Delete this post?')) return;
+    setPostMenuId(null);
+    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', entry.id));
+  };
+
+  const founderDeleteComment = async (entry, commentId) => {
+    if (!isFounder) return;
+    if (!window.confirm(lang === 'ar' ? 'حذف التعليق؟' : 'Delete this comment?')) return;
+    const comments = (Array.isArray(entry.comments) ? entry.comments : []).filter(c => c.id !== commentId);
+    // entry.comments here may be filtered for blocked people, so re-read the stored list.
+    const fresh = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', entry.id)).catch(() => null);
+    const stored = fresh?.exists() && Array.isArray(fresh.data().comments) ? fresh.data().comments : comments;
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', entry.id), {
+      comments: stored.filter(c => c.id !== commentId)
+    });
+  };
+
+  const founderCloseReport = async (report) => {
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'reports', report.id), { status: 'closed', closedAt: Date.now() });
+  };
+
+  const founderSuspendAccount = async (targetUid, report = null) => {
+    if (!isFounder || !targetUid || targetUid === user?.uid) return;
+    if (!window.confirm(t.suspendConfirm)) return;
+    try {
+      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'banned', targetUid), {
+        uid: targetUid,
+        by: user.uid,
+        createdAt: Date.now()
+      });
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', targetUid)).catch(console.error);
+      const posts = await getDocs(query(
+        collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'),
+        where('authorUid', '==', targetUid)
+      ));
+      await Promise.all(posts.docs.map(d => deleteDoc(d.ref).catch(console.error)));
+      if (report) await founderCloseReport(report);
+      showToast(lang === 'ar' ? 'انوقف الحساب' : 'Account suspended');
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || 'Error');
+    }
+  };
 
   const deletePost = async (entry) => {
     if (!user || entry.authorUid !== user.uid) return;
@@ -2110,12 +2466,20 @@ Provide a structured report (in the same language as their entries, or English/A
       return;
     }
 
+    const found = userDirectory.find(u => (u.friendCode || '').toUpperCase() === code);
+    if (!found) {
+      showToast(lang === 'ar' ? 'لم يتم العثور على مستخدم بهذا الكود' : 'No user found with that Friend Code');
+      return;
+    }
+    const sent = await sendFriendRequestTo(found);
+    if (sent) setFriendSearchCode('');
+  };
+
+  // Sends a friend request to an account from the public directory.
+  const sendFriendRequestTo = async (found) => {
+    if (!user || !found?.uid || found.uid === user.uid) return false;
+    if (blockedUidSet.has(found.uid)) return false;
     try {
-      const found = userDirectory.find(u => (u.friendCode || '').toUpperCase() === code);
-      if (!found) {
-        showToast(lang === 'ar' ? 'لم يتم العثور على مستخدم بهذا الكود' : 'No user found with that Friend Code');
-        return;
-      }
       if (friends.some(f => f.uid === found.uid)) {
         showToast(lang === 'ar' ? 'أنتما أصدقاء بالفعل!' : 'You are already friends!');
         return;
@@ -2138,10 +2502,11 @@ Provide a structured report (in the same language as their entries, or English/A
         status: 'pending',
         createdAt: Date.now()
       });
-      setFriendSearchCode('');
       showToast(lang === 'ar' ? `تم إرسال طلب الصداقة إلى ${found.displayName}!` : `Friend request sent to ${found.displayName}!`);
+      return true;
     } catch (err) {
       showToast('Error sending friend request');
+      return false;
     }
   };
 
@@ -2339,13 +2704,24 @@ Provide a structured report (in the same language as their entries, or English/A
 
   const activeChatMessages = useMemo(() => {
     if (!selectedChatFriend || !user) return [];
+    const clearedAt = clearedChats[selectedChatFriend.uid] || 0;
     return directMessages.filter(
       m =>
         m.kind !== 'read' &&
+        (m.createdAt || 0) > clearedAt &&
         ((m.senderUid === user.uid && m.receiverUid === selectedChatFriend.uid) ||
         (m.senderUid === selectedChatFriend.uid && m.receiverUid === user.uid))
     );
-  }, [directMessages, selectedChatFriend, user]);
+  }, [directMessages, selectedChatFriend, user, clearedChats]);
+
+  // Delete a chat for me: hides every message so far (the friend keeps their copy).
+  const handleDeleteChat = async (friend) => {
+    if (!user || !friend?.uid) return;
+    setChatMenuOpen(false);
+    if (!window.confirm(t.deleteChatConfirm)) return;
+    await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'cleared_chats', friend.uid), { clearedAt: Date.now() });
+    showToast(t.chatDeleted);
+  };
 
   // Read receipts: each side posts a small "read" marker (kind: 'read', readUpTo)
   // when it opens the chat. Markers are never shown as messages.
@@ -2381,10 +2757,11 @@ Provide a structured report (in the same language as their entries, or English/A
     for (const m of directMessages) {
       if (m.kind === 'read') continue;
       const other = m.senderUid === user.uid ? m.receiverUid : m.senderUid;
+      if ((m.createdAt || 0) <= (clearedChats[other] || 0)) continue;
       if (!map[other] || (m.createdAt || 0) >= (map[other].createdAt || 0)) map[other] = m;
     }
     return map;
-  }, [directMessages, user]);
+  }, [directMessages, user, clearedChats]);
 
   // Keep the open chat scrolled to the newest message.
   useEffect(() => {
@@ -2450,6 +2827,25 @@ Provide a structured report (in the same language as their entries, or English/A
         <div className="flex flex-col items-center gap-3">
           <Sparkles className="w-10 h-10 animate-spin" style={{ color: '#8e5f8a' }} />
           <p className="lore-script text-3xl" style={{ color: '#8e5f8a' }}>Lore</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (isSuspended && user && !user.isAnonymous) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center p-6 text-center"
+        style={{ background: 'radial-gradient(120% 90% at 85% 0%, #d9bfd6, #e9dbe7 62%)', color: '#1c1c1e' }}
+        dir={isRTL ? 'rtl' : 'ltr'}
+      >
+        <div className="max-w-sm space-y-3">
+          <p className="lore-script text-4xl" style={{ color: '#8e5f8a' }}>Lore</p>
+          <h1 className="text-lg font-bold">{t.suspendedTitle}</h1>
+          <p className="text-sm opacity-80">{t.suspendedBody}</p>
+          <button onClick={handleSignOut} className="px-5 py-2.5 rounded-full text-sm font-bold text-white" style={{ backgroundColor: '#8e5f8a' }}>
+            {t.signOut}
+          </button>
         </div>
       </div>
     );
@@ -2767,19 +3163,30 @@ Provide a structured report (in the same language as their entries, or English/A
       {/* ==================================================================== */}
       {/* AUTHENTICATION MODAL (SIGN UP / LOGIN / GOOGLE)                      */}
       {/* ==================================================================== */}
-      {authModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      {(authModalOpen || needsAccount) && (
+        <div
+          className={`fixed inset-0 z-[80] flex items-center justify-center p-4 ${needsAccount ? '' : 'bg-black/60 backdrop-blur-sm'}`}
+          style={needsAccount ? { background: `radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, ${accentColor} 30%, ${currentTheme.bg}), ${currentTheme.bg} 62%)`, paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' } : undefined}
+        >
           <div
-            className="w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4 max-h-full overflow-y-auto"
             style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
           >
+            {needsAccount && (
+              <div className="flex flex-col items-center gap-1 pb-1">
+                <span className="lore-script text-4xl" style={{ color: 'var(--accent)' }}>Lore</span>
+                <p className="text-xs text-center" style={{ color: currentTheme.muted }}>{t.accountRequired}</p>
+              </div>
+            )}
             <div className="flex items-center justify-between">
               <h3 className="text-xl font-bold">
-                {authMode === 'login' ? t.signInToLore : t.createLoreAccount}
+                {founderLoginMode ? t.founderLogin : authMode === 'login' ? t.signInToLore : t.createLoreAccount}
               </h3>
-              <button onClick={() => setAuthModalOpen(false)} className="p-1.5 rounded-xl">
-                <X className="w-5 h-5" />
-              </button>
+              {!needsAccount && (
+                <button onClick={() => setAuthModalOpen(false)} className="p-1.5 rounded-xl">
+                  <X className="w-5 h-5" />
+                </button>
+              )}
             </div>
 
             {authError && (
@@ -2856,6 +3263,14 @@ Provide a structured report (in the same language as their entries, or English/A
               </button>
             )}
 
+            {authMode === 'signup' && (
+              <p className="text-center text-[11px] leading-relaxed" style={{ color: currentTheme.muted }}>
+                {t.termsAgree}{' '}
+                <a href={apiUrl('/terms.html')} target="_blank" rel="noopener" className="font-bold underline" style={{ color: 'var(--accent)' }}>{t.termsLink}</a>
+                {' '}{t.termsNote}
+              </p>
+            )}
+
             <p className="text-center text-xs" style={{ color: currentTheme.muted }}>
               {authMode === 'login' ? t.dontHaveAccount : t.alreadyHaveAccount}
               <button
@@ -2867,6 +3282,19 @@ Provide a structured report (in the same language as their entries, or English/A
                 {authMode === 'login' ? t.signUp : t.signIn}
               </button>
             </p>
+
+            {/* Founder sign-in: same login; the founder panel opens after it for the founder account */}
+            {authMode === 'login' && (
+              <button
+                type="button"
+                onClick={() => setFounderLoginMode(!founderLoginMode)}
+                className="w-full flex items-center justify-center gap-1.5 text-[11px] font-semibold"
+                style={{ color: founderLoginMode ? 'var(--accent)' : currentTheme.muted }}
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>{t.founderLogin}</span>
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -2991,13 +3419,22 @@ Provide a structured report (in the same language as their entries, or English/A
                     </h3>
                   </div>
 
-                  <form onSubmit={addGoal} className="flex gap-2">
+                  <form onSubmit={addGoal} className="flex flex-wrap gap-2">
                     <input
                       type="text"
                       placeholder={t.newGoalPlaceholder}
                       value={newGoalTitle}
                       onChange={(e) => setNewGoalTitle(e.target.value)}
-                      className="flex-1 px-3.5 py-2 rounded-xl border text-xs outline-none"
+                      className="flex-1 min-w-[140px] px-3.5 py-2 rounded-xl border text-xs outline-none"
+                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
+                    />
+                    <input
+                      type="date"
+                      value={newGoalDeadline}
+                      onChange={(e) => setNewGoalDeadline(e.target.value)}
+                      aria-label={t.goalDeadline}
+                      title={t.goalDeadline}
+                      className="px-3 py-2 rounded-xl border text-xs outline-none"
                       style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
                     />
                     <button
@@ -3038,6 +3475,29 @@ Provide a structured report (in the same language as their entries, or English/A
                             className="w-full cursor-pointer"
                             style={{ accentColor: accentColor }}
                           />
+                          {/* Deadline */}
+                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                            <label className="flex items-center gap-1.5" style={{ color: currentTheme.muted }}>
+                              <Clock className="w-3.5 h-3.5" />
+                              <input
+                                type="date"
+                                value={g.deadline || ''}
+                                onChange={(e) => updateGoalDeadline(g.id, e.target.value)}
+                                aria-label={t.goalDeadline}
+                                className="bg-transparent outline-none text-[11px]"
+                                style={{ color: currentTheme.text }}
+                              />
+                            </label>
+                            {g.deadline && (() => {
+                              const n = daysUntil(g.deadline);
+                              const late = n < 0 && (g.progress || 0) < 100;
+                              return (
+                                <span className="font-bold" style={{ color: late ? '#f43f5e' : 'var(--accent)' }}>
+                                  {(g.progress || 0) >= 100 ? '✓' : t.daysLeft(n)}
+                                </span>
+                              );
+                            })()}
+                          </div>
                         </div>
                       ))
                     )}
@@ -3367,6 +3827,8 @@ Provide a structured report (in the same language as their entries, or English/A
                     <Send className="w-4 h-4" />
                   </button>
                 </form>
+                {/* Safety note required for AI wellbeing features */}
+                <p className="text-[10px] text-center mt-2 px-2" style={{ color: currentTheme.muted }}>{t.coachDisclaimer}</p>
               </div>
             </div>
           )}
@@ -3384,7 +3846,7 @@ Provide a structured report (in the same language as their entries, or English/A
             <div className="space-y-4 max-w-2xl mx-auto">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1">
-                  {[{ id: 'all', label: t.feedAll }, { id: 'mine', label: t.feedMine }].map(tab => (
+                  {[{ id: 'public', label: t.feedPublic }, { id: 'friends', label: t.feedFriendsOnly }, { id: 'mine', label: t.feedMine }].map(tab => (
                     <button
                       key={tab.id}
                       onClick={() => { setFeedFilter(tab.id); setDmShowAdd(false); }}
@@ -3455,7 +3917,29 @@ Provide a structured report (in the same language as their entries, or English/A
                     <Target className="w-4 h-4" />
                     <span>{t.goalModeBtn}</span>
                   </button>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    {/* Who can see this post */}
+                    <div className="flex p-0.5 rounded-full border" style={{ borderColor: currentTheme.border }}>
+                      {[
+                        { id: 'public', icon: Globe, label: t.audiencePublic },
+                        { id: 'friends', icon: Users, label: t.audienceFriends }
+                      ].map(opt => {
+                        const AIcon = opt.icon;
+                        const on = postAudience === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setPostAudience(opt.id)}
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                            style={on ? { backgroundColor: 'var(--accent)', color: '#fff' } : { color: currentTheme.muted }}
+                          >
+                            <AIcon className="w-3.5 h-3.5" />
+                            <span>{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                     <button
                       type="submit"
                       disabled={postMode === 'goal' ? !postGoalTitle.trim() : !postText.trim()}
@@ -3487,10 +3971,44 @@ Provide a structured report (in the same language as their entries, or English/A
                             <span className="text-xs shrink-0" style={{ color: currentTheme.muted }}>
                               · {entry.createdAt ? formatDmListTime(entry.createdAt) : ''}
                             </span>
-                            {mineEntry && (
+                            {entry.audience === 'public' ? (
+                              <Globe className="w-3 h-3 shrink-0" style={{ color: currentTheme.muted }} />
+                            ) : (
+                              <Users className="w-3 h-3 shrink-0" style={{ color: currentTheme.muted }} />
+                            )}
+                            {mineEntry ? (
                               <button onClick={() => deletePost(entry)} className="ms-auto p-1 opacity-50 hover:opacity-100" aria-label="delete">
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
+                            ) : (
+                              <div className="ms-auto relative">
+                                <button onClick={() => setPostMenuId(postMenuId === entry.id ? null : entry.id)} className="p-1 opacity-60 hover:opacity-100" aria-label="more">
+                                  <MoreHorizontal className="w-4 h-4" />
+                                </button>
+                                {postMenuId === entry.id && (
+                                  <div
+                                    className="absolute end-0 top-7 z-20 min-w-[170px] rounded-2xl border shadow-xl overflow-hidden text-sm"
+                                    style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
+                                  >
+                                    <button onClick={() => handleReportPost(entry)} className="w-full flex items-center gap-2 px-4 py-2.5 text-start">
+                                      <Flag className="w-4 h-4" /><span>{t.reportPost}</span>
+                                    </button>
+                                    <button onClick={() => handleBlockUser({ uid: entry.authorUid, displayName: entry.authorName })} className="w-full flex items-center gap-2 px-4 py-2.5 text-start text-rose-500">
+                                      <Ban className="w-4 h-4" /><span>{t.blockUser}</span>
+                                    </button>
+                                    {isFounder && (
+                                      <>
+                                        <button onClick={() => founderDeletePost(entry)} className="w-full flex items-center gap-2 px-4 py-2.5 text-start text-rose-500 border-t" style={{ borderColor: currentTheme.border }}>
+                                          <Trash2 className="w-4 h-4" /><span>{t.deleteAsFounder}</span>
+                                        </button>
+                                        <button onClick={() => { setPostMenuId(null); founderSuspendAccount(entry.authorUid); }} className="w-full flex items-center gap-2 px-4 py-2.5 text-start text-rose-500">
+                                          <UserX className="w-4 h-4" /><span>{t.suspendAccount}</span>
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
                             )}
                           </div>
 
@@ -3545,7 +4063,14 @@ Provide a structured report (in the same language as their entries, or English/A
                                 <div key={c.id} className="flex gap-2">
                                   {renderDmAvatar({ displayName: c.authorName }, 28)}
                                   <div className="flex-1 min-w-0 px-3 py-2 rounded-2xl" style={{ backgroundColor: currentTheme.surface2 }}>
-                                    <p className="text-xs font-bold">{c.authorName}</p>
+                                    <div className="flex items-center gap-2">
+                                      <p className="text-xs font-bold flex-1 min-w-0 truncate">{c.authorName}</p>
+                                      {isFounder && (
+                                        <button onClick={() => founderDeleteComment(entry, c.id)} className="p-0.5 text-rose-500 opacity-70" aria-label="delete comment">
+                                          <Trash2 className="w-3 h-3" />
+                                        </button>
+                                      )}
+                                    </div>
                                     <p dir="auto" className="text-sm break-words">{c.text}</p>
                                   </div>
                                 </div>
@@ -3613,6 +4138,38 @@ Provide a structured report (in the same language as their entries, or English/A
                   style={{ color: currentTheme.text }}
                 />
               </div>
+
+              {/* Search also finds every Lore account by name or username, not only friends */}
+              {dmSearch.trim().length > 0 && (() => {
+                const q = dmSearch.trim().toLowerCase().replace(/^@/, '');
+                const friendSet = new Set(friends.map(f => f.uid));
+                const people = userDirectory
+                  .filter(u => u.uid && u.uid !== user?.uid && !friendSet.has(u.uid) && !blockedUidSet.has(u.uid))
+                  .filter(u => (u.displayName || '').toLowerCase().includes(q) || (u.friendCode || '').toLowerCase().includes(q))
+                  .slice(0, 8);
+                if (!people.length) return null;
+                return (
+                  <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                    {people.map((u, idx) => (
+                      <div key={`p-${u.uid}`} className="flex items-center gap-3 px-4 py-3" style={{ borderTop: idx ? `1px solid ${currentTheme.border}` : 'none' }}>
+                        {renderDmAvatar(u, 44)}
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-sm truncate">{u.displayName}</p>
+                          <p className="text-[11px] font-mono truncate" style={{ color: 'var(--accent)' }}>@{u.friendCode}</p>
+                        </div>
+                        <button
+                          onClick={() => sendFriendRequestTo(u)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        >
+                          <UserPlus className="w-3.5 h-3.5" />
+                          <span>{t.addFriendsShort}</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
 
               {friends.length === 0 ? (
                 <div
@@ -3698,7 +4255,7 @@ Provide a structured report (in the same language as their entries, or English/A
             <div className="cat-chat fixed inset-x-0 top-0 z-50 flex flex-col">
               {/* Header: sketchy name + date pills */}
               <div className="cat-chat-head flex items-center gap-2 px-3 pt-3 pb-2">
-                <button onClick={() => { setSelectedChatFriend(null); setDmPanel(null); }} className="cat-pill w-10 h-10 flex items-center justify-center shrink-0" aria-label="back">
+                <button onClick={() => { setSelectedChatFriend(null); setDmPanel(null); setChatMenuOpen(false); }} className="cat-pill w-10 h-10 flex items-center justify-center shrink-0" aria-label="back">
                   <ChevronRight className={`w-5 h-5 ${isRTL ? '' : 'rotate-180'}`} />
                 </button>
                 <div className="cat-pill flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5">
@@ -3707,6 +4264,27 @@ Provide a structured report (in the same language as their entries, or English/A
                 </div>
                 <div className="cat-pill px-3 py-2 text-xs font-bold shrink-0">
                   {new Date().toLocaleDateString(dmLocale, { day: 'numeric', month: 'short' })}
+                </div>
+                <div className="relative shrink-0">
+                  <button onClick={() => setChatMenuOpen(!chatMenuOpen)} className="cat-pill w-10 h-10 flex items-center justify-center" aria-label="more">
+                    <MoreHorizontal className="w-5 h-5" />
+                  </button>
+                  {chatMenuOpen && (
+                    <div className="cat-drawer absolute end-0 top-12 z-30 min-w-[180px] overflow-hidden text-sm">
+                      <button onClick={() => handleDeleteChat(selectedChatFriend)} className="w-full flex items-center gap-2 px-4 py-2.5 text-start">
+                        <Trash2 className="w-4 h-4" /><span>{t.deleteChat}</span>
+                      </button>
+                      <button onClick={() => handleRemoveFriend(selectedChatFriend)} className="w-full flex items-center gap-2 px-4 py-2.5 text-start">
+                        <UserMinus className="w-4 h-4" /><span>{t.removeFriend}</span>
+                      </button>
+                      <button onClick={() => handleReportUser(selectedChatFriend)} className="w-full flex items-center gap-2 px-4 py-2.5 text-start">
+                        <Flag className="w-4 h-4" /><span>{t.reportUser}</span>
+                      </button>
+                      <button onClick={() => handleBlockUser(selectedChatFriend)} className="w-full flex items-center gap-2 px-4 py-2.5 text-start text-rose-600">
+                        <Ban className="w-4 h-4" /><span>{t.blockUser}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="cat-rule mx-3" />
@@ -4107,6 +4685,81 @@ Provide a structured report (in the same language as their entries, or English/A
                   <Shield className="w-4 h-4" />
                   <span>{t.privacyPolicy}</span>
                 </a>
+                <a
+                  href={apiUrl('/terms.html')}
+                  target="_blank"
+                  rel="noopener"
+                  className="flex items-center gap-2 text-xs font-semibold"
+                  style={{ color: currentTheme.muted }}
+                >
+                  <FileText className="w-4 h-4" />
+                  <span>{t.termsLink}</span>
+                </a>
+
+                {/* Blocked accounts */}
+                <div className="pt-4 border-t space-y-2" style={{ borderColor: currentTheme.border }}>
+                  <p className="text-xs font-bold flex items-center gap-2"><Ban className="w-4 h-4" />{t.blockedUsers}</p>
+                  {blockedUsers.length === 0 ? (
+                    <p className="text-xs" style={{ color: currentTheme.muted }}>{t.noBlocked}</p>
+                  ) : blockedUsers.map(b => (
+                    <div key={b.id} className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl" style={{ backgroundColor: currentTheme.surface2 }}>
+                      <span className="text-sm truncate">{b.displayName || b.id}</span>
+                      <button onClick={() => handleUnblockUser(b.id)} className="text-xs font-bold" style={{ color: 'var(--accent)' }}>{t.unblock}</button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Founder panel: only for the founder account (checked by firestore.rules too) */}
+                {canClaimFounder && (
+                  <button
+                    onClick={handleClaimFounder}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span>{lang === 'ar' ? 'تفعيل لوحة الفاوندر' : 'Turn on founder panel'}</span>
+                  </button>
+                )}
+                {isFounder && (
+                  <div className="pt-4 border-t space-y-3" style={{ borderColor: currentTheme.border }}>
+                    <p className="text-sm font-bold flex items-center gap-2"><Shield className="w-4 h-4" style={{ color: 'var(--accent)' }} />{t.founderPanel}</p>
+                    <p className="text-xs font-bold">{t.reportsTitle} ({openReports.length})</p>
+                    {openReports.length === 0 ? (
+                      <p className="text-xs" style={{ color: currentTheme.muted }}>{t.noReports}</p>
+                    ) : openReports.map(r => {
+                      const who = userDirectory.find(u => u.uid === r.targetUid);
+                      return (
+                        <div key={r.id} className="p-3 rounded-2xl space-y-2" style={{ backgroundColor: currentTheme.surface2 }}>
+                          <p className="text-[11px] font-bold" style={{ color: 'var(--accent)' }}>
+                            {r.postId ? t.reportedPost : t.reportedUser} · {who?.displayName || r.targetUid}
+                          </p>
+                          {r.snippet && <p dir="auto" className="text-sm break-words">{r.snippet}</p>}
+                          {r.reason && <p dir="auto" className="text-xs" style={{ color: currentTheme.muted }}>{r.reason}</p>}
+                          <div className="flex flex-wrap gap-2">
+                            {r.postId && (
+                              <button
+                                onClick={async () => {
+                                  if (!window.confirm(lang === 'ar' ? 'حذف المنشور؟' : 'Delete this post?')) return;
+                                  await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', r.postId)).catch(console.error);
+                                  await founderCloseReport(r);
+                                }}
+                                className="px-3 py-1.5 rounded-full text-xs font-bold text-white bg-rose-500"
+                              >
+                                {t.deleteAsFounder}
+                              </button>
+                            )}
+                            <button onClick={() => founderSuspendAccount(r.targetUid, r)} className="px-3 py-1.5 rounded-full text-xs font-bold border text-rose-500" style={{ borderColor: currentTheme.border }}>
+                              {t.suspendAccount}
+                            </button>
+                            <button onClick={() => founderCloseReport(r)} className="px-3 py-1.5 rounded-full text-xs font-bold border" style={{ borderColor: currentTheme.border }}>
+                              {t.dismissReport}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}
