@@ -3500,6 +3500,30 @@ Write to them like a caring friend who read their journal, in the same language 
               </div>
             </div>
 
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider mb-2.5" style={{ color: currentTheme.muted }}>
+                {t.customAccentColor}
+              </p>
+              <div className="flex items-center gap-3">
+                <input
+                  type="color"
+                  value={accentColor}
+                  onChange={(e) => handleUpdateTheme(themeKey, e.target.value)}
+                  className="w-12 h-10 rounded-xl cursor-pointer border-0 bg-transparent"
+                />
+                <div className="flex flex-wrap gap-2">
+                  {['#818cf8', '#ec4899', '#10b981', '#f59e0b', '#06b6d4', '#a855f7', '#f43f5e'].map(c => (
+                    <button
+                      key={c}
+                      onClick={() => handleUpdateTheme(themeKey, c)}
+                      className="w-7 h-7 rounded-full border-2 border-white/20 transition-transform hover:scale-110"
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
             <button
               onClick={() => setThemeDrawerOpen(false)}
               className="w-full py-2.5 rounded-2xl font-semibold text-white text-sm"
