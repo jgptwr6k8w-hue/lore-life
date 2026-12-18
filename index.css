@@ -130,6 +130,11 @@
 .cat-chat .lore-chat-compose { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
 /* Open conversation fills exactly the visible screen (above the keyboard when it's up). */
 .cat-chat { height: var(--lore-vvh, 100dvh); transform: translateY(var(--lore-vvtop, 0px)); }
+/* Paint the area above the chat too (behind the status bar), so no strip of
+   the page ever shows at the top. */
+.cat-chat::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 100vh; background: #bcd6ea; pointer-events: none; }
+html.lore-chat-open, html.lore-chat-open body { background-color: #bcd6ea; }
+.cat-chat-head.pt-3 { padding-top: calc(0.5rem + env(safe-area-inset-top, 0px)); }
 /* Keep the conversation above every bar of the app. */
 .lore-glass > .lore-main:has(.cat-chat) { z-index: 60; }
 /* With the keyboard up the home bar is hidden, so no extra space under the box. */

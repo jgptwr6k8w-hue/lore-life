@@ -280,6 +280,14 @@ const TRANSLATIONS = {
     timelineTitle: 'Thoughts',
     feedPrivate: 'Private',
     audiencePrivate: 'Only me',
+    whereToPost: 'Where should this go?',
+    profileFriends: (n) => (n === 1 ? '1 friend' : `${n} friends`),
+    profilePublicPosts: 'Public posts',
+    profileNoPosts: 'No public posts yet.',
+    profileIsFriend: 'Friends',
+    profileAddFriend: 'Add friend',
+    profileYou: 'This is you',
+    mediaNotPrivate: 'Photos and videos can be posted for everyone or friends',
     goalNotPrivate: 'Goal posts are for everyone or friends',
     privateOnlyYou: 'Only you can see what you save here.',
     feedAll: 'All',
@@ -582,6 +590,14 @@ const TRANSLATIONS = {
     timelineTitle: 'هواجيس',
     feedPrivate: 'خاص',
     audiencePrivate: 'أنا بس',
+    whereToPost: 'وين تبين تنشرينه؟',
+    profileFriends: (n) => (n === 1 ? 'صديق واحد' : n === 2 ? 'صديقان' : n >= 3 && n <= 10 ? `${n} أصدقاء` : `${n} صديق`),
+    profilePublicPosts: 'المنشورات العامة',
+    profileNoPosts: 'ما فيه منشورات عامة للحين.',
+    profileIsFriend: 'أصدقاء',
+    profileAddFriend: 'إضافة صديق',
+    profileYou: 'هذا حسابك',
+    mediaNotPrivate: 'الصور والمقاطع تنشر عام أو للأصدقاء',
     goalNotPrivate: 'منشور الهدف يكون عام أو للأصدقاء',
     privateOnlyYou: 'اللي تحفظه هنا تشوفه أنت بس.',
     feedAll: 'الكل',
@@ -1481,6 +1497,9 @@ export default function App() {
   const [dmInput, setDmInput] = useState('');
   const [dmSearch, setDmSearch] = useState('');
   const [dmShowAdd, setDmShowAdd] = useState(false);
+  // Someone's profile card: their public posts and how many friends they have (a number only).
+  const [profileView, setProfileView] = useState(null);
+  const friendsLoadedRef = useRef(false);
   const [postText, setPostText] = useState('');
   const [postMedia, setPostMedia] = useState([]); // photos or one video picked for the next post
   const [postUploadPct, setPostUploadPct] = useState(null); // upload progress while posting
@@ -1494,7 +1513,8 @@ export default function App() {
   useEffect(() => {
     if (activeTab === 'diary') { setActiveTab('timeline'); setFeedFilter('mine'); }
   }, [activeTab]);
-  const [postAudience, setPostAudience] = useState('public'); // who can see a new post: 'public' | 'friends'
+  const [postAudience, setPostAudience] = useState('public'); // the last audience picked: 'public' | 'friends' | 'private'
+  const [audienceSheetOpen, setAudienceSheetOpen] = useState(false); // asks where to post when Post is pressed
   const [everyonePosts, setEveryonePosts] = useState([]); // public posts from every account
   const [publicLimit, setPublicLimit] = useState(30); // public timeline loads 30 at a time
   const [blockedUsers, setBlockedUsers] = useState([]);
@@ -1638,11 +1658,16 @@ export default function App() {
     const root = document.documentElement;
     const vv = window.visualViewport;
     const update = () => {
-      const h = vv ? vv.height : window.innerHeight;
-      const top = vv ? vv.offsetTop : 0;
+      const keyboard = !!vv && window.innerHeight - vv.height > 120;
+      // With the keyboard down, pin to the very top. iPhone can leave a stale
+      // offset after the keyboard closes, which pushed the chat down and left a
+      // strip of the page showing above it.
+      if (!keyboard && window.scrollY) window.scrollTo(0, 0);
+      const h = keyboard ? vv.height : window.innerHeight;
+      const top = keyboard ? vv.offsetTop : 0;
       root.style.setProperty('--lore-vvh', `${Math.round(h)}px`);
       root.style.setProperty('--lore-vvtop', `${Math.round(top)}px`);
-      root.classList.toggle('lore-keyboard-open', !!vv && window.innerHeight - vv.height > 120);
+      root.classList.toggle('lore-keyboard-open', keyboard);
       chatEndRef.current?.scrollIntoView({ block: 'end' });
       sanadEndRef.current?.scrollIntoView({ block: 'end' });
     };
@@ -1650,6 +1675,10 @@ export default function App() {
     vv?.addEventListener('resize', update);
     vv?.addEventListener('scroll', update);
     window.addEventListener('resize', update);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    const oldThemeColor = themeMeta?.getAttribute('content');
+    if (inConversation && themeMeta) themeMeta.setAttribute('content', '#bcd6ea');
+    if (inConversation) root.classList.add('lore-chat-open');
     const lockPage = inConversation || window.matchMedia('(max-width: 767px)').matches;
     if (lockPage) document.body.style.overflow = 'hidden';
     return () => {
@@ -1660,6 +1689,8 @@ export default function App() {
       root.style.removeProperty('--lore-vvh');
       root.style.removeProperty('--lore-vvtop');
       root.classList.remove('lore-keyboard-open');
+      root.classList.remove('lore-chat-open');
+      if (themeMeta && oldThemeColor) themeMeta.setAttribute('content', oldThemeColor);
     };
   }, [inConversation, sanadOpen]);
 
@@ -1821,7 +1852,7 @@ export default function App() {
     // Friends & Requests
     const unsubFriends = onSnapshot(
       collection(db, 'artifacts', appId, 'users', uid, 'friends'),
-      (snap) => setFriends(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      (snap) => { friendsLoadedRef.current = true; setFriends(snap.docs.map(d => ({ id: d.id, ...d.data() }))); },
       (err) => console.error(err)
     );
 
@@ -2526,13 +2557,23 @@ export default function App() {
   // One post per tap: the box clears right away and a second tap while it's
   // still sending is ignored (that second tap used to post it twice).
   const postingRef = useRef(false);
-  const publishPost = async (e) => {
+  // Post asks where it goes first (عام / أصدقاء / أنا بس), then publishes there.
+  const askWhereToPost = (e) => {
     e.preventDefault();
     if (!user || postingRef.current) return;
     const isGoal = postMode === 'goal';
     if (isGoal ? !postGoalTitle.trim() : (!postText.trim() && !postMedia.length && !diaryArtwork && !diaryPhoto)) return;
-    const onlyMe = postAudience === 'private';
+    setAudienceSheetOpen(true);
+  };
+  const publishPost = async (audience) => {
+    setAudienceSheetOpen(false);
+    if (!user || postingRef.current) return;
+    const isGoal = postMode === 'goal';
+    if (isGoal ? !postGoalTitle.trim() : (!postText.trim() && !postMedia.length && !diaryArtwork && !diaryPhoto)) return;
+    const onlyMe = audience === 'private';
     if (onlyMe && isGoal) { showToast(t.goalNotPrivate); return; }
+    if (onlyMe && postMedia.length) { showToast(t.mediaNotPrivate); return; }
+    setPostAudience(audience);
     if (!onlyMe && hasOffensiveWords(`${postText} ${isGoal ? postGoalTitle : ''}`)) { showToast(t.offensiveBlocked); return; }
     postingRef.current = true;
     const draft = { text: postText, goal: postGoalTitle, mode: postMode, media: postMedia, artwork: diaryArtwork, photo: diaryPhoto };
@@ -2587,7 +2628,7 @@ export default function App() {
         authorName: profile.displayName,
         authorAvatar: profile.avatar || '',
         authorCode: profile.friendCode || '',
-        audience: postAudience,
+        audience,
         body: draft.text.trim(),
         ...(isGoal ? { goalTitle: draft.goal.trim(), goalProgress: 0 } : {}),
         ...(media.length ? { media } : {}),
@@ -3373,6 +3414,51 @@ Write to them like a caring friend who read their journal, in the same language 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ block: 'end' });
   }, [activeChatMessages.length, selectedChatFriend]);
+
+  // Keep my friend count on my public card, so others see the number but never the list.
+  useEffect(() => {
+    if (!user || !friendsLoadedRef.current) return;
+    const mine = userDirectory.find(d => d.id === user.uid);
+    if (!mine || mine.friendsCount === friends.length) return;
+    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', user.uid), { friendsCount: friends.length }, { merge: true }).catch(() => {});
+  }, [user, friends.length, userDirectory]);
+
+  // Leaving the chats tab for هواجيس closes the add-friends panel.
+  useEffect(() => {
+    if (activeTab === 'timeline') setDmShowAdd(false);
+  }, [activeTab]);
+
+  const openUserProfile = async (uid, entry) => {
+    if (!uid) return;
+    setPostMenuId(null);
+    const card = userDirectory.find(d => d.id === uid) || {};
+    const base = {
+      uid,
+      displayName: card.displayName || entry?.authorName || '',
+      avatar: card.avatar || entry?.authorAvatar || '',
+      bio: card.bio || '',
+      friendsCount: typeof card.friendsCount === 'number' ? card.friendsCount : null,
+      posts: [],
+      loading: true
+    };
+    setProfileView(base);
+    if (blockedUidSet.has(uid)) { setProfileView({ ...base, loading: false }); return; }
+    try {
+      const snap = await getDocs(query(
+        collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'),
+        where('authorUid', '==', uid),
+        where('audience', '==', 'public')
+      ));
+      const posts = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(p => !hiddenPostIds.includes(p.id))
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+        .slice(0, 50);
+      setProfileView(v => (v && v.uid === uid ? { ...v, posts, loading: false } : v));
+    } catch (err) {
+      console.error('Profile posts error:', err);
+      setProfileView(v => (v && v.uid === uid ? { ...v, loading: false } : v));
+    }
+  };
 
   const renderDmAvatar = (f, size) => (
     f?.avatar ? (
@@ -4427,14 +4513,6 @@ Write to them like a caring friend who read their journal, in the same language 
                     </button>
                   ))}
                 </div>
-                <button
-                  onClick={() => setDmShowAdd(!dmShowAdd)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold border"
-                  style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
-                >
-                  <UserPlus className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                  <span>{dmShowAdd ? '✕' : t.addFriendsShort}</span>
-                </button>
               </div>
 
               {!dmShowAdd && feedFilter !== 'private' && (<>
@@ -4453,7 +4531,7 @@ Write to them like a caring friend who read their journal, in the same language 
 
               {/* Composer */}
               <form
-                onSubmit={publishPost}
+                onSubmit={askWhereToPost}
                 className="p-4 rounded-3xl border"
                 style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
               >
@@ -4531,7 +4609,7 @@ Write to them like a caring friend who read their journal, in the same language 
                   <label
                     aria-label={t.attachPhoto}
                     title={t.attachPhoto}
-                    className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer ${MEDIA_ENABLED && postAudience !== 'private' ? 'hidden' : ''}`}
+                    className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer ${MEDIA_ENABLED ? 'hidden' : ''}`}
                     style={{ color: 'var(--accent)', backgroundColor: 'color-mix(in srgb, var(--accent) 14%, transparent)' }}
                   >
                     <ImageIcon className="w-4 h-4" />
@@ -4549,7 +4627,7 @@ Write to them like a caring friend who read their journal, in the same language 
                   >
                     <Brush className="w-4 h-4" />
                   </button>
-                  {MEDIA_ENABLED && postAudience !== 'private' && (<>
+                  {MEDIA_ENABLED && (<>
                   <input
                     ref={postMediaInputRef}
                     type="file"
@@ -4583,29 +4661,6 @@ Write to them like a caring friend who read their journal, in the same language 
                   </button>
                   </div>
                   <div className="flex items-center gap-2">
-                    {/* Who can see this post */}
-                    <div className="flex p-0.5 rounded-full border" style={{ borderColor: currentTheme.border }}>
-                      {[
-                        { id: 'public', icon: Globe, label: t.audiencePublic },
-                        { id: 'friends', icon: Users, label: t.audienceFriends },
-                        { id: 'private', icon: Lock, label: t.audiencePrivate }
-                      ].map(opt => {
-                        const AIcon = opt.icon;
-                        const on = postAudience === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => setPostAudience(opt.id)}
-                            className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold"
-                            style={on ? { backgroundColor: 'var(--accent)', color: '#fff' } : { color: currentTheme.muted }}
-                          >
-                            <AIcon className="w-3.5 h-3.5" />
-                            <span>{opt.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
                     <button
                       type="submit"
                       disabled={postUploadPct !== null || (postMode === 'goal' ? !postGoalTitle.trim() : (!postText.trim() && !postMedia.length && !diaryArtwork && !diaryPhoto))}
@@ -4617,6 +4672,122 @@ Write to them like a caring friend who read their journal, in the same language 
                   </div>
                 </div>
               </form>
+
+              {/* Where to post: shown when Post is pressed */}
+              {audienceSheetOpen && (
+                <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/40" onClick={() => setAudienceSheetOpen(false)}>
+                  <div
+                    className="w-full sm:max-w-sm m-0 sm:m-4 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] rounded-t-3xl sm:rounded-3xl space-y-2"
+                    style={{ backgroundColor: currentTheme.surface, color: currentTheme.text }}
+                    onClick={(ev) => ev.stopPropagation()}
+                  >
+                    <p className="text-base font-bold text-center pb-1">{t.whereToPost}</p>
+                    {[
+                      { id: 'public', icon: Globe, label: t.audiencePublic },
+                      { id: 'friends', icon: Users, label: t.audienceFriends },
+                      { id: 'private', icon: Lock, label: t.audiencePrivate }
+                    ].map(opt => {
+                      const AIcon = opt.icon;
+                      const off = opt.id === 'private' && (postMode === 'goal' || postMedia.length > 0);
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={off}
+                          onClick={() => publishPost(opt.id)}
+                          className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[15px] font-bold disabled:opacity-40"
+                          style={{ backgroundColor: currentTheme.surface2 }}
+                        >
+                          <AIcon className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                    <button type="button" onClick={() => setAudienceSheetOpen(false)} className="w-full py-2.5 text-sm font-semibold" style={{ color: currentTheme.muted }}>
+                      {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Someone's profile: their card, friend count (number only) and public posts */}
+              {profileView && (() => {
+                const pv = profileView;
+                const isMe = pv.uid === user?.uid;
+                const isFriend = friends.some(f => (f.uid || f.id) === pv.uid);
+                const blocked = blockedUidSet.has(pv.uid);
+                return (
+                  <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/40" onClick={() => setProfileView(null)}>
+                    <div
+                      className="w-full sm:max-w-md max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl pb-[calc(1rem+env(safe-area-inset-bottom))]"
+                      style={{ backgroundColor: currentTheme.surface, color: currentTheme.text }}
+                      onClick={(ev) => ev.stopPropagation()}
+                    >
+                      <div className="sticky top-0 flex justify-end p-3" style={{ backgroundColor: currentTheme.surface }}>
+                        <button type="button" onClick={() => setProfileView(null)} className="p-2 rounded-full" style={{ backgroundColor: currentTheme.surface2 }} aria-label="close">
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <div className="px-5 -mt-6 flex flex-col items-center text-center gap-2">
+                        {renderDmAvatar({ avatar: pv.avatar, displayName: pv.displayName }, 80)}
+                        <p dir="auto" className="text-lg font-bold">{pv.displayName}</p>
+                        {pv.bio && <p dir="auto" className="text-sm whitespace-pre-wrap break-words" style={{ color: currentTheme.muted }}>{pv.bio}</p>}
+                        {typeof pv.friendsCount === 'number' && (
+                          <p className="text-sm font-semibold flex items-center gap-1.5">
+                            <Users className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                            <span>{t.profileFriends(pv.friendsCount)}</span>
+                          </p>
+                        )}
+                        {isMe ? (
+                          <span className="text-xs px-3 py-1.5 rounded-full" style={{ backgroundColor: currentTheme.surface2, color: currentTheme.muted }}>{t.profileYou}</span>
+                        ) : isFriend ? (
+                          <span className="text-xs px-3 py-1.5 rounded-full flex items-center gap-1" style={{ backgroundColor: currentTheme.surface2 }}>
+                            <Check className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />{t.profileIsFriend}
+                          </span>
+                        ) : !blocked && (
+                          <button
+                            type="button"
+                            onClick={() => sendFriendRequestTo({ uid: pv.uid, displayName: pv.displayName })}
+                            className="text-sm font-bold px-4 py-2 rounded-full text-white flex items-center gap-1.5"
+                            style={{ backgroundColor: 'var(--accent)' }}
+                          >
+                            <UserPlus className="w-4 h-4" />{t.profileAddFriend}
+                          </button>
+                        )}
+                      </div>
+                      <div className="px-4 mt-5">
+                        <p className="text-sm font-bold mb-2">{t.profilePublicPosts}</p>
+                        {pv.loading ? (
+                          <p className="text-sm py-6 text-center" style={{ color: currentTheme.muted }}>…</p>
+                        ) : pv.posts.length === 0 ? (
+                          <p className="text-sm py-6 text-center" style={{ color: currentTheme.muted }}>{t.profileNoPosts}</p>
+                        ) : (
+                          <div className="rounded-3xl border overflow-hidden" style={{ borderColor: currentTheme.border }}>
+                            {pv.posts.map((p, i) => (
+                              <div key={p.id} className="px-4 py-3" style={{ borderTop: i ? `1px solid ${currentTheme.border}` : 'none' }}>
+                                <p className="text-xs" style={{ color: currentTheme.muted }}>{p.createdAt ? formatDmListTime(p.createdAt) : ''}</p>
+                                {p.kind === 'goal' ? (
+                                  <p dir="auto" className="text-sm font-bold mt-0.5 flex items-center gap-1.5">
+                                    <Target className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                                    <span className="truncate">{p.goalTitle}</span>
+                                    <span className="ms-auto text-xs" style={{ color: 'var(--accent)' }}>{p.goalProgress || 0}%</span>
+                                  </p>
+                                ) : (p.kind !== 'post' && p.title) ? (
+                                  <p dir="auto" className="font-semibold text-sm mt-0.5">{p.title}</p>
+                                ) : null}
+                                {p.body && <p dir="auto" className="text-[15px] leading-relaxed mt-0.5 whitespace-pre-wrap break-words">{p.body}</p>}
+                                {renderPostMedia(p.media, true)}
+                                {p.photo && <img src={p.photo} alt="" className="mt-2 rounded-2xl max-h-64 w-full object-cover border" style={{ borderColor: currentTheme.border }} />}
+                                {p.artwork && <img src={p.artwork} alt="" className="mt-2 rounded-2xl max-h-64 w-full object-contain border bg-white" style={{ borderColor: currentTheme.border }} />}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Feed */}
               {feedPosts.length > 0 && <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
@@ -4630,10 +4801,12 @@ Write to them like a caring friend who read their journal, in the same language 
                   return (
                     <article key={entry.id} className="px-4 py-3.5" style={{ borderTop: idx ? `1px solid ${currentTheme.border}` : 'none' }}>
                       <div className="flex gap-3">
-                        {renderDmAvatar({ avatar: entry.authorAvatar, displayName: entry.authorName }, 42)}
+                        <button type="button" onClick={() => openUserProfile(entry.authorUid, entry)} className="self-start shrink-0" aria-label={entry.authorName}>
+                          {renderDmAvatar({ avatar: entry.authorAvatar, displayName: entry.authorName }, 42)}
+                        </button>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 text-sm">
-                            <span className="font-bold truncate">{entry.authorName}</span>
+                            <button type="button" onClick={() => openUserProfile(entry.authorUid, entry)} className="font-bold truncate text-start">{entry.authorName}</button>
                             <span className="text-xs shrink-0" style={{ color: currentTheme.muted }}>
                               · {entry.createdAt ? formatDmListTime(entry.createdAt) : ''}
                             </span>
