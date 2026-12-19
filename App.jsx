@@ -31,6 +31,8 @@ import { auth, db, appId } from './firebase.js';
 import { prepareMedia, uploadMedia, deletePostMedia, MAX_PHOTOS } from './media.js';
 import { hasOffensiveWords } from './moderation.js';
 import { m, AnimatePresence } from 'motion/react';
+// For places where `m` is already a message variable.
+const MotionDiv = m.div;
 
 // Photo and video posting shows once media storage is switched on (VITE_MEDIA_ENABLED=true on Vercel).
 const MEDIA_ENABLED = import.meta.env.VITE_MEDIA_ENABLED === 'true';
@@ -336,6 +338,9 @@ const TRANSLATIONS = {
     deleteChat: 'Delete chat',
     deleteChatConfirm: 'Delete this chat? The messages will be removed from your phone; your friend keeps their copy.',
     chatDeleted: 'Chat deleted',
+    unsendMessage: 'Unsend',
+    unsendHint: 'Press and hold your message to unsend it',
+    unsent: 'Message unsent',
     founderPanel: 'Founder panel',
     founderLogin: 'Founder sign-in',
     reportsTitle: 'Reports',
@@ -651,6 +656,9 @@ const TRANSLATIONS = {
     deleteChat: 'حذف المحادثة',
     deleteChatConfirm: 'تبي تحذف هالمحادثة؟ بتنحذف الرسائل عندك، وصديقك تبقى عنده نسخته.',
     chatDeleted: 'انحذفت المحادثة',
+    unsendMessage: 'تراجع عن الإرسال',
+    unsendHint: 'اضغطي مطولاً على رسالتك عشان تتراجعين عنها',
+    unsent: 'تم التراجع عن الرسالة',
     founderPanel: 'لوحة المؤسِّسة',
     founderLogin: 'دخول المؤسِّسة',
     reportsTitle: 'البلاغات',
@@ -1511,6 +1519,9 @@ export default function App() {
   // Someone's profile card: their public posts and how many friends they have (a number only).
   const [profileView, setProfileView] = useState(null);
   const [likePop, setLikePop] = useState(null);
+  // Unsend: press and hold your own message, then it's removed for both people.
+  const [msgActionId, setMsgActionId] = useState(null);
+  const holdTimerRef = useRef(null);
   const friendsLoadedRef = useRef(false);
   const [postText, setPostText] = useState('');
   const [postMedia, setPostMedia] = useState([]); // photos or one video picked for the next post
@@ -3374,6 +3385,31 @@ Write to them like a caring friend who read their journal, in the same language 
   }, [directMessages, selectedChatFriend, user, clearedChats]);
 
   // Delete a chat for me: hides every message so far (the friend keeps their copy).
+  const unsendMessage = async (msg) => {
+    setMsgActionId(null);
+    if (!user || msg?.senderUid !== user.uid) return;
+    try {
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'direct_messages', msg.id));
+      showToast(t.unsent);
+    } catch (err) {
+      console.error('Unsend error:', err);
+      showToast(lang === 'ar' ? 'ما قدرت أتراجع عن الرسالة، جربي مرة ثانية' : "Couldn't unsend, try again");
+    }
+  };
+  const holdToAct = (msg) => {
+    const start = () => {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = setTimeout(() => setMsgActionId(msg.id), 450);
+    };
+    const cancel = () => clearTimeout(holdTimerRef.current);
+    return {
+      onTouchStart: start, onTouchEnd: cancel, onTouchMove: cancel, onTouchCancel: cancel,
+      onMouseDown: start, onMouseUp: cancel, onMouseLeave: cancel,
+      onContextMenu: (e) => { e.preventDefault(); setMsgActionId(msg.id); },
+      style: { WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }
+    };
+  };
+
   const handleDeleteChat = async (friend) => {
     if (!user || !friend?.uid) return;
     setChatMenuOpen(false);
@@ -5386,7 +5422,24 @@ Write to them like a caring friend who read their journal, in the same language 
                       <div className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${sameAsPrev ? 'mt-1' : 'mt-4'}`}>
                         {!mine && cat}
                         <div className={`flex flex-col max-w-[72%] ${mine ? 'items-end' : 'items-start'}`}>
-                          {body}
+                          {mine ? <div {...holdToAct(m)}>{body}</div> : body}
+                          <AnimatePresence>
+                            {mine && msgActionId === m.id && (
+                              <MotionDiv
+                                key="unsend"
+                                initial={{ opacity: 0, scale: 0.9, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }}
+                                transition={{ duration: 0.15 }}
+                                className="cat-drawer mt-1.5 flex text-sm overflow-hidden"
+                              >
+                                <button type="button" onClick={() => unsendMessage(m)} className="flex items-center gap-1.5 px-3 py-2 text-rose-500 font-bold">
+                                  <Trash2 className="w-4 h-4" />{t.unsendMessage}
+                                </button>
+                                <button type="button" onClick={() => setMsgActionId(null)} className="px-3 py-2 border-s-2" style={{ borderColor: 'var(--ink)' }}>
+                                  <X className="w-4 h-4" />
+                                </button>
+                              </MotionDiv>
+                            )}
+                          </AnimatePresence>
                           {m.createdAt && (
                             <span className="text-[10px] mt-0.5 px-1 opacity-60 flex items-center gap-1">
                               {formatDmTime(m.createdAt)}
