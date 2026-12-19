@@ -3634,6 +3634,35 @@ Write to them like a caring friend who read their journal, in the same language 
     if (activeTab === 'timeline') setDmShowAdd(false);
   }, [activeTab]);
 
+  // Verification: verified accounts vouch for their friends. A verified account keeps
+  // the list of its friends' uids on its own directory card (verifiedFriends); everyone
+  // who reads the directory then shows the blue check for those friends too.
+  const verifiedCodeSet = useMemo(() => {
+    const set = new Set(VERIFIED_USERNAMES);
+    const byId = new Map(userDirectory.map(d => [d.id, d]));
+    for (const d of userDirectory) {
+      if (!VERIFIED_USERNAMES.includes(String(d.friendCode || '').toUpperCase())) continue;
+      for (const fid of d.verifiedFriends || []) {
+        const fc = byId.get(fid)?.friendCode;
+        if (fc) set.add(String(fc).toUpperCase());
+      }
+    }
+    return set;
+  }, [userDirectory]);
+  // eslint-disable-next-line no-shadow
+  const isVerifiedCode = (code) => !!code && verifiedCodeSet.has(String(code).toUpperCase());
+
+  useEffect(() => {
+    if (!user || !friendsLoadedRef.current) return;
+    if (!VERIFIED_USERNAMES.includes(String(profile.friendCode || '').toUpperCase())) return;
+    const ids = [...new Set(friends.map(f => f.uid || f.id).filter(Boolean))].sort();
+    const mine = userDirectory.find(d => d.id === user.uid);
+    const current = [...(mine?.verifiedFriends || [])].sort();
+    if (JSON.stringify(ids) === JSON.stringify(current)) return;
+    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', user.uid), { verifiedFriends: ids }, { merge: true })
+      .catch(console.error);
+  }, [friends, profile.friendCode, user, userDirectory]);
+
   const openUserProfile = async (uid, entry) => {
     if (!uid) return;
     setPostMenuId(null);
