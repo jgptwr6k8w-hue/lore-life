@@ -113,7 +113,8 @@
   border-radius: 20px 24px 22px 18px;
   color: var(--ink);
 }
-.cat-bubble.mine { background-color: #ffe8f0; }
+/* My messages: Lore's colour with white text, so they never look like the friend's. */
+.cat-bubble.mine { background-color: var(--accent, #7c6cf0); background-image: none; color: #fff; }
 .cat-bubble.cat-media { padding: 6px; background-image: none; }
 /* Speech-bubble tail: a small rotated square peeking out on one side */
 .cat-bubble.tail-left::after,

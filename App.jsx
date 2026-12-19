@@ -3410,6 +3410,11 @@ Write to them like a caring friend who read their journal, in the same language 
     };
   };
 
+  // The friend's own photo in the open chat, so it's clear whose messages are whose.
+  const chatFriendAvatar = selectedChatFriend
+    ? (userDirectory.find(d => d.id === selectedChatFriend.uid)?.avatar || selectedChatFriend.avatar || '')
+    : '';
+
   const handleDeleteChat = async (friend) => {
     if (!user || !friend?.uid) return;
     setChatMenuOpen(false);
@@ -5362,9 +5367,12 @@ Write to them like a caring friend who read their journal, in the same language 
                     (next.createdAt && m.createdAt && new Date(next.createdAt).toDateString() !== new Date(m.createdAt).toDateString());
                   // Visual side of the tail: friend's bubbles sit on the reading-start side.
                   const tailSide = mine ? (isRTL ? 'left' : 'right') : (isRTL ? 'right' : 'left');
-                  const cat = (
-                    <div className="w-11 shrink-0 flex justify-center">
-                      {lastOfGroup && <CatFace size={44} variant={mine ? catVariantFor(user?.uid) : catVariantFor(selectedChatFriend.uid)} />}
+                  // Only the friend's side gets a face (their photo, or their cat), like WhatsApp.
+                  const cat = mine ? null : (
+                    <div className="w-10 shrink-0 flex justify-center">
+                      {lastOfGroup && (chatFriendAvatar
+                        ? <img src={chatFriendAvatar} alt="" className="w-9 h-9 rounded-full object-cover border-2" style={{ borderColor: 'var(--ink)' }} />
+                        : <CatFace size={40} variant={catVariantFor(selectedChatFriend.uid)} />)}
                     </div>
                   );
                   let body;
@@ -5422,6 +5430,9 @@ Write to them like a caring friend who read their journal, in the same language 
                       <div className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'} ${sameAsPrev ? 'mt-1' : 'mt-4'}`}>
                         {!mine && cat}
                         <div className={`flex flex-col max-w-[72%] ${mine ? 'items-end' : 'items-start'}`}>
+                          {!mine && !sameAsPrev && (
+                            <span dir="auto" className="text-[11px] font-bold mb-1 px-1 opacity-70">{selectedChatFriend.displayName}</span>
+                          )}
                           {mine ? <div {...holdToAct(m)}>{body}</div> : body}
                           <AnimatePresence>
                             {mine && msgActionId === m.id && (
@@ -5454,7 +5465,6 @@ Write to them like a caring friend who read their journal, in the same language 
                             </span>
                           )}
                         </div>
-                        {mine && cat}
                       </div>
                     </React.Fragment>
                   );
