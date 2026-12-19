@@ -1537,8 +1537,32 @@ function LiveCanvas({ kind, full = false }) {
   return <canvas ref={ref} className="lore-live-canvas" aria-hidden="true" />;
 }
 
+function SheepIcon({ size = 34 }) {
+  return (
+    <svg width={size} height={size * 0.8} viewBox="0 0 50 40" aria-hidden="true">
+      <g fill="#3b3346">
+        <rect x="14" y="27" width="3.2" height="10" rx="1.6" />
+        <rect x="21" y="28" width="3.2" height="10" rx="1.6" />
+        <rect x="29" y="28" width="3.2" height="10" rx="1.6" />
+        <rect x="36" y="27" width="3.2" height="10" rx="1.6" />
+      </g>
+      <g fill="#ffffff" stroke="#d9d4e3" strokeWidth="0.8">
+        <circle cx="18" cy="18" r="8" /><circle cx="26" cy="14" r="8.5" /><circle cx="34" cy="17" r="8" />
+        <circle cx="21" cy="24" r="7.5" /><circle cx="31" cy="24" r="7.5" /><circle cx="38" cy="22" r="6" />
+      </g>
+      <ellipse cx="10" cy="19" rx="6.2" ry="7" fill="#3b3346" />
+      <ellipse cx="6.5" cy="14" rx="3" ry="1.6" fill="#3b3346" transform="rotate(-25 6.5 14)" />
+      <circle cx="8.3" cy="18" r="1.1" fill="#fff" />
+      <circle cx="12" cy="13" r="3" fill="#ffffff" stroke="#d9d4e3" strokeWidth="0.6" />
+    </svg>
+  );
+}
+
 function ProfileFx({ effect, sleeping, full = false }) {
-  const fx = COVER_EFFECTS.includes(effect) ? effect : 'none';
+  let fx = COVER_EFFECTS.includes(effect) ? effect : 'none';
+  // Over the whole page only rain and snow fall, behind the content.
+  // The sea and the sleeping sheep stay in the header.
+  if (full) { if (fx === 'sea') fx = 'none'; sleeping = false; }
   if (fx === 'none' && !sleeping) return null;
   const count = fx === 'rain' ? (full ? 70 : 34) : 0;
   const drops = Array.from({ length: count }, (_, i) => i);
@@ -1552,7 +1576,7 @@ function ProfileFx({ effect, sleeping, full = false }) {
         <>
           <span className="lore-zzz">Zzz</span>
           {[0, 1, 2].map(i => (
-            <span key={i} className="lore-sheep" style={{ animationDelay: `${-i * 2.2}s` }}><span>🐑</span></span>
+            <span key={i} className="lore-sheep" style={{ animationDelay: `${-i * 2.2}s` }}><span><SheepIcon /></span></span>
           ))}
         </>
       )}
@@ -1566,7 +1590,7 @@ function ProfileCover({ cover, effect, sleeping, height = 144, withFx = true }) 
     : fx === 'snow' ? 'linear-gradient(180deg, #7f93ae 0%, #a9b9cf 55%, #d9e2ee 100%)'
     : fx === 'sea' ? 'linear-gradient(180deg, #bfe6fb 0%, #8fd0f2 45%, #6cb8e6 100%)'
     : sleeping ? 'linear-gradient(180deg, #1f2547, #3d3f78)'
-    : 'linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 35%, #fff))';
+    : 'radial-gradient(120% 90% at 85% 10%, color-mix(in srgb, var(--accent) 35%, #fff) 0%, transparent 55%), radial-gradient(90% 80% at 10% 100%, color-mix(in srgb, var(--accent) 70%, #000) 0%, transparent 60%), var(--accent)';
   return (
     <div className="lore-cover" style={{ height, background: img ? `center / cover no-repeat url("${img}")` : base }}>
       {withFx && <ProfileFx effect={fx} sleeping={sleeping} />}
@@ -1853,15 +1877,11 @@ export default function App() {
   const remindersAnnounced = useRef(false);
   useEffect(() => {
     if (!isNative || !user) return;
-    const handle = setTimeout(async () => {
-      const res = await syncScheduleReminders(schedule, { title: 'Lore' });
-      if (res.scheduled > 0 && !remindersAnnounced.current) {
-        remindersAnnounced.current = true;
-        showToast(t.remindersOn);
-      }
-    }, 800);
+    // Appointments are gone from Lore, so stop any reminders the phone still
+    // holds for them. The saved appointments themselves stay in the account.
+    const handle = setTimeout(() => { syncScheduleReminders([], { askPermission: false }).catch(() => {}); }, 800);
     return () => clearTimeout(handle);
-  }, [schedule, user]);
+  }, [user]);
 
   // Push notifications for new messages (iPhone app): save this phone's token
   // so friends' messages can alert it, and open the chat when one is tapped.
@@ -4492,96 +4512,8 @@ Write to them like a caring friend who read their journal, in the same language 
                 <p dir="auto" className="text-sm leading-relaxed" style={{ color: currentTheme.muted }}>{t.atharBody}</p>
               </div>
 
-              {/* Two Column Secretary Grid: Appointments/Reminders + Long-Term Goals */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Upcoming Appointments & Secretary Reminders */}
-                <div className="p-6 rounded-3xl border space-y-4" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-lg flex items-center gap-2">
-                      <Clock className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                      <span>{t.appointmentsAgenda}</span>
-                    </h3>
-                  </div>
-
-                  <form onSubmit={addScheduleItem} className="space-y-2">
-                    <div className="flex items-stretch gap-2">
-                      <input
-                        type="text"
-                        placeholder={t.addAppointmentPlaceholder}
-                        value={newSchedSubject}
-                        onChange={(e) => setNewSchedSubject(e.target.value)}
-                        className="flex-1 min-w-0 px-3 py-2 rounded-xl border text-xs outline-none"
-                        style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                      />
-                      <button
-                        type="submit"
-                        aria-label={t.addBtn}
-                        className="w-10 shrink-0 flex items-center justify-center rounded-xl text-white"
-                        style={{ backgroundColor: 'var(--accent)' }}
-                      >
-                        <Plus className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="min-w-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border text-[11px]" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.muted }}>
-                        <Calendar className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
-                        <span className="shrink-0">{t.apptDate}</span>
-                        <input
-                          type="date"
-                          value={newSchedDate}
-                          onChange={(e) => setNewSchedDate(e.target.value)}
-                          aria-label={t.apptDate}
-                          className="flex-1 min-w-0 bg-transparent outline-none text-[11px]"
-                          style={{ color: currentTheme.text }}
-                        />
-                      </label>
-                      <label className="min-w-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border text-[11px]" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.muted }}>
-                        <Clock className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
-                        <span className="shrink-0">{t.apptTime}</span>
-                        <input
-                          type="time"
-                          value={newSchedTime}
-                          onChange={(e) => setNewSchedTime(e.target.value)}
-                          aria-label={t.apptTime}
-                          className="flex-1 min-w-0 bg-transparent outline-none text-[11px]"
-                          style={{ color: currentTheme.text }}
-                        />
-                      </label>
-                    </div>
-                  </form>
-
-                  <div className="space-y-2.5 max-h-64 overflow-y-auto">
-                    {schedule.length === 0  ? null : (
-                      schedule
-                        .filter(item => !item.date || item.date >= todayYmd())
-                        .sort((a, b) => `${a.date || '0000'}${a.time || ''}`.localeCompare(`${b.date || '0000'}${b.time || ''}`))
-                        .map(item => (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between p-3 rounded-2xl border"
-                          style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                        >
-                          <div className="flex items-center gap-3">
-                            <span className="px-2.5 py-1 rounded-lg text-xs font-bold text-white" style={{ backgroundColor: 'var(--accent)' }}>
-                              {item.time}
-                            </span>
-                            <div>
-                              <p className="text-sm font-medium">{item.subject}</p>
-                              <p className="text-[11px]" style={{ color: currentTheme.muted }}>{apptDayLabel(item.date)}</p>
-                            </div>
-                          </div>
-                          <button
-                            onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'schedule', item.id))}
-                            className="p-1.5 text-rose-400 hover:opacity-75"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
+              {/* Long-term goals (appointments were removed from Lore on Dec 19, 2026; saved data is kept) */}
+              <div className="grid grid-cols-1 gap-6">
                 {/* Life Goals & Progress Tracker */}
                 <div className="p-6 rounded-3xl border space-y-4" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
                   <div className="flex items-center justify-between">
@@ -5131,12 +5063,12 @@ Write to them like a caring friend who read their journal, in the same language 
                       </div>
                     </div>
 
-                    <div className="max-w-xl mx-auto pb-[calc(2rem+env(safe-area-inset-bottom))]">
+                    <div className="relative z-[1] max-w-xl mx-auto pb-[calc(2rem+env(safe-area-inset-bottom))]">
                       {/* Cover + avatar */}
-                      <ProfileCover cover={pv.cover} effect={pv.coverEffect} sleeping={pv.sleeping} height={150} withFx={false} />
-                      <div className="px-4">
+                      <ProfileCover cover={pv.cover} effect={pv.coverEffect} sleeping={pv.sleeping} height={170} />
+                      <div className="px-4 relative z-[2]">
                         <div className="flex items-end justify-between -mt-12">
-                          <div className="rounded-full p-1" style={{ backgroundColor: currentTheme.bg }}>
+                          <div className="rounded-full p-1 shadow-md" style={{ backgroundColor: currentTheme.bg }}>
                             {renderDmAvatar({ avatar: pv.avatar, displayName: pv.displayName }, 92)}
                           </div>
                         </div>

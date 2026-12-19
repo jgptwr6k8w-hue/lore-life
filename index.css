@@ -209,7 +209,7 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 /* ===================================================================== */
 .lore-cover { position: relative; overflow: hidden; }
 .lore-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.lore-fx-full { position: fixed; z-index: 30; }
+.lore-fx-full { position: fixed; z-index: 0; opacity: .75; }
 .lore-fx-rain i { position: absolute; top: -24px; width: 1.5px; height: 20px; border-radius: 2px;
   background: linear-gradient(transparent, rgba(120,150,200,.75)); animation: lore-rain linear infinite; }
 .lore-cover .lore-fx-rain i { background: linear-gradient(transparent, rgba(255,255,255,.85)); }
@@ -231,12 +231,12 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 .lore-fx-full .lore-wave path { fill: rgba(74,163,216,.28); }
 .lore-fx-full .lore-wave-front path { fill: rgba(74,163,216,.42); }
 @keyframes lore-wave { to { transform: translateX(-50%); } }
-.lore-sheep { position: absolute; bottom: 10px; left: -12%; font-size: 26px; animation: lore-sheep-walk 6.6s linear infinite; }
+.lore-sheep { position: absolute; bottom: 6px; left: -14%; line-height: 0; animation: lore-sheep-walk 7.5s linear infinite; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
 .lore-fx-full .lore-sheep { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); font-size: 30px; animation-duration: 8s; }
 .lore-sheep > span { display: inline-block; animation: lore-sheep-hop 1.1s ease-in-out infinite; }
 @keyframes lore-sheep-walk { to { left: 108%; } }
-@keyframes lore-sheep-hop { 0%, 100% { transform: translateY(0) scaleX(-1); } 50% { transform: translateY(-22px) scaleX(-1); } }
-.lore-zzz { position: absolute; top: 12px; inset-inline-end: 16px; color: #fff; font-weight: 800; font-size: 18px;
+@keyframes lore-sheep-hop { 0%, 100% { transform: translateY(0) scaleX(-1); } 45%, 55% { transform: translateY(-26px) scaleX(-1); } }
+.lore-zzz { position: absolute; top: 14px; right: 18px; color: #fff; font-weight: 800; font-size: 18px;
   text-shadow: 0 1px 3px rgba(0,0,0,.35); animation: lore-zzz 2.4s ease-in-out infinite; }
 .lore-fx-full .lore-zzz { top: auto; bottom: calc(60px + env(safe-area-inset-bottom, 0px)); color: #6b6fb5; text-shadow: none; }
 @keyframes lore-zzz { 0%, 100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-6px); opacity: 1; } }
