@@ -30,6 +30,7 @@ import { addDoc, setDoc, updateDoc, deleteDoc } from './firestoreOffline.js';
 import { auth, db, appId } from './firebase.js';
 import { prepareMedia, uploadMedia, deletePostMedia, MAX_PHOTOS } from './media.js';
 import { hasOffensiveWords } from './moderation.js';
+import { m, AnimatePresence } from 'motion/react';
 
 // Photo and video posting shows once media storage is switched on (VITE_MEDIA_ENABLED=true on Vercel).
 const MEDIA_ENABLED = import.meta.env.VITE_MEDIA_ENABLED === 'true';
@@ -1499,6 +1500,7 @@ export default function App() {
   const [dmShowAdd, setDmShowAdd] = useState(false);
   // Someone's profile card: their public posts and how many friends they have (a number only).
   const [profileView, setProfileView] = useState(null);
+  const [likePop, setLikePop] = useState(null);
   const friendsLoadedRef = useRef(false);
   const [postText, setPostText] = useState('');
   const [postMedia, setPostMedia] = useState([]); // photos or one video picked for the next post
@@ -4674,9 +4676,17 @@ Write to them like a caring friend who read their journal, in the same language 
               </form>
 
               {/* Where to post: shown when Post is pressed */}
+              <AnimatePresence>
               {audienceSheetOpen && (
-                <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/40" onClick={() => setAudienceSheetOpen(false)}>
-                  <div
+                <m.div
+                  key="audience-sheet"
+                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
+                  className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/40"
+                  onClick={() => setAudienceSheetOpen(false)}
+                >
+                  <m.div
+                    initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+                    transition={{ type: 'spring', damping: 32, stiffness: 340 }}
                     className="w-full sm:max-w-sm m-0 sm:m-4 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] rounded-t-3xl sm:rounded-3xl space-y-2"
                     style={{ backgroundColor: currentTheme.surface, color: currentTheme.text }}
                     onClick={(ev) => ev.stopPropagation()}
@@ -4706,19 +4716,28 @@ Write to them like a caring friend who read their journal, in the same language 
                     <button type="button" onClick={() => setAudienceSheetOpen(false)} className="w-full py-2.5 text-sm font-semibold" style={{ color: currentTheme.muted }}>
                       {lang === 'ar' ? 'إلغاء' : 'Cancel'}
                     </button>
-                  </div>
-                </div>
+                  </m.div>
+                </m.div>
               )}
+              </AnimatePresence>
 
               {/* Someone's profile: their card, friend count (number only) and public posts */}
+              <AnimatePresence>
               {profileView && (() => {
                 const pv = profileView;
                 const isMe = pv.uid === user?.uid;
                 const isFriend = friends.some(f => (f.uid || f.id) === pv.uid);
                 const blocked = blockedUidSet.has(pv.uid);
                 return (
-                  <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/40" onClick={() => setProfileView(null)}>
-                    <div
+                  <m.div
+                    key="profile-sheet"
+                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
+                    className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/40"
+                    onClick={() => setProfileView(null)}
+                  >
+                    <m.div
+                      initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+                      transition={{ type: 'spring', damping: 32, stiffness: 320 }}
                       className="w-full sm:max-w-md max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl pb-[calc(1rem+env(safe-area-inset-bottom))]"
                       style={{ backgroundColor: currentTheme.surface, color: currentTheme.text }}
                       onClick={(ev) => ev.stopPropagation()}
@@ -4784,10 +4803,11 @@ Write to them like a caring friend who read their journal, in the same language 
                           </div>
                         )}
                       </div>
-                    </div>
-                  </div>
+                    </m.div>
+                  </m.div>
                 );
               })()}
+              </AnimatePresence>
 
               {/* Feed */}
               {feedPosts.length > 0 && <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
@@ -4799,7 +4819,14 @@ Write to them like a caring friend who read their journal, in the same language 
                   const isGoal = entry.kind === 'goal';
                   const open = !!openThreads[entry.id];
                   return (
-                    <article key={entry.id} className="px-4 py-3.5" style={{ borderTop: idx ? `1px solid ${currentTheme.border}` : 'none' }}>
+                    <m.article
+                      key={entry.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.28, ease: 'easeOut' }}
+                      className="px-4 py-3.5"
+                      style={{ borderTop: idx ? `1px solid ${currentTheme.border}` : 'none' }}
+                    >
                       <div className="flex gap-3">
                         <button type="button" onClick={() => openUserProfile(entry.authorUid, entry)} className="self-start shrink-0" aria-label={entry.authorName}>
                           {renderDmAvatar({ avatar: entry.authorAvatar, displayName: entry.authorName }, 42)}
@@ -4890,10 +4917,21 @@ Write to them like a caring friend who read their journal, in the same language 
                               <MessageCircle className="w-[18px] h-[18px]" />
                               <span>{comments.length || ''}</span>
                             </button>
-                            <button onClick={() => toggleLikePublicDiary(entry)} className="flex items-center gap-1.5 text-xs" style={liked ? { color: '#f91880' } : undefined}>
-                              <Heart className="w-[18px] h-[18px]" fill={liked ? '#f91880' : 'none'} />
+                            <m.button
+                              whileTap={{ scale: 0.85 }}
+                              onClick={() => { if (!liked) { setLikePop(entry.id); setTimeout(() => setLikePop(v => (v === entry.id ? null : v)), 450); } toggleLikePublicDiary(entry); }}
+                              className="flex items-center gap-1.5 text-xs"
+                              style={liked ? { color: '#f91880' } : undefined}
+                            >
+                              <m.span
+                                className="inline-flex"
+                                animate={likePop === entry.id ? { scale: [1, 1.45, 0.9, 1] } : { scale: 1 }}
+                                transition={{ duration: 0.42, ease: 'easeOut' }}
+                              >
+                                <Heart className="w-[18px] h-[18px]" fill={liked ? '#f91880' : 'none'} />
+                              </m.span>
                               <span>{likes.length || ''}</span>
-                            </button>
+                            </m.button>
                           </div>
 
                           {/* Replies */}
@@ -4936,7 +4974,7 @@ Write to them like a caring friend who read their journal, in the same language 
                           )}
                         </div>
                       </div>
-                    </article>
+                    </m.article>
                   );
                 })}
               </div>}

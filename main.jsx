@@ -53,10 +53,16 @@ if (missing.length) {
   );
 } else {
   import('./errorLog.js').then((m) => m.installErrorLogging()).catch(() => {});
-  import('./App.jsx').then(({ default: App }) => {
+  // Motion (motion.dev) for small animations: only its light DOM features are loaded,
+  // and phones set to "Reduce Motion" get no movement.
+  Promise.all([import('./App.jsx'), import('motion/react')]).then(([{ default: App }, { LazyMotion, MotionConfig, domAnimation }]) => {
     root.render(
       <React.StrictMode>
-        <App />
+        <LazyMotion features={domAnimation} strict>
+          <MotionConfig reducedMotion="user">
+            <App />
+          </MotionConfig>
+        </LazyMotion>
       </React.StrictMode>
     );
   });
