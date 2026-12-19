@@ -307,6 +307,7 @@ const TRANSLATIONS = {
     goalJoinToComment: 'Add the goal to comment',
     goalNeedTitle: 'Write the goal, or turn Goal off to post a normal entry',
     goalShared: 'Goal shared',
+    goalFriendsOnly: 'Goals are shared with friends only for now',
     coverTitle: 'Profile header',
     coverUpload: 'Add a picture',
     coverRemove: 'Remove picture',
@@ -655,6 +656,7 @@ const TRANSLATIONS = {
     goalJoinToComment: 'أضيفي الهدف عشان تعلقين',
     goalNeedTitle: 'اكتبي اسم الهدف، أو طفّي "هدف" عشان تنشرينها يومية عادية',
     goalShared: 'انشارك الهدف',
+    goalFriendsOnly: 'الأهداف تنشارك مع الأصدقاء بس حالياً',
     coverTitle: 'هيدر الحساب',
     coverUpload: 'إضافة صورة',
     coverRemove: 'إزالة الصورة',
@@ -1420,6 +1422,9 @@ const catVariantFor = (uid = '') => {
 // asleep) are drawn by ProfileFx, inside the header or over the whole profile.
 const COVER_URL_RE = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/posts\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/;
 const COVER_EFFECTS = ['none', 'rain', 'snow', 'sea'];
+// Shared goals go to friends only for now. Public goals are switched off, not
+// removed: set this to true to bring them back (rules and data still support it).
+const GOAL_PUBLIC_ENABLED = false;
 // Snow and sea drawn on a canvas, so they look real: flakes at different depths
 // that drift and sway, and layered waves with foam and sparkles. Pauses when the
 // app is hidden; phones set to Reduce Motion get one still frame.
@@ -2551,6 +2556,7 @@ export default function App() {
     if (!user || !post?.id) return;
     setGoalJoinFor(null);
     if (myGoalFor(post.id)) { showToast(t.goalJoined); return; }
+    if (post.audience === 'public' && !GOAL_PUBLIC_ENABLED) return;
     const now = Date.now();
     try {
       await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', post.id, 'members', user.uid), {
@@ -2621,6 +2627,7 @@ export default function App() {
   const shareGoal = async (g, audience) => {
     setGoalShareFor(null);
     if (!user || !g?.id || g.communityId) return;
+    if (audience === 'public' && !GOAL_PUBLIC_ENABLED) return;
     if (hasOffensiveWords(g.title)) { showToast(t.offensiveBlocked); return; }
     const now = Date.now();
     try {
@@ -3099,6 +3106,7 @@ export default function App() {
     if (!isGoal && !postText.trim() && !postMedia.length && !diaryArtwork && !diaryPhoto) return;
     const onlyMe = audience === 'private';
     if (onlyMe && isGoal) { showToast(t.goalNotPrivate); return; }
+    if (isGoal && audience === 'public' && !GOAL_PUBLIC_ENABLED) { showToast(t.goalFriendsOnly); return; }
     if (onlyMe && postMedia.length) { showToast(t.mediaNotPrivate); return; }
     setPostAudience(audience);
     if (!onlyMe && hasOffensiveWords(`${postText} ${isGoal ? postGoalTitle : ''}`)) { showToast(t.offensiveBlocked); return; }
@@ -4481,7 +4489,7 @@ Write to them like a caring friend who read their journal, in the same language 
                       ))}
                     </div>
                     <p className="text-xs mt-1.5" style={{ color: currentTheme.muted }}>{t.goalMembers(members.length)}</p>
-                    {post && !joined && !isAuthor && (
+                    {post && !joined && !isAuthor && (GOAL_PUBLIC_ENABLED || post.audience !== 'public') && (
                       <button type="button" onClick={() => { setGoalJoinDeadline(''); setGoalJoinFor(post); }} className="mt-4 w-full py-3 rounded-2xl text-sm font-bold text-white flex items-center justify-center gap-1.5" style={{ backgroundColor: 'var(--accent)' }}>
                         <Plus className="w-4 h-4" />{t.goalJoin}
                       </button>
@@ -4662,7 +4670,7 @@ Write to them like a caring friend who read their journal, in the same language 
             onClick={(ev) => ev.stopPropagation()}
           >
             <p className="text-base font-bold text-center pb-1">{t.goalShareTitle}</p>
-            {[{ id: 'public', icon: Globe, label: t.audiencePublic }, { id: 'friends', icon: Users, label: t.audienceFriends }].map(opt => {
+            {[{ id: 'public', icon: Globe, label: t.audiencePublic }, { id: 'friends', icon: Users, label: t.audienceFriends }].filter(opt => GOAL_PUBLIC_ENABLED || opt.id !== 'public').map(opt => {
               const AIcon = opt.icon;
               return (
                 <button key={opt.id} type="button" onClick={() => shareGoal(goalShareFor, opt.id)} className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[15px] font-bold" style={{ backgroundColor: currentTheme.surface2 }}>
@@ -5704,7 +5712,9 @@ Write to them like a caring friend who read their journal, in the same language 
                       { id: 'private', icon: Lock, label: t.audiencePrivate }
                     ].map(opt => {
                       const AIcon = opt.icon;
-                      const off = opt.id === 'private' && ((postMode === 'goal' && !!postGoalTitle.trim()) || postMedia.length > 0);
+                      const goalOn = postMode === 'goal' && !!postGoalTitle.trim();
+                      const off = (opt.id === 'private' && (goalOn || postMedia.length > 0))
+                        || (opt.id === 'public' && goalOn && !GOAL_PUBLIC_ENABLED);
                       return (
                         <button
                           key={opt.id}
@@ -5833,7 +5843,7 @@ Write to them like a caring friend who read their journal, in the same language 
                                         >
                                           {(linked.progress || 0) >= 100 ? '✓' : t.goalStep}
                                         </m.button>
-                                      ) : !mineEntry && (
+                                      ) : !mineEntry && (GOAL_PUBLIC_ENABLED || entry.audience !== 'public') && (
                                         <button type="button" onClick={() => { setGoalJoinDeadline(''); setGoalJoinFor(entry); }} className="px-3 py-1.5 rounded-full text-xs font-bold text-white flex items-center gap-1" style={{ backgroundColor: 'var(--accent)' }}>
                                           <Plus className="w-3.5 h-3.5" />{t.goalJoin}
                                         </button>
