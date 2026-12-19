@@ -1,0 +1,9 @@
+# Firebase web config keys (VITE_FIREBASE_*) are public client identifiers by design
+# (security comes from firestore.rules), so they are not treated as leaks.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public Firebase web config"
+regexes = ['''VITE_FIREBASE_[A-Z_]+''']
+paths = ['''\.env\.example''']

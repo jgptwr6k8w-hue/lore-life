@@ -24,7 +24,8 @@ import {
   query,
   where,
   orderBy,
-  limit
+  limit,
+  documentId
 } from 'firebase/firestore';
 import { addDoc, setDoc, updateDoc, deleteDoc } from './firestoreOffline.js';
 import { auth, db, appId } from './firebase.js';
@@ -2198,12 +2199,10 @@ export default function App() {
       }
     }, (err) => console.error('Profile sync error:', err));
 
-    // Public User Directory (for real-time Friend Code uniqueness check & search)
-    const unsubDir = onSnapshot(
-      collection(db, 'artifacts', appId, 'public', 'data', 'user_directory'),
-      (snap) => setUserDirectory(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
-      (err) => console.error('Directory sync error:', err)
-    );
+    // The user directory is no longer streamed whole (that does not scale past a few
+    // thousand accounts). Only the cards this screen needs are loaded: see the
+    // "Scoped directory" effects further down.
+    const unsubDir = () => {};
 
     // Tasks
     const unsubTasks = onSnapshot(
@@ -2514,6 +2513,117 @@ export default function App() {
     }
   };
 
+  // ==========================================================================
+  // Scoped directory: load only the cards we need (me, friends, people on screen,
+  // verified accounts, search results) instead of every account in the app.
+  // ==========================================================================
+  const [dirCards, setDirCards] = useState({}); // uid -> card (live listeners)
+  const [dirSearchCards, setDirSearchCards] = useState({}); // uid -> card (one-off searches)
+  const [extraDirUids, setExtraDirUids] = useState([]);
+  const needDirUids = (uids) => setExtraDirUids(prev => {
+    const add = (uids || []).filter(u => u && !prev.includes(u));
+    return add.length ? [...prev, ...add].slice(-300) : prev;
+  });
+  const dirUidsKey = useMemo(() => {
+    if (!user) return '';
+    const set = new Set([user.uid, ...extraDirUids]);
+    for (const f of friends) if (f.uid || f.id) set.add(f.uid || f.id);
+    for (const p of publicDiaries) {
+      if (p.authorUid) set.add(p.authorUid);
+      for (const c of (Array.isArray(p.comments) ? p.comments : [])) if (c.authorUid) set.add(c.authorUid);
+    }
+    for (const mb of goalMembers) if (mb.uid) set.add(mb.uid);
+    return [...set].sort().join(',');
+  }, [user, friends, extraDirUids, publicDiaries, goalMembers]);
+
+  useEffect(() => {
+    if (!user || !dirUidsKey) { setDirCards({}); return; }
+    const uids = dirUidsKey.split(',');
+    const ref = collection(db, 'artifacts', appId, 'public', 'data', 'user_directory');
+    const chunks = [];
+    for (let i = 0; i < uids.length; i += 30) chunks.push(uids.slice(i, i + 30));
+    const unsubs = chunks.map(chunk => onSnapshot(
+      query(ref, where(documentId(), 'in', chunk)),
+      (snap) => setDirCards(prev => {
+        const next = { ...prev };
+        for (const id of chunk) delete next[id];
+        snap.docs.forEach(d => { next[d.id] = { id: d.id, ...d.data() }; });
+        return next;
+      }),
+      (err) => console.error('Directory sync error:', err)
+    ));
+    // Verified accounts (their verifiedFriends list decides who else gets the badge).
+    const variants = [...new Set(VERIFIED_USERNAMES.flatMap(v => [v, v.toLowerCase()]))].slice(0, 30);
+    unsubs.push(onSnapshot(
+      query(ref, where('friendCode', 'in', variants)),
+      (snap) => setDirCards(prev => {
+        const next = { ...prev };
+        snap.docs.forEach(d => { next[d.id] = { id: d.id, ...d.data() }; });
+        return next;
+      }),
+      (err) => console.error('Verified sync error:', err)
+    ));
+    return () => unsubs.forEach(u => u());
+  }, [user, dirUidsKey]);
+
+  useEffect(() => {
+    const merged = { ...dirSearchCards, ...dirCards };
+    setUserDirectory(Object.values(merged).map(d => ({ uid: d.uid || d.id, ...d })));
+  }, [dirCards, dirSearchCards]);
+
+  // Look up one account by username (exact), without loading the whole directory.
+  const findUserByCode = async (code) => {
+    const ref = collection(db, 'artifacts', appId, 'public', 'data', 'user_directory');
+    const variants = [...new Set([code, code.toUpperCase(), code.toLowerCase()])];
+    const snap = await getDocs(query(ref, where('friendCode', 'in', variants), limit(1)));
+    if (snap.empty) return null;
+    const d = snap.docs[0];
+    const card = { id: d.id, uid: d.data().uid || d.id, ...d.data() };
+    setDirSearchCards(prev => ({ ...prev, [d.id]: card }));
+    return card;
+  };
+
+  // Search by username or name prefix (names use the lower-case copy nameLower).
+  const [dirSearchBusy, setDirSearchBusy] = useState(false);
+  useEffect(() => {
+    const q = (dmSearch || '').trim().replace(/^@/, '');
+    if (!user || q.length < 2) return;
+    let cancelled = false;
+    const tmr = setTimeout(async () => {
+      setDirSearchBusy(true);
+      try {
+        const ref = collection(db, 'artifacts', appId, 'public', 'data', 'user_directory');
+        const up = q.toUpperCase(), low = q.toLowerCase();
+        const [a, b] = await Promise.all([
+          getDocs(query(ref, where('friendCode', '>=', up), where('friendCode', '<=', up + '\uf8ff'), limit(8))),
+          getDocs(query(ref, where('nameLower', '>=', low), where('nameLower', '<=', low + '\uf8ff'), limit(8)))
+        ]);
+        if (cancelled) return;
+        const found = {};
+        [...a.docs, ...b.docs].forEach(d => { found[d.id] = { id: d.id, uid: d.data().uid || d.id, ...d.data() }; });
+        setDirSearchCards(prev => ({ ...prev, ...found }));
+      } catch (err) {
+        console.error('Directory search error:', err);
+      } finally {
+        if (!cancelled) setDirSearchBusy(false);
+      }
+    }, 300);
+    return () => { cancelled = true; clearTimeout(tmr); };
+  }, [dmSearch, user]);
+
+  // Keep a lower-case copy of my name on my card so others can find me by name.
+  useEffect(() => {
+    if (!user) return;
+    const mine = dirCards[user.uid];
+    if (!mine?.displayName) return;
+    const low = mine.displayName.trim().toLowerCase();
+    if (mine.nameLower === low) return;
+    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', user.uid), { nameLower: low }, { merge: true }).catch(() => {});
+  }, [dirCards, user]);
+
+  // Username availability: asked of the server instead of scanning every account.
+  const [codeTakenBy, setCodeTakenBy] = useState({}); // CODE -> true/false
+
   const sanitizedCustomCode = customCodeInput.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '');
   const codeValidationStatus = useMemo(() => {
     if (!sanitizedCustomCode || sanitizedCustomCode.length < 3 || sanitizedCustomCode.length > 16) {
@@ -2522,16 +2632,31 @@ export default function App() {
     if (sanitizedCustomCode === (profile.friendCode || '').toUpperCase()) {
       return 'current';
     }
-    const taken = userDirectory.some(
-      u => u.uid !== user?.uid && (u.friendCode || '').toUpperCase() === sanitizedCustomCode
-    );
-    return taken ? 'taken' : 'available';
-  }, [sanitizedCustomCode, profile.friendCode, userDirectory, user]);
+    const known = codeTakenBy[sanitizedCustomCode];
+    if (known === undefined) return 'checking';
+    return known ? 'taken' : 'available';
+  }, [sanitizedCustomCode, profile.friendCode, codeTakenBy]);
+
+  useEffect(() => {
+    const code = sanitizedCustomCode;
+    if (!user || !code || code.length < 3 || code.length > 16) return;
+    if (code === (profile.friendCode || '').toUpperCase() || codeTakenBy[code] !== undefined) return;
+    const tmr = setTimeout(async () => {
+      try {
+        const found = await findUserByCode(code);
+        setCodeTakenBy(prev => ({ ...prev, [code]: !!found && (found.uid || found.id) !== user.uid }));
+      } catch (err) {
+        console.error(err);
+      }
+    }, 350);
+    return () => clearTimeout(tmr);
+  }, [sanitizedCustomCode, user, profile.friendCode]);
 
   const handleClaimCustomFriendCode = async (e) => {
     if (e) e.preventDefault();
     if (!user || savingCode) return;
     if (codeValidationStatus !== 'available' && codeValidationStatus !== 'current') {
+      if (codeValidationStatus === 'checking') return;
       showToast(codeValidationStatus === 'taken' ? t.codeTaken : t.codeInvalid);
       return;
     }
@@ -3686,7 +3811,8 @@ Write to them like a caring friend who read their journal, in the same language 
       return;
     }
 
-    const found = userDirectory.find(u => (u.friendCode || '').toUpperCase() === code);
+    let found = null;
+    try { found = await findUserByCode(code); } catch (err) { console.error(err); }
     if (!found) {
       showToast(lang === 'ar' ? 'لم يتم العثور على مستخدم بهذا الكود' : 'No user found with that Friend Code');
       return;
@@ -4126,6 +4252,7 @@ Write to them like a caring friend who read their journal, in the same language 
   const openUserProfile = async (uid, entry) => {
     if (!uid) return;
     setPostMenuId(null);
+    needDirUids([uid]);
     const card = userDirectory.find(d => d.id === uid) || {};
     const base = {
       uid,
@@ -6664,7 +6791,7 @@ Write to them like a caring friend who read their journal, in the same language 
                         </div>
                         {codeChanged && (
                           <p className={`text-xs font-semibold px-1 ${codeValidationStatus === 'available' ? 'text-emerald-500' : 'text-rose-500'}`}>
-                            {codeValidationStatus === 'taken' ? t.codeTaken : codeValidationStatus === 'invalid' ? t.codeInvalid : t.codeAvailable}
+                            {codeValidationStatus === 'checking' ? '…' : codeValidationStatus === 'taken' ? t.codeTaken : codeValidationStatus === 'invalid' ? t.codeInvalid : t.codeAvailable}
                           </p>
                         )}
                       </form>
