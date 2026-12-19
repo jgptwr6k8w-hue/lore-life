@@ -4647,7 +4647,7 @@ Write to them like a caring friend who read their journal, in the same language 
                     <textarea
                       value={postText}
                       onChange={(e) => setPostText(e.target.value)}
-                      placeholder={t.composePlaceholder}
+                      aria-label={t.composePlaceholder}
                       rows={postText ? 3 : 2}
                       dir="auto"
                       className="w-full bg-transparent outline-none resize-none text-[15px] leading-relaxed"
