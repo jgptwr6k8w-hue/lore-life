@@ -36,7 +36,16 @@ function report(kind, err) {
 export function installErrorLogging() {
   if (installed || typeof window === 'undefined') return;
   installed = true;
-  window.addEventListener('error', (e) => report('error', e.error || e.message));
+  window.addEventListener('error', (e) => {
+    // "Script error." means a script from another site failed and the browser
+    // hides the details; keep where it came from so the log is still useful.
+    if (!e.error) {
+      const where = String(e.filename || '').split(/[?#]/)[0];
+      report('error', { message: e.message || 'Script error.', stack: where ? `from ${where}:${e.lineno || 0}` : 'from another site (details hidden by the browser)' });
+      return;
+    }
+    report('error', e.error);
+  });
   window.addEventListener('unhandledrejection', (e) => {
     const r = e.reason;
     // Network hiccups and permission refusals are expected, not crashes.

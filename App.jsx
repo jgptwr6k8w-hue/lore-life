@@ -2017,6 +2017,29 @@ export default function App() {
   // In an open conversation, size the chat to the part of the screen the keyboard
   // leaves visible, so the message box always sits right above the keyboard.
   const sanadOpen = activeTab === 'therapist';
+  // iPhone sometimes keeps the shorter, keyboard-sized screen after the
+  // keyboard closes, so bars pinned to the bottom (the tab bar, the chat box)
+  // stay stuck halfway up. When a text box loses focus and nothing else takes
+  // it, nudge the page so iPhone measures the full screen again.
+  useEffect(() => {
+    const isField = (el) => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    const timers = [];
+    const refit = () => {
+      if (isField(document.activeElement)) return;
+      const x = window.scrollX, y = window.scrollY;
+      window.scrollTo(x, y + 1);
+      window.scrollTo(x, y);
+      const nav = document.querySelector('.lore-bottom-nav');
+      if (nav) { nav.style.display = 'none'; void nav.offsetHeight; nav.style.display = ''; }
+      window.dispatchEvent(new window.Event('resize'));
+    };
+    const onFocusOut = (e) => {
+      if (!isField(e.target)) return;
+      [60, 350, 800].forEach(ms => timers.push(setTimeout(refit, ms)));
+    };
+    document.addEventListener('focusout', onFocusOut);
+    return () => { document.removeEventListener('focusout', onFocusOut); timers.forEach(clearTimeout); };
+  }, []);
   // The tab bar's real height, so pages pinned above it (سند) never hide under it.
   const navObserverRef = useRef(null);
   const bottomNavRef = (el) => {
@@ -2033,7 +2056,12 @@ export default function App() {
     const root = document.documentElement;
     const vv = window.visualViewport;
     const update = () => {
-      const keyboard = !!vv && window.innerHeight - vv.height > 120;
+      // The keyboard only counts while a text box has focus: iPhone sometimes
+      // reports the old, shorter height after the keyboard closes, which left the
+      // chat cut short with the page showing underneath.
+      const ae = document.activeElement;
+      const typing = !!ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
+      const keyboard = typing && !!vv && window.innerHeight - vv.height > 120;
       // With the keyboard down, pin to the very top. iPhone can leave a stale
       // offset after the keyboard closes, which pushed the chat down and left a
       // strip of the page showing above it.
@@ -2047,9 +2075,15 @@ export default function App() {
       sanadEndRef.current?.scrollIntoView({ block: 'end' });
     };
     update();
+    // iPhone settles the screen size a moment after the keyboard opens or closes,
+    // so measure again shortly after focus changes.
+    const timers = [];
+    const settle = () => { update(); [80, 250, 600].forEach(ms => timers.push(setTimeout(update, ms))); };
     vv?.addEventListener('resize', update);
     vv?.addEventListener('scroll', update);
     window.addEventListener('resize', update);
+    document.addEventListener('focusin', settle);
+    document.addEventListener('focusout', settle);
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     const oldThemeColor = themeMeta?.getAttribute('content');
     if (inConversation && themeMeta) themeMeta.setAttribute('content', '#bcd6ea');
@@ -2057,6 +2091,9 @@ export default function App() {
     const lockPage = inConversation || window.matchMedia('(max-width: 767px)').matches;
     if (lockPage) document.body.style.overflow = 'hidden';
     return () => {
+      timers.forEach(clearTimeout);
+      document.removeEventListener('focusin', settle);
+      document.removeEventListener('focusout', settle);
       vv?.removeEventListener('resize', update);
       vv?.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
@@ -6230,9 +6267,14 @@ Write to them like a caring friend who read their journal, in the same language 
                   const next = activeChatMessages[i + 1];
                   const newDay = m.createdAt && (!prev?.createdAt ||
                     new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString());
-                  const sameAsPrev = prev && prev.senderUid === m.senderUid && !newDay;
-                  const lastOfGroup = !next || next.senderUid !== m.senderUid ||
-                    (next.createdAt && m.createdAt && new Date(next.createdAt).toDateString() !== new Date(m.createdAt).toDateString());
+                  // One "group" = the same person, the same day, a few minutes apart.
+                  // Each group shows the name and face once, and the time once.
+                  const closeTo = (a, b) => !!a && !!b && a.senderUid === b.senderUid
+                    && (!a.createdAt || !b.createdAt || (
+                      new Date(a.createdAt).toDateString() === new Date(b.createdAt).toDateString()
+                      && Math.abs(b.createdAt - a.createdAt) <= 5 * 60 * 1000));
+                  const sameAsPrev = closeTo(prev, m) && !newDay;
+                  const lastOfGroup = !closeTo(m, next);
                   // Visual side of the tail: friend's bubbles sit on the reading-start side.
                   const tailSide = mine ? (isRTL ? 'left' : 'right') : (isRTL ? 'right' : 'left');
                   // Only the friend's side gets a face (their photo, or their cat), like WhatsApp.
@@ -6319,7 +6361,7 @@ Write to them like a caring friend who read their journal, in the same language 
                               </MotionDiv>
                             )}
                           </AnimatePresence>
-                          {m.createdAt && (
+                          {m.createdAt && (lastOfGroup || (mine && i === lastMineIndex)) && (
                             <span className="text-[10px] mt-0.5 px-1 opacity-60 flex items-center gap-1">
                               {formatDmTime(m.createdAt)}
                               {mine && i === lastMineIndex && (
