@@ -287,6 +287,17 @@ const TRANSLATIONS = {
     profileFriends: (n) => (n === 1 ? '1 friend' : `${n} friends`),
     profilePublicPosts: 'Public diary',
     profilePostsLabel: 'Entries',
+    coverTitle: 'Profile header',
+    coverUpload: 'Add a picture',
+    coverRemove: 'Remove picture',
+    coverEffectNone: 'None',
+    coverEffectRain: 'Rain',
+    coverEffectSnow: 'Snow',
+    coverEffectSea: 'Sea',
+    coverEffectHint: 'It moves on your profile for everyone who opens it',
+    sleepingLabel: "I'm asleep",
+    sleepingHint: 'Sheep jump on your profile while you sleep',
+    coverUploading: 'Uploading…',
     profileFriendsLabel: 'Friends',
     profileMessage: 'Message',
     profileEdit: 'Edit profile',
@@ -605,6 +616,17 @@ const TRANSLATIONS = {
     profileFriends: (n) => (n === 1 ? 'صديق واحد' : n === 2 ? 'صديقان' : n >= 3 && n <= 10 ? `${n} أصدقاء` : `${n} صديق`),
     profilePublicPosts: 'اليوميات العامة',
     profilePostsLabel: 'يوميات',
+    coverTitle: 'هيدر الحساب',
+    coverUpload: 'إضافة صورة',
+    coverRemove: 'إزالة الصورة',
+    coverEffectNone: 'بدون',
+    coverEffectRain: 'مطر',
+    coverEffectSnow: 'ثلج',
+    coverEffectSea: 'بحر',
+    coverEffectHint: 'يتحرك على حسابك لكل اللي يفتحونه',
+    sleepingLabel: 'أنا نايم',
+    sleepingHint: 'تنط خواريف على حسابك وأنت نايم',
+    coverUploading: 'جاري الرفع…',
     profileFriendsLabel: 'أصدقاء',
     profileMessage: 'رسالة',
     profileEdit: 'تعديل الملف',
@@ -1354,6 +1376,56 @@ const catVariantFor = (uid = '') => {
   return keys[h % keys.length];
 };
 
+// Profile header: the person's own picture (only from Lore's storage) or a soft
+// gradient. Live effects (falling rain, falling snow, moving sea, sheep while
+// asleep) are drawn by ProfileFx, inside the header or over the whole profile.
+const COVER_URL_RE = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/posts\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/;
+const COVER_EFFECTS = ['none', 'rain', 'snow', 'sea'];
+function ProfileFx({ effect, sleeping, full = false }) {
+  const fx = COVER_EFFECTS.includes(effect) ? effect : 'none';
+  if (fx === 'none' && !sleeping) return null;
+  const count = fx === 'rain' ? (full ? 70 : 34) : fx === 'snow' ? (full ? 50 : 26) : 0;
+  const drops = Array.from({ length: count }, (_, i) => i);
+  return (
+    <div className={`lore-fx lore-fx-${fx} ${full ? 'lore-fx-full' : ''}`} aria-hidden="true">
+      {fx === 'rain' && drops.map(i => (
+        <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDuration: `${(full ? 0.8 : 0.55) + ((i * 7) % 5) * 0.09}s`, animationDelay: `${-((i * 13) % 10) / 10}s` }} />
+      ))}
+      {fx === 'snow' && drops.map(i => (
+        <i key={i} style={{ left: `${(i * 41) % 100}%`, width: 4 + (i % 3) * 2, height: 4 + (i % 3) * 2, animationDuration: `${(full ? 8 : 4) + (i % 5)}s`, animationDelay: `${-((i * 17) % 80) / 10}s` }} />
+      ))}
+      {fx === 'sea' && (
+        <>
+          <svg className="lore-wave lore-wave-back" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30 V60 H0 Z" /></svg>
+          <svg className="lore-wave lore-wave-front" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30 V60 H0 Z" /></svg>
+        </>
+      )}
+      {sleeping && (
+        <>
+          <span className="lore-zzz">Zzz</span>
+          {[0, 1, 2].map(i => (
+            <span key={i} className="lore-sheep" style={{ animationDelay: `${-i * 2.2}s` }}><span>🐑</span></span>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+function ProfileCover({ cover, effect, sleeping, height = 144, withFx = true }) {
+  const img = typeof cover === 'string' && COVER_URL_RE.test(cover) ? cover : '';
+  const fx = COVER_EFFECTS.includes(effect) ? effect : 'none';
+  const base = fx === 'rain' ? 'linear-gradient(180deg, #4b5d78, #8a9bb3)'
+    : fx === 'snow' ? 'linear-gradient(180deg, #b8c9de, #eef3f9)'
+    : fx === 'sea' ? 'linear-gradient(180deg, #8fd3f4, #4aa3d8)'
+    : sleeping ? 'linear-gradient(180deg, #1f2547, #3d3f78)'
+    : 'linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 35%, #fff))';
+  return (
+    <div className="lore-cover" style={{ height, background: img ? `center / cover no-repeat url("${img}")` : base }}>
+      {withFx && <ProfileFx effect={fx} sleeping={sleeping} />}
+    </div>
+  );
+}
+
 function CatFace({ size = 40, variant = 'grey', mood = 'happy' }) {
   const c = CAT_VARIANTS[variant] || CAT_VARIANTS.grey;
   const ink = '#2b2b2b';
@@ -1519,6 +1591,7 @@ export default function App() {
   // Someone's profile card: their public posts and how many friends they have (a number only).
   const [profileView, setProfileView] = useState(null);
   const [likePop, setLikePop] = useState(null);
+  const [coverBusy, setCoverBusy] = useState(false);
   // Unsend: press and hold your own message, then it's removed for both people.
   const [msgActionId, setMsgActionId] = useState(null);
   const holdTimerRef = useRef(null);
@@ -2195,6 +2268,31 @@ export default function App() {
       showToast('Profile saved to cloud ✨');
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  // Header picture, live effect and "asleep" go on my public card so everyone sees them.
+  const myDirCard = userDirectory.find(d => d.id === user?.uid) || {};
+  const saveCard = (fields) => {
+    if (!user) return Promise.resolve();
+    return setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', user.uid), fields, { merge: true })
+      .catch(() => showToast(lang === 'ar' ? 'ما انحفظ، جربي مرة ثانية' : "Couldn't save, try again"));
+  };
+  const handleCoverUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || coverBusy) return;
+    const { items, error } = await prepareMedia([file], []);
+    if (error || !items.length || items[0].type !== 'image') { showToast(t.mediaBadFile); return; }
+    setCoverBusy(true);
+    try {
+      const [up] = await uploadMedia(items, appId);
+      if (up?.url) await saveCard({ cover: up.url });
+    } catch (err) {
+      console.error('Cover upload error:', err);
+      showToast(lang === 'ar' ? 'ما قدرت أرفع الصورة' : "Couldn't upload the picture");
+    } finally {
+      setCoverBusy(false);
     }
   };
 
@@ -3531,6 +3629,9 @@ Write to them like a caring friend who read their journal, in the same language 
       avatar: card.avatar || entry?.authorAvatar || '',
       bio: card.bio || '',
       friendsCount: typeof card.friendsCount === 'number' ? card.friendsCount : null,
+      cover: card.cover || '',
+      coverEffect: card.coverEffect || 'none',
+      sleeping: !!card.sleeping,
       posts: [],
       loading: true
     };
@@ -4851,6 +4952,8 @@ Write to them like a caring friend who read their journal, in the same language 
                     className="lore-profile-page fixed inset-0 z-[120] overflow-y-auto overscroll-contain"
                     style={{ backgroundColor: currentTheme.bg, color: currentTheme.text }}
                   >
+                    {/* Live effect over the whole profile: rain, snow, sea, sheep */}
+                    <ProfileFx effect={pv.coverEffect} sleeping={pv.sleeping} full />
                     {/* Header */}
                     <div
                       className="sticky top-0 z-10 flex items-center gap-3 px-3 pb-2 border-b backdrop-blur-md"
@@ -4867,7 +4970,7 @@ Write to them like a caring friend who read their journal, in the same language 
 
                     <div className="max-w-xl mx-auto pb-[calc(2rem+env(safe-area-inset-bottom))]">
                       {/* Cover + avatar */}
-                      <div className="h-28" style={{ background: 'linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 35%, #fff))' }} />
+                      <ProfileCover cover={pv.cover} effect={pv.coverEffect} sleeping={pv.sleeping} height={150} withFx={false} />
                       <div className="px-4">
                         <div className="flex items-end justify-between -mt-12">
                           <div className="rounded-full p-1" style={{ backgroundColor: currentTheme.bg }}>
@@ -5678,9 +5781,11 @@ Write to them like a caring friend who read their journal, in the same language 
                 const field = { backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text };
                 return (
                   <>
-                    {/* Photo, name and username at a glance */}
-                    <div className="p-5 rounded-3xl border flex flex-col items-center text-center gap-2" style={card}>
-                      <label className="relative cursor-pointer" aria-label={t.uploadPhotoBtn}>
+                    {/* Header, photo, name and username at a glance */}
+                    <div className="rounded-3xl border overflow-hidden" style={card}>
+                    <ProfileCover cover={myDirCard.cover} effect={myDirCard.coverEffect} sleeping={!!myDirCard.sleeping} height={120} />
+                    <div className="px-5 pb-5 -mt-12 flex flex-col items-center text-center gap-2 relative">
+                      <label className="relative cursor-pointer rounded-full p-1" style={{ backgroundColor: currentTheme.bg }} aria-label={t.uploadPhotoBtn}>
                         {profile.avatar ? (
                           <img src={profile.avatar} alt="" className="w-24 h-24 rounded-full object-cover border-2" style={{ borderColor: 'var(--accent)' }} />
                         ) : (
@@ -5703,6 +5808,66 @@ Write to them like a caring friend who read their journal, in the same language 
                         <span dir="ltr">@{profile.friendCode}</span>
                         <Copy className="w-3.5 h-3.5" />
                       </button>
+                    </div>
+                    </div>
+
+                    {/* Header: picture, live effect, asleep */}
+                    <div>
+                      {sectionLabel(t.coverTitle)}
+                      <div className="p-5 rounded-3xl border space-y-4" style={card}>
+                        <div className="flex flex-wrap gap-2">
+                          <label className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold text-white cursor-pointer ${coverBusy ? 'opacity-60' : ''}`} style={{ backgroundColor: 'var(--accent)' }}>
+                            <ImageIcon className="w-4 h-4" />
+                            <span>{coverBusy ? t.coverUploading : t.coverUpload}</span>
+                            <input type="file" accept="image/*" onChange={handleCoverUpload} disabled={coverBusy} className="hidden" />
+                          </label>
+                          {myDirCard.cover && (
+                            <button type="button" onClick={() => saveCard({ cover: '' })} className="px-4 py-2.5 rounded-2xl text-sm font-semibold border" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
+                              {t.coverRemove}
+                            </button>
+                          )}
+                        </div>
+                        <div>
+                          <div className="grid grid-cols-4 gap-2">
+                            {[
+                              { id: 'none', label: t.coverEffectNone, icon: '✨' },
+                              { id: 'rain', label: t.coverEffectRain, icon: '🌧️' },
+                              { id: 'snow', label: t.coverEffectSnow, icon: '❄️' },
+                              { id: 'sea', label: t.coverEffectSea, icon: '🌊' }
+                            ].map(opt => {
+                              const on = (myDirCard.coverEffect || 'none') === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => saveCard({ coverEffect: opt.id })}
+                                  className="flex flex-col items-center gap-1 py-2.5 rounded-2xl border text-xs font-bold"
+                                  style={{ backgroundColor: on ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : currentTheme.surface2, borderColor: on ? 'var(--accent)' : currentTheme.border }}
+                                >
+                                  <span className="text-xl leading-none">{opt.icon}</span>
+                                  <span>{opt.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="text-xs mt-2 px-1" style={{ color: currentTheme.muted }}>{t.coverEffectHint}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => saveCard({ sleeping: !myDirCard.sleeping })}
+                          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-start"
+                          style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
+                        >
+                          <span className="text-xl">🐑</span>
+                          <span className="flex-1 min-w-0">
+                            <span className="block text-sm font-bold">{t.sleepingLabel}</span>
+                            <span className="block text-xs" style={{ color: currentTheme.muted }}>{t.sleepingHint}</span>
+                          </span>
+                          <span className="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex" style={{ backgroundColor: myDirCard.sleeping ? 'var(--accent)' : currentTheme.border, justifyContent: myDirCard.sleeping ? 'flex-end' : 'flex-start' }}>
+                            <span className="block w-5 h-5 rounded-full bg-white shadow" />
+                          </span>
+                        </button>
+                      </div>
                     </div>
 
                     {/* Profile details */}
