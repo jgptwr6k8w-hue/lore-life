@@ -1422,9 +1422,11 @@ const catVariantFor = (uid = '') => {
 // asleep) are drawn by ProfileFx, inside the header or over the whole profile.
 const COVER_URL_RE = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/posts\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/;
 const COVER_EFFECTS = ['none', 'rain', 'snow', 'sea'];
-// Shared goals go to friends only for now. Public goals are switched off, not
-// removed: set this to true to bring them back (rules and data still support it).
-const GOAL_PUBLIC_ENABLED = false;
+// Who can see what. Public diary entries are switched off for now, not removed:
+// set DIARY_PUBLIC_ENABLED to true to bring back the "عام" tab and option
+// (rules and saved data still support it). Goals can still be shared publicly.
+const DIARY_PUBLIC_ENABLED = false;
+const GOAL_PUBLIC_ENABLED = true;
 // Snow and sea drawn on a canvas, so they look real: flakes at different depths
 // that drift and sway, and layered waves with foam and sparkles. Pauses when the
 // app is hidden; phones set to Reduce Motion get one still frame.
@@ -1881,7 +1883,7 @@ export default function App() {
   const [postMode, setPostMode] = useState('post'); // 'post' | 'goal'
   const [postGoalTitle, setPostGoalTitle] = useState('');
   const [openThreads, setOpenThreads] = useState({});
-  const [feedFilter, setFeedFilter] = useState('public'); // 'public' | 'friends' | 'mine' | 'private'
+  const [feedFilter, setFeedFilter] = useState(DIARY_PUBLIC_ENABLED ? 'public' : 'friends'); // 'public' | 'friends' | 'mine' | 'private'
   // هواجسي now lives inside هواجيس (the timeline) as the "خاص" tab.
   useEffect(() => {
     if (activeTab === 'diary') { setActiveTab('timeline'); setFeedFilter('mine'); }
@@ -3106,7 +3108,7 @@ export default function App() {
     if (!isGoal && !postText.trim() && !postMedia.length && !diaryArtwork && !diaryPhoto) return;
     const onlyMe = audience === 'private';
     if (onlyMe && isGoal) { showToast(t.goalNotPrivate); return; }
-    if (isGoal && audience === 'public' && !GOAL_PUBLIC_ENABLED) { showToast(t.goalFriendsOnly); return; }
+    if (audience === 'public' && !(isGoal ? GOAL_PUBLIC_ENABLED : DIARY_PUBLIC_ENABLED)) return;
     if (onlyMe && postMedia.length) { showToast(t.mediaNotPrivate); return; }
     setPostAudience(audience);
     if (!onlyMe && hasOffensiveWords(`${postText} ${isGoal ? postGoalTitle : ''}`)) { showToast(t.offensiveBlocked); return; }
@@ -3271,6 +3273,11 @@ export default function App() {
       list = publicDiaries.filter(p => p.authorUid === user?.uid);
     } else if (feedFilter === 'friends') {
       list = publicDiaries; // my posts + my friends' posts (public or friends-only)
+      if (!DIARY_PUBLIC_ENABLED && GOAL_PUBLIC_ENABLED) {
+        // With no public tab, public goals from everyone show here so people can join them.
+        const seen = new Set(list.map(p => p.id));
+        list = [...list, ...everyonePosts.filter(p => p.kind === 'goal' && !seen.has(p.id))];
+      }
     } else {
       list = everyonePosts;
     }
@@ -5512,7 +5519,7 @@ Write to them like a caring friend who read their journal, in the same language 
             <div className="space-y-4 max-w-2xl mx-auto">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1">
-                  {[{ id: 'public', label: t.feedPublic }, { id: 'friends', label: t.feedFriendsOnly }, { id: 'mine', label: t.feedMine }].map(tab => (
+                  {[{ id: 'public', label: t.feedPublic }, { id: 'friends', label: t.feedFriendsOnly }, { id: 'mine', label: t.feedMine }].filter(tab => DIARY_PUBLIC_ENABLED || tab.id !== 'public').map(tab => (
                     <button
                       key={tab.id}
                       onClick={() => { setFeedFilter(tab.id); setDmShowAdd(false); }}
@@ -5713,8 +5720,8 @@ Write to them like a caring friend who read their journal, in the same language 
                     ].map(opt => {
                       const AIcon = opt.icon;
                       const goalOn = postMode === 'goal' && !!postGoalTitle.trim();
-                      const off = (opt.id === 'private' && (goalOn || postMedia.length > 0))
-                        || (opt.id === 'public' && goalOn && !GOAL_PUBLIC_ENABLED);
+                      if (opt.id === 'public' && !(goalOn ? GOAL_PUBLIC_ENABLED : DIARY_PUBLIC_ENABLED)) return null;
+                      const off = opt.id === 'private' && (goalOn || postMedia.length > 0);
                       return (
                         <button
                           key={opt.id}
