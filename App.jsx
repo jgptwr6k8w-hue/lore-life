@@ -564,11 +564,11 @@ const TRANSLATIONS = {
     replyBtn: 'Reply',
     profileTitle: 'Settings',
     profileSub: 'Customize your avatar, display name, custom friend code, language, and cloud login.',
-    uploadPhotoBtn: 'Upload Profile Photo',
+    uploadPhotoBtn: 'Change photo',
     displayNameLabel: 'Display Name',
     bioLabel: 'Bio',
-    saveProfileBtn: 'Save Profile Changes',
-    accountStatus: 'Account Status',
+    saveProfileBtn: 'Save changes',
+    accountStatus: 'Account',
     guestStatusDesc: 'Currently using instant Cloud Guest mode.',
     signedInAs: 'Signed in as',
     attachArtworkBtn: 'Attach Artwork to Diary Entry',
@@ -729,12 +729,12 @@ const TRANSLATIONS = {
     messagesTitle: 'الرسائل',
     messagesSub: '',
     mlUnit: 'مل',
-    themeAndColors: 'الثيم',
-    appearanceStudio: 'الثيم',
-    pickThemeTitle: 'اختر الثيم',
+    themeAndColors: 'المظهر',
+    appearanceStudio: 'المظهر',
+    pickThemeTitle: 'اختيار المظهر',
     pickThemeContinue: 'متابعة',
-    aestheticThemes: 'ثيمات جاهزة',
-    customAccentColor: 'لون خاص',
+    aestheticThemes: 'الخلفية',
+    customAccentColor: 'لون التطبيق',
     done: 'تم',
     guestCloudSync: 'مزامنة فورية مع السحابة',
     signIn: 'تسجيل الدخول',
@@ -883,13 +883,13 @@ const TRANSLATIONS = {
     replyBtn: 'رد',
     profileTitle: 'الإعدادات',
     profileSub: '',
-    uploadPhotoBtn: 'رفع صورة',
+    uploadPhotoBtn: 'تغيير الصورة',
     displayNameLabel: 'الاسم',
     bioLabel: 'نبذة عنك',
     saveProfileBtn: 'حفظ التعديلات',
-    accountStatus: 'حالة الحساب',
+    accountStatus: 'الحساب',
     guestStatusDesc: 'حساب ضيف',
-    signedInAs: 'مسجّل باسم',
+    signedInAs: 'مسجّل بـ',
     attachArtworkBtn: 'إرفاق الرسمة في اليومية',
     toolPen: 'قلم',
     toolMarker: 'ماركر',
@@ -3878,80 +3878,98 @@ Write to them like a caring friend who read their journal, in the same language 
       {/* ==================================================================== */}
       {/* LIVE THEME & COLOR CUSTOMIZER DRAWER                                 */}
       {/* ==================================================================== */}
+      <AnimatePresence>
       {themeDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div
-            className="w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-5"
-            style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
+        <m.div
+          key="theme-sheet"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/45"
+          onClick={() => setThemeDrawerOpen(false)}
+        >
+          <m.div
+            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 32, stiffness: 330 }}
+            className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] space-y-5"
+            style={{ backgroundColor: currentTheme.bg, color: currentTheme.text }}
+            onClick={(ev) => ev.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold flex items-center gap-2">
                 <Palette className="w-5 h-5" style={{ color: 'var(--accent)' }} />
                 <span>{t.appearanceStudio}</span>
               </h3>
-              <button onClick={() => setThemeDrawerOpen(false)} className="p-1.5 rounded-xl hover:opacity-75">
-                <X className="w-5 h-5" />
+              <button onClick={() => setThemeDrawerOpen(false)} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ backgroundColor: currentTheme.surface2 }} aria-label="close">
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div>
-              <div className="grid grid-cols-1 gap-2">
-                {Object.entries(THEMES).map(([key, th]) => (
-                  <button
-                    key={key}
-                    onClick={() => handleUpdateTheme(key, th.defaultAccent)}
-                    className="flex items-center justify-between p-3 rounded-2xl border text-start transition-all"
-                    style={{
-                      backgroundColor: th.bg,
-                      color: th.text,
-                      borderColor: themeKey === key ? accentColor : th.border,
-                      borderWidth: themeKey === key ? '2px' : '1px'
-                    }}
-                  >
-                    <span className="font-medium text-sm">{lang === 'ar' ? th.nameAr : th.name}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-4 h-4 rounded-full" style={{ backgroundColor: th.surface }} />
-                      <span className="w-4 h-4 rounded-full" style={{ backgroundColor: th.defaultAccent }} />
-                    </div>
-                  </button>
-                ))}
+              <p className="text-xs font-bold mb-2 px-1" style={{ color: currentTheme.muted }}>{t.aestheticThemes}</p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {Object.entries(THEMES).map(([key, th]) => {
+                  const on = themeKey === key;
+                  return (
+                    <button
+                      key={key}
+                      onClick={() => handleUpdateTheme(key, th.defaultAccent)}
+                      className="relative rounded-2xl border overflow-hidden text-start transition-all"
+                      style={{ backgroundColor: th.bg, color: th.text, borderColor: on ? accentColor : th.border, borderWidth: on ? 2 : 1 }}
+                    >
+                      <div className="px-3 pt-3 pb-2 space-y-1.5">
+                        <div className="h-2 w-3/4 rounded-full" style={{ backgroundColor: th.text, opacity: 0.18 }} />
+                        <div className="h-2 w-1/2 rounded-full" style={{ backgroundColor: th.defaultAccent }} />
+                      </div>
+                      <div className="flex items-center justify-between px-3 pb-3">
+                        <span className="font-bold text-sm">{lang === 'ar' ? th.nameAr : th.name}</span>
+                        {on && (
+                          <span className="w-5 h-5 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: accentColor }}>
+                            <Check className="w-3 h-3" />
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider mb-2.5" style={{ color: currentTheme.muted }}>
-                {t.customAccentColor}
-              </p>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  value={accentColor}
-                  onChange={(e) => handleUpdateTheme(themeKey, e.target.value)}
-                  className="w-12 h-10 rounded-xl cursor-pointer border-0 bg-transparent"
-                />
-                <div className="flex flex-wrap gap-2">
-                  {['#818cf8', '#ec4899', '#10b981', '#f59e0b', '#06b6d4', '#a855f7', '#f43f5e'].map(c => (
-                    <button
-                      key={c}
-                      onClick={() => handleUpdateTheme(themeKey, c)}
-                      className="w-7 h-7 rounded-full border-2 border-white/20 transition-transform hover:scale-110"
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </div>
+              <p className="text-xs font-bold mb-2 px-1" style={{ color: currentTheme.muted }}>{t.customAccentColor}</p>
+              <div className="flex flex-wrap items-center gap-3 p-3 rounded-2xl border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                {['#818cf8', '#ec4899', '#10b981', '#f59e0b', '#06b6d4', '#a855f7', '#f43f5e'].map(c => (
+                  <button
+                    key={c}
+                    onClick={() => handleUpdateTheme(themeKey, c)}
+                    aria-label={c}
+                    className="w-9 h-9 rounded-full flex items-center justify-center transition-transform active:scale-90"
+                    style={{ backgroundColor: c, boxShadow: accentColor.toLowerCase() === c ? `0 0 0 2px ${currentTheme.bg}, 0 0 0 4px ${c}` : 'none' }}
+                  >
+                    {accentColor.toLowerCase() === c && <Check className="w-4 h-4 text-white" />}
+                  </button>
+                ))}
+                <label className="relative w-9 h-9 rounded-full overflow-hidden cursor-pointer border-2 border-dashed flex items-center justify-center" style={{ borderColor: currentTheme.muted }} aria-label={lang === 'ar' ? 'لون آخر' : 'Other colour'}>
+                  <Plus className="w-4 h-4" style={{ color: currentTheme.muted }} />
+                  <input
+                    type="color"
+                    value={accentColor}
+                    onChange={(e) => handleUpdateTheme(themeKey, e.target.value)}
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                  />
+                </label>
               </div>
             </div>
 
             <button
               onClick={() => setThemeDrawerOpen(false)}
-              className="w-full py-2.5 rounded-2xl font-semibold text-white text-sm"
+              className="w-full py-3 rounded-2xl font-bold text-white text-sm"
               style={{ backgroundColor: 'var(--accent)' }}
             >
               {t.done}
             </button>
-          </div>
-        </div>
+          </m.div>
+        </m.div>
       )}
+      </AnimatePresence>
 
       {/* ==================================================================== */}
       {/* AUTHENTICATION MODAL (SIGN UP / LOGIN / GOOGLE)                      */}
@@ -5653,185 +5671,174 @@ Write to them like a caring friend who read their journal, in the same language 
                 </button>
               </div>
 
-              <div className="p-6 rounded-3xl border space-y-5" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                <div className="flex items-center gap-4">
-                  {profile.avatar ? (
-                    <img src={profile.avatar} alt="Profile" className="w-20 h-20 rounded-full object-cover border-2" style={{ borderColor: 'var(--accent)' }} />
-                  ) : (
-                    <div
-                      className="w-20 h-20 rounded-full flex items-center justify-center text-white text-2xl font-bold"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {profile.displayName.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-
-                  <div className="min-w-0 space-y-1.5">
-                    <p className="text-lg font-bold truncate">{profile.displayName}</p>
-                    <p dir="ltr" className="text-sm font-semibold truncate text-start" style={{ color: currentTheme.muted }}>
-                      @{profile.friendCode}
-                    </p>
-                    <label
-                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      <ImageIcon className="w-4 h-4" />
-                      <span>{t.uploadPhotoBtn}</span>
-                      <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                    </label>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold block" style={{ color: currentTheme.muted }}>
-                      {t.yourFriendCode}
-                    </label>
-                    <span
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                        codeValidationStatus === 'available' || codeValidationStatus === 'current'
-                          ? 'bg-emerald-500/15 text-emerald-400'
-                          : 'bg-rose-500/15 text-rose-400'
-                      }`}
-                    >
-                      {codeValidationStatus === 'taken'
-                        ? t.codeTaken
-                        : codeValidationStatus === 'invalid'
-                        ? t.codeInvalid
-                        : t.codeAvailable}
-                    </span>
-                  </div>
-
-                  {/* Interactive Custom Code Input + Save + Copy */}
-                  <form onSubmit={handleClaimCustomFriendCode} className="flex flex-wrap items-center gap-2">
-                    <div
-                      className="flex-1 min-w-[160px] flex items-center gap-1.5 px-3 py-2 rounded-2xl border"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <AtSign className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-                      <input
-                        type="text"
-                        dir="ltr"
-                        maxLength={16}
-                        placeholder={t.customizeCodePlaceholder}
-                        value={customCodeInput}
-                        onChange={(e) => setCustomCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
-                        className="w-full bg-transparent font-mono font-bold text-sm tracking-wider outline-none uppercase"
-                        style={{ color: 'var(--accent)' }}
-                      />
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={savingCode || (codeValidationStatus !== 'available' && codeValidationStatus !== 'current')}
-                      className="px-3.5 py-2.5 rounded-xl text-xs font-bold text-white disabled:opacity-40"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      {t.claimCodeBtn}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(profile.friendCode);
-                        showToast(lang === 'ar' ? 'تم نسخ اسم المستخدم' : 'Username copied');
-                      }}
-                      className="flex items-center gap-1 px-3 py-2.5 rounded-xl text-xs font-semibold border"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>{t.copyBtn}</span>
-                    </button>
-                  </form>
-                </div>
-
-                <div className="space-y-3">
-                  <div>
-                    <label className="text-xs font-semibold block mb-1" style={{ color: currentTheme.muted }}>{t.displayNameLabel}</label>
-                    <input
-                      type="text"
-                      value={profile.displayName}
-                      onChange={(e) => setProfile({ ...profile, displayName: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-xl border text-sm outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold block mb-1" style={{ color: currentTheme.muted }}>{t.bioLabel}</label>
-                    <textarea
-                      rows={3}
-                      value={profile.bio}
-                      onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-xl border text-sm outline-none"
-                      style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text }}
-                    />
-                  </div>
-                  <button
-                    onClick={() => handleSaveProfile({ displayName: profile.displayName, bio: profile.bio })}
-                    className="px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow-md"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    {t.saveProfileBtn}
-                  </button>
-                </div>
-
-                <div className="pt-4 border-t flex flex-wrap items-center justify-between gap-3" style={{ borderColor: currentTheme.border }}>
-                  <div>
-                    <p className="text-xs font-bold">{t.accountStatus}</p>
-                    <p className="text-xs" style={{ color: currentTheme.muted }}>
-                      {user?.isAnonymous ? t.guestStatusDesc : `${t.signedInAs} ${user?.email}`}
-                    </p>
-                  </div>
-                  {user?.isAnonymous ? (
-                    <button
-                      onClick={() => setAuthModalOpen(true)}
-                      className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white"
-                      style={{ backgroundColor: 'var(--accent)' }}
-                    >
-                      <LogIn className="w-4 h-4" />
-                      <span>{t.signIn} / {t.signUp}</span>
-                    </button>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-2">
+              {(() => {
+                const codeChanged = codeValidationStatus !== 'current' && customCodeInput !== '';
+                const sectionLabel = (txt) => <p className="text-xs font-bold px-1 mb-2" style={{ color: currentTheme.muted }}>{txt}</p>;
+                const card = { backgroundColor: currentTheme.surface, borderColor: currentTheme.border };
+                const field = { backgroundColor: currentTheme.surface2, borderColor: currentTheme.border, color: currentTheme.text };
+                return (
+                  <>
+                    {/* Photo, name and username at a glance */}
+                    <div className="p-5 rounded-3xl border flex flex-col items-center text-center gap-2" style={card}>
+                      <label className="relative cursor-pointer" aria-label={t.uploadPhotoBtn}>
+                        {profile.avatar ? (
+                          <img src={profile.avatar} alt="" className="w-24 h-24 rounded-full object-cover border-2" style={{ borderColor: 'var(--accent)' }} />
+                        ) : (
+                          <div className="w-24 h-24 rounded-full flex items-center justify-center text-white text-3xl font-bold" style={{ backgroundColor: 'var(--accent)' }}>
+                            {profile.displayName.charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <span className="absolute bottom-0 end-0 w-8 h-8 rounded-full flex items-center justify-center text-white border-2" style={{ backgroundColor: 'var(--accent)', borderColor: currentTheme.bg }}>
+                          <ImageIcon className="w-4 h-4" />
+                        </span>
+                        <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                      </label>
+                      <p dir="auto" className="text-lg font-bold mt-1">{profile.displayName}</p>
                       <button
-                        onClick={handleSignOut}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold border text-rose-400"
-                        style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
+                        type="button"
+                        onClick={() => { navigator.clipboard?.writeText(profile.friendCode); showToast(lang === 'ar' ? 'تم نسخ اسم المستخدم' : 'Username copied'); }}
+                        className="flex items-center gap-1.5 text-sm font-semibold"
+                        style={{ color: currentTheme.muted }}
                       >
-                        <LogOut className="w-4 h-4" />
-                        <span>{t.signOut}</span>
-                      </button>
-                      <button
-                        onClick={handleDeleteAccount}
-                        disabled={deletingAccount}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-500 disabled:opacity-60"
-                      >
-                        <UserX className="w-4 h-4" />
-                        <span>{t.deleteAccount}</span>
+                        <span dir="ltr">@{profile.friendCode}</span>
+                        <Copy className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                  )}
-                </div>
 
-                <a
-                  href={apiUrl('/privacy.html')}
-                  className="flex items-center gap-2 text-xs font-semibold"
-                  style={{ color: currentTheme.muted }}
-                >
-                  <Shield className="w-4 h-4" />
-                  <span>{t.privacyPolicy}</span>
-                </a>
-                <a
-                  href={apiUrl('/terms.html')}
-                  className="flex items-center gap-2 text-xs font-semibold"
-                  style={{ color: currentTheme.muted }}
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>{t.termsLink}</span>
-                </a>
+                    {/* Profile details */}
+                    <div>
+                      {sectionLabel(lang === 'ar' ? 'الملف الشخصي' : 'Profile')}
+                      <div className="p-5 rounded-3xl border space-y-4" style={card}>
+                        <div>
+                          <label className="text-xs font-semibold block mb-1.5" style={{ color: currentTheme.muted }}>{t.displayNameLabel}</label>
+                          <input
+                            type="text"
+                            value={profile.displayName}
+                            onChange={(e) => setProfile({ ...profile, displayName: e.target.value })}
+                            className="w-full px-4 py-3 rounded-2xl border text-[15px] outline-none"
+                            style={field}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-semibold block mb-1.5" style={{ color: currentTheme.muted }}>{t.bioLabel}</label>
+                          <textarea
+                            rows={3}
+                            value={profile.bio}
+                            onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+                            className="w-full px-4 py-3 rounded-2xl border text-[15px] outline-none resize-none"
+                            style={field}
+                          />
+                        </div>
+                        <button
+                          onClick={() => handleSaveProfile({ displayName: profile.displayName, bio: profile.bio })}
+                          className="w-full py-3 rounded-2xl text-white text-sm font-bold"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        >
+                          {t.saveProfileBtn}
+                        </button>
+                      </div>
+                    </div>
 
+                    {/* Username: "available" shows only while you're changing it */}
+                    <div>
+                      {sectionLabel(t.yourFriendCode)}
+                      <form onSubmit={handleClaimCustomFriendCode} className="p-5 rounded-3xl border space-y-2" style={card}>
+                        <div className="flex items-center gap-2 px-4 py-3 rounded-2xl border" style={field}>
+                          <AtSign className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                          <input
+                            type="text"
+                            dir="ltr"
+                            maxLength={16}
+                            placeholder={t.customizeCodePlaceholder}
+                            value={customCodeInput}
+                            onChange={(e) => setCustomCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
+                            className="flex-1 min-w-0 bg-transparent font-bold text-[15px] tracking-wide outline-none uppercase"
+                            style={{ color: currentTheme.text }}
+                          />
+                          {codeChanged && (
+                            <button
+                              type="submit"
+                              disabled={savingCode || codeValidationStatus !== 'available'}
+                              className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white disabled:opacity-40 shrink-0"
+                              style={{ backgroundColor: 'var(--accent)' }}
+                            >
+                              {t.claimCodeBtn}
+                            </button>
+                          )}
+                        </div>
+                        {codeChanged && (
+                          <p className={`text-xs font-semibold px-1 ${codeValidationStatus === 'available' ? 'text-emerald-500' : 'text-rose-500'}`}>
+                            {codeValidationStatus === 'taken' ? t.codeTaken : codeValidationStatus === 'invalid' ? t.codeInvalid : t.codeAvailable}
+                          </p>
+                        )}
+                      </form>
+                    </div>
+
+                    {/* Account */}
+                    <div>
+                      {sectionLabel(t.accountStatus)}
+                      <div className="rounded-3xl border overflow-hidden" style={card}>
+                        <div className="px-5 py-4">
+                          <p className="text-sm" style={{ color: currentTheme.muted }}>
+                            {user?.isAnonymous ? t.guestStatusDesc : <>{t.signedInAs} <span dir="ltr" style={{ color: currentTheme.text }}>{user?.email}</span></>}
+                          </p>
+                        </div>
+                        {user?.isAnonymous ? (
+                          <button
+                            onClick={() => setAuthModalOpen(true)}
+                            className="w-full flex items-center gap-3 px-5 py-4 border-t text-sm font-bold"
+                            style={{ borderColor: currentTheme.border, color: 'var(--accent)' }}
+                          >
+                            <LogIn className="w-5 h-5" />
+                            <span>{t.signIn} / {t.signUp}</span>
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              onClick={handleSignOut}
+                              className="w-full flex items-center gap-3 px-5 py-4 border-t text-sm font-semibold text-start"
+                              style={{ borderColor: currentTheme.border }}
+                            >
+                              <LogOut className="w-5 h-5" style={{ color: currentTheme.muted }} />
+                              <span className="flex-1">{t.signOut}</span>
+                            </button>
+                            <button
+                              onClick={handleDeleteAccount}
+                              disabled={deletingAccount}
+                              className="w-full flex items-center gap-3 px-5 py-4 border-t text-sm font-semibold text-start text-rose-500 disabled:opacity-60"
+                              style={{ borderColor: currentTheme.border }}
+                            >
+                              <UserX className="w-5 h-5" />
+                              <span className="flex-1">{t.deleteAccount}</span>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* About */}
+                    <div>
+                      {sectionLabel(lang === 'ar' ? 'عن لور' : 'About')}
+                      <div className="rounded-3xl border overflow-hidden" style={card}>
+                        <a href={apiUrl('/privacy.html')} className="flex items-center gap-3 px-5 py-4 text-sm font-semibold">
+                          <Shield className="w-5 h-5" style={{ color: currentTheme.muted }} />
+                          <span className="flex-1">{t.privacyPolicy}</span>
+                          <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} style={{ color: currentTheme.muted }} />
+                        </a>
+                        <a href={apiUrl('/terms.html')} className="flex items-center gap-3 px-5 py-4 border-t text-sm font-semibold" style={{ borderColor: currentTheme.border }}>
+                          <FileText className="w-5 h-5" style={{ color: currentTheme.muted }} />
+                          <span className="flex-1">{t.termsLink}</span>
+                          <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} style={{ color: currentTheme.muted }} />
+                        </a>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
+
+              <div className="p-5 rounded-3xl border space-y-5" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
                 {/* أثر: what Lore means + legacy heir */}
-                <div className="pt-4 border-t space-y-3" style={{ borderColor: currentTheme.border }}>
+                <div className="space-y-3">
                   <div className="space-y-2">
                     <p className="text-xs font-bold flex items-center gap-2"><Heart className="w-4 h-4" style={{ color: 'var(--accent)' }} />{t.heirTitle}</p>
                     <p className="text-xs leading-relaxed" style={{ color: currentTheme.muted }}>{t.heirExplain}</p>
