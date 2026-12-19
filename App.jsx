@@ -3220,7 +3220,7 @@ Write to them like a caring friend who read their journal, in the same language 
       await fetch(apiUrl('/api/notify'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify({ appId, toUid, fromName: profile.displayName, preview })
+        body: JSON.stringify({ appId, toUid, fromName: profile.displayName, fromCode: profile.friendCode || '', preview })
       });
     } catch (err) {
       console.warn('[lore] push notify skipped', err);
@@ -3409,6 +3409,38 @@ Write to them like a caring friend who read their journal, in the same language 
       style: { WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }
     };
   };
+
+  // Friends show with the name and photo they use now (the friends list keeps
+  // whatever name they had when you became friends, e.g. "Lore Explorer").
+  const liveFriends = useMemo(() => {
+    const dir = new Map(userDirectory.map(d => [d.id, d]));
+    return friends.map(f => {
+      const d = dir.get(f.uid);
+      return d ? { ...f, displayName: d.displayName || f.displayName, avatar: d.avatar || f.avatar } : f;
+    });
+  }, [friends, userDirectory]);
+
+  // Unread messages per friend: their messages after my last read marker
+  // (and after I deleted the chat, if I did).
+  const unreadByFriend = useMemo(() => {
+    if (!user) return {};
+    const myRead = {};
+    for (const msg of directMessages) {
+      if (msg.kind === 'read' && msg.senderUid === user.uid) myRead[msg.receiverUid] = Math.max(myRead[msg.receiverUid] || 0, msg.readUpTo || 0);
+    }
+    const out = {};
+    for (const msg of directMessages) {
+      if (msg.kind === 'read' || msg.receiverUid !== user.uid) continue;
+      const from = msg.senderUid;
+      const seen = Math.max(myRead[from] || 0, clearedChats[from] || 0);
+      if ((msg.createdAt || 0) > seen) out[from] = (out[from] || 0) + 1;
+    }
+    if (activeTab === 'messages' && selectedChatFriend) delete out[selectedChatFriend.uid];
+    return out;
+  }, [directMessages, clearedChats, user, activeTab, selectedChatFriend]);
+  const totalUnread = Object.entries(unreadByFriend)
+    .filter(([uid]) => friends.some(f => f.uid === uid))
+    .reduce((n, [, c]) => n + c, 0);
 
   // The friend's own photo in the open chat, so it's clear whose messages are whose.
   const chatFriendAvatar = selectedChatFriend
@@ -3802,9 +3834,9 @@ Write to them like a caring friend who read their journal, in the same language 
           };
           return (
             <button key={item.id} onClick={go} aria-label={item.label} className="relative flex-1 flex items-center justify-center py-3">
-              {item.id === 'messages' && friendRequests.length > 0 && (
+              {item.id === 'messages' && (friendRequests.length + totalUnread) > 0 && (
                 <span className="absolute top-1.5 left-1/2 ms-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
-                  {friendRequests.length}
+                  {friendRequests.length + totalUnread}
                 </span>
               )}
               {item.id === 'profile' ? (
@@ -5252,7 +5284,7 @@ Write to them like a caring friend who read their journal, in the same language 
                 <>
                   {/* Story-style row of friends */}
                   <div className="flex gap-4 overflow-x-auto pb-1 -mx-1 px-1">
-                    {friends.map((f) => (
+                    {liveFriends.map((f) => (
                       <button key={`s-${f.uid}`} onClick={() => setSelectedChatFriend(f)} className="flex flex-col items-center gap-1.5 shrink-0 w-16">
                         <div
                           className="p-[2.5px] rounded-full"
@@ -5269,11 +5301,12 @@ Write to them like a caring friend who read their journal, in the same language 
 
                   {/* Conversation list */}
                   <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                    {friends
+                    {liveFriends
                       .filter((f) => !dmSearch.trim() || (f.displayName || '').toLowerCase().includes(dmSearch.trim().toLowerCase()))
                       .sort((a, b) => (lastDmByFriend[b.uid]?.createdAt || 0) - (lastDmByFriend[a.uid]?.createdAt || 0))
                       .map((f, idx) => {
                         const last = lastDmByFriend[f.uid];
+                        const unread = unreadByFriend[f.uid] || 0;
                         return (
                           <button
                             key={f.uid}
@@ -5284,19 +5317,26 @@ Write to them like a caring friend who read their journal, in the same language 
                             {renderDmAvatar(f, 52)}
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-semibold text-sm truncate">{f.displayName}</span>
+                                <span className={`${unread ? 'font-extrabold' : 'font-semibold'} text-sm truncate`}>{f.displayName}</span>
                                 {last?.createdAt && (
-                                  <span className="text-[11px] shrink-0" style={{ color: currentTheme.muted }}>
+                                  <span className={`text-[11px] shrink-0 ${unread ? 'font-bold' : ''}`} style={{ color: unread ? 'var(--accent)' : currentTheme.muted }}>
                                     {formatDmListTime(last.createdAt)}
                                   </span>
                                 )}
                               </div>
-                              <p dir="auto" className="text-xs truncate mt-0.5" style={{ color: currentTheme.muted }}>
+                              <div className="flex items-center gap-2 mt-0.5">
+                              <p dir="auto" className={`text-xs truncate flex-1 min-w-0 ${unread ? 'font-semibold' : ''}`} style={{ color: unread ? currentTheme.text : currentTheme.muted }}>
                                 {last
                                   ? `${last.senderUid === user?.uid ? t.youPrefix : ''}${
                                       last.kind === 'sticker' ? t.stickerLabel : last.kind === 'gif' ? 'GIF' : last.kind === 'image' ? t.attachImageShort : last.kind === 'video' ? t.attachVideoShort : last.kind === 'audio' ? t.voiceNoteShort : last.kind === 'file' ? t.attachFileShort : last.text}`
                                   : ''}
                               </p>
+                              {unread > 0 && (
+                                <span className="min-w-[20px] h-5 px-1.5 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--accent)' }}>
+                                  {unread > 99 ? '99+' : unread}
+                                </span>
+                              )}
+                              </div>
                             </div>
                           </button>
                         );

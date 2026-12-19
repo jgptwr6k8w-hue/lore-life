@@ -75,7 +75,12 @@ export async function POST(request) {
   const idToken = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   let body;
   try { body = await request.json(); } catch { return Response.json({ error: 'Invalid JSON' }, { status: 400, headers }); }
-  const { appId = 'lore-life-os-v1', toUid, fromName = 'Lore', preview = '' } = body || {};
+  const { appId = 'lore-life-os-v1', toUid, fromName = 'Lore', fromCode = '', preview = '' } = body || {};
+  // The alert's title says who wrote. A name that's still the default (or empty)
+  // tells nobody anything, so use the sender's username then.
+  const nameRaw = String(fromName || '').trim();
+  const code = /^[A-Za-z0-9._-]{1,40}$/.test(String(fromCode)) ? String(fromCode) : '';
+  const senderTitle = (!nameRaw || nameRaw === 'Lore Explorer') && code ? `@${code}` : (nameRaw || 'Lore');
   const safe = /^[A-Za-z0-9_-]{1,128}$/;
   if (!idToken || !projectId || !safe.test(appId) || !safe.test(String(toUid || ''))) {
     return Response.json({ error: 'Bad request' }, { status: 400, headers });
@@ -97,7 +102,7 @@ export async function POST(request) {
 
   const payload = {
     aps: {
-      alert: { title: String(fromName).slice(0, 60), body: String(preview).slice(0, 140) || '💌' },
+      alert: { title: senderTitle.slice(0, 60), subtitle: code && senderTitle !== `@${code}` ? `@${code}` : undefined, body: String(preview).slice(0, 140) || '💌' },
       sound: 'default',
       'thread-id': fromUid,
     },
