@@ -143,6 +143,48 @@ service cloud.firestore {
           allow update: if (isAuthor() && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['media']) || okMedia(request.resource.data)))
             || ((isAuthorsFriend() || isPublic()) && active() && !blockedBy(resource.data.authorUid) && onlyChanges(['likes', 'comments']))
             || (founder() && onlyChanges(['comments']));
+
+          // Goal communities: people who add a shared goal join its members list
+          // and can post short updates. Visible to whoever can see the goal post.
+          function goalPost() {
+            return get(/databases/$(database)/documents/artifacts/$(appId)/public/data/public_diaries/$(postId)).data;
+          }
+          function canSeeGoal() {
+            let p = goalPost();
+            return signedIn() && p.kind == 'goal' && (
+              p.authorUid == request.auth.uid || founder()
+              || (member() && p.audience == 'public')
+              || exists(/databases/$(database)/documents/artifacts/$(appId)/users/$(p.authorUid)/friends/$(request.auth.uid))
+            );
+          }
+          function okMember(d) {
+            return d.keys().hasOnly(['uid', 'name', 'progress', 'deadline', 'streak', 'lastDay', 'joinedAt', 'updatedAt'])
+              && d.uid == request.auth.uid
+              && d.name is string && d.name.size() <= 60
+              && d.progress is int && d.progress >= 0 && d.progress <= 100
+              && (!('deadline' in d) || (d.deadline is string && d.deadline.size() <= 10))
+              && (!('streak' in d) || (d.streak is int && d.streak >= 0 && d.streak <= 100000))
+              && (!('lastDay' in d) || (d.lastDay is string && d.lastDay.size() <= 10));
+          }
+          match /members/{memberUid} {
+            allow read: if canSeeGoal();
+            allow create: if active() && memberUid == request.auth.uid && canSeeGoal()
+              && !blockedBy(goalPost().authorUid) && okMember(request.resource.data);
+            allow update: if active() && memberUid == request.auth.uid && okMember(request.resource.data);
+            allow delete: if isMe(memberUid) || (signedIn() && goalPost().authorUid == request.auth.uid) || founder();
+          }
+          match /updates/{updateId} {
+            allow read: if canSeeGoal();
+            allow create: if active() && canSeeGoal()
+              && exists(/databases/$(database)/documents/artifacts/$(appId)/public/data/public_diaries/$(postId)/members/$(request.auth.uid))
+              && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt'])
+              && request.resource.data.uid == request.auth.uid
+              && request.resource.data.name is string && request.resource.data.name.size() <= 60
+              && request.resource.data.text is string
+              && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500;
+            allow delete: if (signedIn() && resource.data.uid == request.auth.uid)
+              || (signedIn() && goalPost().authorUid == request.auth.uid) || founder();
+          }
         }
 
         match /friend_requests/{reqId} {

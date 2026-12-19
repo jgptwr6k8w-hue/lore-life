@@ -288,6 +288,25 @@ const TRANSLATIONS = {
     profileFriends: (n) => (n === 1 ? '1 friend' : `${n} friends`),
     profilePublicPosts: 'Public diary',
     profilePostsLabel: 'Entries',
+    goalStep: '+ Step',
+    goalStepHint: 'Each step adds 10%',
+    goalStreak: (n) => (n === 1 ? '1 day in a row' : `${n} days in a row`),
+    goalJoin: 'Add to my goals',
+    goalJoined: 'In your goals',
+    goalCommunity: 'Community',
+    goalMembers: (n) => (n === 1 ? '1 member' : `${n} members`),
+    goalComments: 'Comments',
+    goalCommentPlaceholder: 'Write a comment',
+    goalNoComments: 'No comments yet. Say hi!',
+    goalPickDeadline: 'When do you want to finish it?',
+    goalJoinBtn: 'Add it',
+    goalShare: 'Share',
+    goalShareTitle: 'Where should this goal go?',
+    goalNoDeadline: 'No deadline',
+    goalMyProgress: 'My progress',
+    goalJoinToComment: 'Add the goal to comment',
+    goalNeedTitle: 'Write the goal, or turn Goal off to post a normal entry',
+    goalShared: 'Goal shared',
     coverTitle: 'Profile header',
     coverUpload: 'Add a picture',
     coverRemove: 'Remove picture',
@@ -617,6 +636,25 @@ const TRANSLATIONS = {
     profileFriends: (n) => (n === 1 ? 'صديق واحد' : n === 2 ? 'صديقان' : n >= 3 && n <= 10 ? `${n} أصدقاء` : `${n} صديق`),
     profilePublicPosts: 'اليوميات العامة',
     profilePostsLabel: 'يوميات',
+    goalStep: '+ خطوة',
+    goalStepHint: 'كل خطوة تزيد ١٠٪',
+    goalStreak: (n) => (n === 1 ? 'يوم واحد ورا بعض' : n === 2 ? 'يومين ورا بعض' : `${n} أيام ورا بعض`),
+    goalJoin: 'أضيفه عندي',
+    goalJoined: 'عندك في أهدافك',
+    goalCommunity: 'المجتمع',
+    goalMembers: (n) => (n === 1 ? 'عضو واحد' : n === 2 ? 'عضوين' : n >= 3 && n <= 10 ? `${n} أعضاء` : `${n} عضو`),
+    goalComments: 'التعليقات',
+    goalCommentPlaceholder: 'اكتبي تعليق',
+    goalNoComments: 'ما فيه تعليقات للحين، ابدئي أنتِ!',
+    goalPickDeadline: 'متى تبين تخلصينه؟',
+    goalJoinBtn: 'أضيفه',
+    goalShare: 'شارك',
+    goalShareTitle: 'وين تبين تشاركين الهدف؟',
+    goalNoDeadline: 'بدون موعد',
+    goalMyProgress: 'تقدمي',
+    goalJoinToComment: 'أضيفي الهدف عشان تعلقين',
+    goalNeedTitle: 'اكتبي اسم الهدف، أو طفّي "هدف" عشان تنشرينها يومية عادية',
+    goalShared: 'انشارك الهدف',
     coverTitle: 'هيدر الحساب',
     coverUpload: 'إضافة صورة',
     coverRemove: 'إزالة الصورة',
@@ -1537,6 +1575,46 @@ function LiveCanvas({ kind, full = false }) {
   return <canvas ref={ref} className="lore-live-canvas" aria-hidden="true" />;
 }
 
+// Goal progress as a ring that fills with a spring, instead of a slider.
+function GoalRing({ value = 0, size = 64, stroke = 7 }) {
+  const v = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth={stroke} />
+        <m.circle
+          cx={size / 2} cy={size / 2} r={r} fill="none"
+          stroke="var(--accent)" strokeWidth={stroke} strokeLinecap="round"
+          strokeDasharray={c}
+          initial={false}
+          animate={{ strokeDashoffset: c * (1 - v / 100) }}
+          transition={{ type: 'spring', damping: 22, stiffness: 120 }}
+        />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center font-extrabold" style={{ fontSize: Math.round(size * 0.22) }}>
+        {v >= 100 ? '✓' : `${v}%`}
+      </div>
+    </div>
+  );
+}
+
+const todayYmd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// A step changes progress and keeps a daily streak going.
+function nextGoalState(g, delta) {
+  const progress = Math.max(0, Math.min(100, Math.round((Number(g.progress) || 0) + delta)));
+  const today = todayYmd();
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  let streak = Number(g.streak) || 0;
+  let lastDay = g.lastDay || '';
+  if (delta > 0 && lastDay !== today) {
+    streak = lastDay === todayYmd(y) ? streak + 1 : 1;
+    lastDay = today;
+  }
+  return { progress, streak, lastDay };
+}
+
 function SheepIcon({ size = 34 }) {
   return (
     <svg width={size} height={size * 0.8} viewBox="0 0 50 40" aria-hidden="true">
@@ -1778,6 +1856,14 @@ export default function App() {
   const [profileView, setProfileView] = useState(null);
   const [likePop, setLikePop] = useState(null);
   const [coverBusy, setCoverBusy] = useState(false);
+  // Goal communities
+  const [goalComm, setGoalComm] = useState(null); // { postId, post }
+  const [goalMembers, setGoalMembers] = useState([]);
+  const [goalUpdates, setGoalUpdates] = useState([]);
+  const [goalCommentText, setGoalCommentText] = useState('');
+  const [goalJoinFor, setGoalJoinFor] = useState(null); // post to join (asks for a deadline)
+  const [goalJoinDeadline, setGoalJoinDeadline] = useState('');
+  const [goalShareFor, setGoalShareFor] = useState(null); // my goal to share
   // Unsend: press and hold your own message, then it's removed for both people.
   const [msgActionId, setMsgActionId] = useState(null);
   const holdTimerRef = useRef(null);
@@ -2460,6 +2546,102 @@ export default function App() {
     return setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', user.uid), fields, { merge: true })
       .catch(() => showToast(lang === 'ar' ? 'ما انحفظ، جربي مرة ثانية' : "Couldn't save, try again"));
   };
+  const myGoalFor = (postId) => goals.find(g => g.communityId === postId);
+  const joinGoal = async (post, deadline) => {
+    if (!user || !post?.id) return;
+    setGoalJoinFor(null);
+    if (myGoalFor(post.id)) { showToast(t.goalJoined); return; }
+    const now = Date.now();
+    try {
+      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', post.id, 'members', user.uid), {
+        uid: user.uid, name: profile.displayName || '', progress: 0, deadline: deadline || '', streak: 0, lastDay: '', joinedAt: now, updatedAt: now
+      });
+      await addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'goals'), {
+        title: post.goalTitle || '', category: 'Personal Growth', progress: 0, deadline: deadline || '', workTime: '',
+        communityId: post.id, communityAuthor: post.authorUid, joinedAt: now, createdAt: now
+      });
+      showToast(lang === 'ar' ? 'انضاف الهدف عندك 🎯' : 'Goal added 🎯');
+    } catch (err) {
+      console.error('Join goal error:', err);
+      showToast(lang === 'ar' ? 'ما قدرت أضيف الهدف' : "Couldn't add the goal");
+    }
+  };
+  const openGoalCommunity = async (postId, post) => {
+    if (!postId) return;
+    setPostMenuId(null);
+    setGoalCommentText('');
+    setGoalComm({ postId, post: post || null });
+    if (!post) {
+      try {
+        const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', postId));
+        setGoalComm(v => (v && v.postId === postId ? { postId, post: snap.exists() ? { id: snap.id, ...snap.data() } : null, missing: !snap.exists() } : v));
+      } catch {
+        setGoalComm(v => (v && v.postId === postId ? { ...v, missing: true } : v));
+      }
+    }
+  };
+  useEffect(() => {
+    if (!goalComm?.postId) { setGoalMembers([]); setGoalUpdates([]); return undefined; }
+    const base = ['artifacts', appId, 'public', 'data', 'public_diaries', goalComm.postId];
+    const u1 = onSnapshot(collection(db, ...base, 'members'),
+      (snap) => setGoalMembers(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      (err) => console.error('Members error:', err));
+    const u2 = onSnapshot(query(collection(db, ...base, 'updates'), orderBy('createdAt', 'desc'), limit(100)),
+      (snap) => setGoalUpdates(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+      (err) => console.error('Comments error:', err));
+    return () => { u1(); u2(); };
+  }, [goalComm?.postId]);
+  useEffect(() => {
+    if (!goalComm) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [!!goalComm]);
+  const sendGoalComment = async (e) => {
+    e?.preventDefault();
+    const text = goalCommentText.trim();
+    if (!user || !goalComm?.postId || !text) return;
+    if (hasOffensiveWords(text)) { showToast(t.offensiveBlocked); return; }
+    setGoalCommentText('');
+    try {
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries', goalComm.postId, 'updates'), {
+        uid: user.uid, name: profile.displayName || '', text: text.slice(0, 500), createdAt: Date.now()
+      });
+    } catch (err) {
+      console.error('Comment error:', err);
+      setGoalCommentText(text);
+      showToast(lang === 'ar' ? 'ما انرسل التعليق' : "Couldn't send the comment");
+    }
+  };
+  const deleteGoalComment = (c) => {
+    if (!goalComm?.postId) return;
+    deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', goalComm.postId, 'updates', c.id)).catch(() => {});
+  };
+  // Share one of my goals to هواجيس; it becomes a community I'm already in.
+  const shareGoal = async (g, audience) => {
+    setGoalShareFor(null);
+    if (!user || !g?.id || g.communityId) return;
+    if (hasOffensiveWords(g.title)) { showToast(t.offensiveBlocked); return; }
+    const now = Date.now();
+    try {
+      const postRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'));
+      await setDoc(postRef, {
+        kind: 'goal', authorUid: user.uid, authorName: profile.displayName, authorAvatar: profile.avatar || '',
+        authorCode: profile.friendCode || '', audience, body: '', goalTitle: g.title, goalProgress: Number(g.progress) || 0,
+        likes: [], comments: [], createdAt: now
+      });
+      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', postRef.id, 'members', user.uid), {
+        uid: user.uid, name: profile.displayName || '', progress: Math.round(Number(g.progress) || 0), deadline: g.deadline || '',
+        streak: Number(g.streak) || 0, lastDay: g.lastDay || '', joinedAt: now, updatedAt: now
+      });
+      await updateDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'goals', g.id), { communityId: postRef.id, communityAuthor: user.uid });
+      showToast(t.goalShared);
+    } catch (err) {
+      console.error('Share goal error:', err);
+      showToast(lang === 'ar' ? 'ما انشارك الهدف' : "Couldn't share the goal");
+    }
+  };
+
   const handleCoverUpload = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -2739,6 +2921,44 @@ export default function App() {
     });
   };
 
+  // Mirror my progress and deadline into the goal's community (and onto the post if it's mine).
+  const syncCommunity = (g, fields) => {
+    if (!user || !g?.communityId) return;
+    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', g.communityId, 'members', user.uid);
+    setDoc(ref, {
+      uid: user.uid, name: profile.displayName || '',
+      progress: fields.progress ?? (Number(g.progress) || 0),
+      deadline: fields.deadline ?? (g.deadline || ''),
+      streak: fields.streak ?? (Number(g.streak) || 0),
+      lastDay: fields.lastDay ?? (g.lastDay || ''),
+      joinedAt: g.joinedAt || g.createdAt || Date.now(),
+      updatedAt: Date.now()
+    }).catch((e) => console.error('Community sync error:', e));
+    if (g.communityAuthor === user.uid && fields.progress !== undefined) {
+      updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', g.communityId), { goalProgress: fields.progress }).catch(() => {});
+    }
+  };
+  // One tap = one step (+10%). The minus takes one back.
+  const logGoalStep = async (g, delta) => {
+    if (!user || !g?.id) return;
+    const next = nextGoalState(g, delta);
+    await updateDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'goals', g.id), next);
+    syncCommunity(g, next);
+    if (next.progress >= 100 && (Number(g.progress) || 0) < 100) showToast(lang === 'ar' ? 'خلصتي الهدف! 🎉' : 'Goal done! 🎉');
+  };
+  const setGoalDeadlineFor = async (g, ymd) => {
+    if (!user || !g?.id) return;
+    await updateDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'goals', g.id), { deadline: ymd || '' });
+    syncCommunity(g, { deadline: ymd || '' });
+  };
+  const removeGoal = async (g) => {
+    if (!user || !g?.id) return;
+    await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'goals', g.id));
+    if (g.communityId && g.communityAuthor !== user.uid) {
+      deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', g.communityId, 'members', user.uid)).catch(() => {});
+    }
+  };
+
   const addTransaction = async (e) => {
     e.preventDefault();
     if (!txTitle.trim() || !txAmount || !user) return;
@@ -2864,15 +3084,19 @@ export default function App() {
   const askWhereToPost = (e) => {
     e.preventDefault();
     if (!user || postingRef.current) return;
-    const isGoal = postMode === 'goal';
-    if (isGoal ? !postGoalTitle.trim() : (!postText.trim() && !postMedia.length && !diaryArtwork && !diaryPhoto)) return;
+    // Goal on but no goal written: post it as a normal entry instead of doing nothing.
+    const isGoal = postMode === 'goal' && !!postGoalTitle.trim();
+    if (!isGoal && !postText.trim() && !postMedia.length && !diaryArtwork && !diaryPhoto) {
+      if (postMode === 'goal') showToast(t.goalNeedTitle);
+      return;
+    }
     setAudienceSheetOpen(true);
   };
   const publishPost = async (audience) => {
     setAudienceSheetOpen(false);
     if (!user || postingRef.current) return;
-    const isGoal = postMode === 'goal';
-    if (isGoal ? !postGoalTitle.trim() : (!postText.trim() && !postMedia.length && !diaryArtwork && !diaryPhoto)) return;
+    const isGoal = postMode === 'goal' && !!postGoalTitle.trim();
+    if (!isGoal && !postText.trim() && !postMedia.length && !diaryArtwork && !diaryPhoto) return;
     const onlyMe = audience === 'private';
     if (onlyMe && isGoal) { showToast(t.goalNotPrivate); return; }
     if (onlyMe && postMedia.length) { showToast(t.mediaNotPrivate); return; }
@@ -2941,6 +3165,16 @@ export default function App() {
         comments: [],
         createdAt: Date.now()
       });
+      if (isGoal) {
+        const now = Date.now();
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', postRef.id, 'members', user.uid), {
+          uid: user.uid, name: profile.displayName || '', progress: 0, deadline: '', streak: 0, lastDay: '', joinedAt: now, updatedAt: now
+        }).catch((e2) => console.error('Goal member error:', e2));
+        await addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'goals'), {
+          title: draft.goal.trim(), category: 'Personal Growth', progress: 0, deadline: '', workTime: '',
+          communityId: postRef.id, communityAuthor: user.uid, createdAt: now
+        }).catch((e2) => console.error('Goal link error:', e2));
+      }
       draft.media.forEach(m => m.preview && URL.revokeObjectURL(m.preview));
       setPostMedia(prev => (prev === draft.media ? [] : prev));
     } catch (err) {
@@ -4191,6 +4425,259 @@ Write to them like a caring friend who read their journal, in the same language 
       {/* ==================================================================== */}
       {/* LIVE THEME & COLOR CUSTOMIZER DRAWER                                 */}
       {/* ==================================================================== */}
+      {/* Goal community: members, their own progress and deadlines, and comments */}
+      <AnimatePresence>
+      {goalComm && (() => {
+        const post = goalComm.post;
+        const myLinked = myGoalFor(goalComm.postId);
+        const isAuthor = post?.authorUid === user?.uid;
+        const joined = !!myLinked || goalMembers.some(mb => mb.uid === user?.uid);
+        const dirOf = (uid) => userDirectory.find(d => d.id === uid) || {};
+        const members = [...goalMembers].sort((a, b) => (b.progress || 0) - (a.progress || 0));
+        const card = { backgroundColor: currentTheme.surface, borderColor: currentTheme.border };
+        return (
+          <m.div
+            key="goal-community"
+            initial={{ x: isRTL ? '-100%' : '100%' }} animate={{ x: 0 }} exit={{ x: isRTL ? '-100%' : '100%' }}
+            transition={{ type: 'spring', damping: 34, stiffness: 330 }}
+            className="fixed inset-0 z-[125] overflow-y-auto overscroll-contain"
+            style={{ backgroundColor: currentTheme.bg, color: currentTheme.text }}
+          >
+            <div
+              className="sticky top-0 z-10 flex items-center gap-3 px-3 pb-2 border-b backdrop-blur-md"
+              style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))', backgroundColor: `color-mix(in srgb, ${currentTheme.bg} 88%, transparent)`, borderColor: currentTheme.border }}
+            >
+              <button type="button" onClick={() => setGoalComm(null)} className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: currentTheme.surface2 }} aria-label="back">
+                <ChevronRight className={`w-5 h-5 ${isRTL ? '' : 'rotate-180'}`} />
+              </button>
+              <div className="min-w-0">
+                <p className="font-bold truncate leading-tight">{t.goalCommunity}</p>
+                <p className="text-xs" style={{ color: currentTheme.muted }}>{t.goalMembers(members.length)}</p>
+              </div>
+            </div>
+
+            <div className="max-w-xl mx-auto px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] space-y-5">
+              {goalComm.missing ? (
+                <p className="text-sm text-center py-10" style={{ color: currentTheme.muted }}>{lang === 'ar' ? 'هالهدف ما عاد موجود.' : 'This goal is no longer here.'}</p>
+              ) : (
+                <>
+                  {/* The goal */}
+                  <div className="p-5 rounded-3xl border text-center" style={{ ...card, backgroundImage: 'linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%)' }}>
+                    <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center" style={{ backgroundColor: 'color-mix(in srgb, var(--accent) 18%, transparent)' }}>
+                      <Target className="w-6 h-6" style={{ color: 'var(--accent)' }} />
+                    </div>
+                    <p dir="auto" className="text-xl font-extrabold mt-3">{post?.goalTitle || '…'}</p>
+                    {post && (
+                      <button type="button" onClick={() => { setGoalComm(null); openUserProfile(post.authorUid, post); }} className="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold" style={{ color: currentTheme.muted }}>
+                        {renderDmAvatar({ avatar: dirOf(post.authorUid).avatar || post.authorAvatar, displayName: post.authorName }, 20)}
+                        <span>{post.authorName}</span>
+                      </button>
+                    )}
+                    <div className="flex justify-center -space-x-2 rtl:space-x-reverse mt-3">
+                      {members.slice(0, 6).map(mb => (
+                        <span key={mb.uid} className="rounded-full p-0.5" style={{ backgroundColor: currentTheme.bg }}>
+                          {renderDmAvatar({ avatar: dirOf(mb.uid).avatar, displayName: mb.name }, 30)}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="text-xs mt-1.5" style={{ color: currentTheme.muted }}>{t.goalMembers(members.length)}</p>
+                    {post && !joined && !isAuthor && (
+                      <button type="button" onClick={() => { setGoalJoinDeadline(''); setGoalJoinFor(post); }} className="mt-4 w-full py-3 rounded-2xl text-sm font-bold text-white flex items-center justify-center gap-1.5" style={{ backgroundColor: 'var(--accent)' }}>
+                        <Plus className="w-4 h-4" />{t.goalJoin}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* My progress */}
+                  {myLinked && (() => {
+                    const n = myLinked.deadline ? daysUntil(myLinked.deadline) : null;
+                    const done = (myLinked.progress || 0) >= 100;
+                    return (
+                      <div>
+                        <p className="text-xs font-bold px-1 mb-2" style={{ color: currentTheme.muted }}>{t.goalMyProgress}</p>
+                        <div className="p-4 rounded-3xl border" style={card}>
+                          <div className="flex items-center gap-4">
+                            <GoalRing value={myLinked.progress} size={84} stroke={9} />
+                            <div className="flex-1 min-w-0 space-y-1">
+                              {myLinked.deadline
+                                ? <p className="text-sm font-bold" style={{ color: n < 0 && !done ? '#f43f5e' : 'var(--accent)' }}>{done ? '✓' : t.daysLeft(n)}</p>
+                                : <p className="text-sm" style={{ color: currentTheme.muted }}>{t.goalNoDeadline}</p>}
+                              {(Number(myLinked.streak) || 0) > 0 && <p className="text-xs">🔥 {t.goalStreak(Number(myLinked.streak))}</p>}
+                              <label className="flex items-center gap-1.5 text-xs" style={{ color: currentTheme.muted }}>
+                                <Clock className="w-3.5 h-3.5" />
+                                <input type="date" value={myLinked.deadline || ''} onChange={(e) => setGoalDeadlineFor(myLinked, e.target.value)} className="bg-transparent outline-none" style={{ color: currentTheme.text }} aria-label={t.goalDeadline} />
+                              </label>
+                            </div>
+                          </div>
+                          <div className="flex gap-2 mt-3">
+                            <m.button type="button" whileTap={{ scale: 0.95 }} disabled={done} onClick={() => logGoalStep(myLinked, 10)} className="flex-1 py-3 rounded-2xl text-sm font-bold text-white disabled:opacity-50" style={{ backgroundColor: 'var(--accent)' }}>
+                              {done ? '✓' : t.goalStep}
+                            </m.button>
+                            <button type="button" onClick={() => logGoalStep(myLinked, -10)} disabled={(myLinked.progress || 0) <= 0} className="w-12 rounded-2xl text-lg font-bold border disabled:opacity-40" style={{ borderColor: currentTheme.border }} aria-label="undo">−</button>
+                          </div>
+                          <p className="text-[11px] mt-2 text-center" style={{ color: currentTheme.muted }}>{t.goalStepHint}</p>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Members */}
+                  <div>
+                    <p className="text-xs font-bold px-1 mb-2" style={{ color: currentTheme.muted }}>{t.goalMembers(members.length)}</p>
+                    <div className="rounded-3xl border overflow-hidden" style={card}>
+                      {members.map((mb, i) => {
+                        const n = mb.deadline ? daysUntil(mb.deadline) : null;
+                        const pct = Math.max(0, Math.min(100, mb.progress || 0));
+                        return (
+                          <button
+                            key={mb.uid}
+                            type="button"
+                            onClick={() => { setGoalComm(null); openUserProfile(mb.uid, { authorName: mb.name }); }}
+                            className="w-full flex items-center gap-3 px-4 py-3 text-start"
+                            style={{ borderTop: i ? `1px solid ${currentTheme.border}` : 'none' }}
+                          >
+                            {renderDmAvatar({ avatar: dirOf(mb.uid).avatar, displayName: mb.name }, 40)}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <span dir="auto" className="text-sm font-bold truncate">{dirOf(mb.uid).displayName || mb.name}</span>
+                                <span className="text-xs font-extrabold" style={{ color: 'var(--accent)' }}>{pct >= 100 ? '✓' : `${pct}%`}</span>
+                              </div>
+                              <div className="h-1.5 rounded-full mt-1.5 overflow-hidden" style={{ backgroundColor: currentTheme.border }}>
+                                <m.div className="h-full rounded-full" style={{ backgroundColor: 'var(--accent)' }} initial={false} animate={{ width: `${pct}%` }} transition={{ type: 'spring', damping: 24, stiffness: 140 }} />
+                              </div>
+                              <div className="flex items-center gap-3 mt-1 text-[11px]" style={{ color: currentTheme.muted }}>
+                                {mb.deadline && <span>{pct >= 100 ? '✓' : t.daysLeft(n)}</span>}
+                                {(Number(mb.streak) || 0) > 0 && <span>🔥 {Number(mb.streak)}</span>}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Comments */}
+                  <div>
+                    <p className="text-xs font-bold px-1 mb-2" style={{ color: currentTheme.muted }}>{t.goalComments}</p>
+                    {(joined || isAuthor) ? (
+                      <form onSubmit={sendGoalComment} className="flex items-center gap-2 p-2 rounded-2xl border mb-3" style={card}>
+                        <input
+                          type="text"
+                          dir="auto"
+                          value={goalCommentText}
+                          onChange={(e) => setGoalCommentText(e.target.value)}
+                          placeholder={t.goalCommentPlaceholder}
+                          maxLength={500}
+                          className="flex-1 min-w-0 bg-transparent outline-none px-2 text-[15px]"
+                          style={{ color: currentTheme.text }}
+                        />
+                        <button type="submit" disabled={!goalCommentText.trim()} className="w-9 h-9 rounded-full flex items-center justify-center text-white disabled:opacity-40" style={{ backgroundColor: 'var(--accent)' }} aria-label="send">
+                          <Send className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+                        </button>
+                      </form>
+                    ) : (
+                      <p className="text-xs px-1 mb-3" style={{ color: currentTheme.muted }}>{t.goalJoinToComment}</p>
+                    )}
+                    {goalUpdates.length === 0 ? (
+                      <p className="text-sm text-center py-6" style={{ color: currentTheme.muted }}>{t.goalNoComments}</p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {goalUpdates.filter(c => !blockedUidSet.has(c.uid)).map(c => (
+                          <div key={c.id} className="flex gap-2.5">
+                            <button type="button" onClick={() => { setGoalComm(null); openUserProfile(c.uid, { authorName: c.name }); }} className="self-start shrink-0">
+                              {renderDmAvatar({ avatar: dirOf(c.uid).avatar, displayName: c.name }, 32)}
+                            </button>
+                            <div className="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl" style={{ backgroundColor: currentTheme.surface2 }}>
+                              <div className="flex items-center gap-2">
+                                <span dir="auto" className="text-xs font-bold truncate flex-1 min-w-0">{dirOf(c.uid).displayName || c.name}</span>
+                                <span className="text-[10px] shrink-0" style={{ color: currentTheme.muted }}>{c.createdAt ? formatDmListTime(c.createdAt) : ''}</span>
+                                {(c.uid === user?.uid || isAuthor || isFounder) && (
+                                  <button type="button" onClick={() => deleteGoalComment(c)} className="p-0.5 opacity-60" aria-label="delete"><Trash2 className="w-3 h-3" /></button>
+                                )}
+                              </div>
+                              <p dir="auto" className="text-sm mt-0.5 whitespace-pre-wrap break-words">{c.text}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </m.div>
+        );
+      })()}
+      </AnimatePresence>
+
+      {/* Join a goal: pick your own deadline */}
+      <AnimatePresence>
+      {goalJoinFor && (
+        <m.div
+          key="goal-join"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center bg-black/45"
+          onClick={() => setGoalJoinFor(null)}
+        >
+          <m.div
+            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 32, stiffness: 340 }}
+            className="w-full sm:max-w-sm p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] rounded-t-3xl sm:rounded-3xl space-y-4"
+            style={{ backgroundColor: currentTheme.bg, color: currentTheme.text }}
+            onClick={(ev) => ev.stopPropagation()}
+          >
+            <div className="flex items-center gap-2">
+              <Target className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+              <p dir="auto" className="font-bold truncate">{goalJoinFor.goalTitle}</p>
+            </div>
+            <label className="block">
+              <span className="text-xs font-bold block mb-1.5" style={{ color: currentTheme.muted }}>{t.goalPickDeadline}</span>
+              <input type="date" value={goalJoinDeadline} onChange={(e) => setGoalJoinDeadline(e.target.value)} className="w-full px-4 py-3 rounded-2xl border outline-none" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: currentTheme.text }} />
+            </label>
+            <button type="button" onClick={() => joinGoal(goalJoinFor, goalJoinDeadline)} className="w-full py-3 rounded-2xl text-sm font-bold text-white" style={{ backgroundColor: 'var(--accent)' }}>
+              {t.goalJoinBtn}
+            </button>
+            <button type="button" onClick={() => setGoalJoinFor(null)} className="w-full py-1 text-sm font-semibold" style={{ color: currentTheme.muted }}>
+              {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+            </button>
+          </m.div>
+        </m.div>
+      )}
+      </AnimatePresence>
+
+      {/* Share one of my goals */}
+      <AnimatePresence>
+      {goalShareFor && (
+        <m.div
+          key="goal-share"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[130] flex items-end sm:items-center justify-center bg-black/45"
+          onClick={() => setGoalShareFor(null)}
+        >
+          <m.div
+            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 32, stiffness: 340 }}
+            className="w-full sm:max-w-sm p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] rounded-t-3xl sm:rounded-3xl space-y-2"
+            style={{ backgroundColor: currentTheme.bg, color: currentTheme.text }}
+            onClick={(ev) => ev.stopPropagation()}
+          >
+            <p className="text-base font-bold text-center pb-1">{t.goalShareTitle}</p>
+            {[{ id: 'public', icon: Globe, label: t.audiencePublic }, { id: 'friends', icon: Users, label: t.audienceFriends }].map(opt => {
+              const AIcon = opt.icon;
+              return (
+                <button key={opt.id} type="button" onClick={() => shareGoal(goalShareFor, opt.id)} className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[15px] font-bold" style={{ backgroundColor: currentTheme.surface2 }}>
+                  <AIcon className="w-5 h-5" style={{ color: 'var(--accent)' }} /><span>{opt.label}</span>
+                </button>
+              );
+            })}
+            <button type="button" onClick={() => setGoalShareFor(null)} className="w-full py-2.5 text-sm font-semibold" style={{ color: currentTheme.muted }}>
+              {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+            </button>
+          </m.div>
+        </m.div>
+      )}
+      </AnimatePresence>
+
       {/* Someone's profile: a full page like the big apps. Friend count is a number only. */}
       <AnimatePresence>
       {profileView && (() => {
@@ -4770,43 +5257,62 @@ Write to them like a caring friend who read their journal, in the same language 
                     </div>
                   </form>
 
-                  <div className="space-y-3 max-h-64 overflow-y-auto">
+                  <div className="space-y-3">
                     {goals.length === 0  ? null : (
-                      goals.map(g => (
+                      goals.map(g => {
+                        const n = g.deadline ? daysUntil(g.deadline) : null;
+                        const done = (g.progress || 0) >= 100;
+                        return (
                         <div
                           key={g.id}
-                          className="p-3.5 rounded-2xl border space-y-2"
+                          className="p-3.5 rounded-2xl border"
                           style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm font-semibold">{g.title}</span>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold" style={{ color: 'var(--accent)' }}>{g.progress}%</span>
-                              <button
-                                onClick={() => deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'goals', g.id))}
-                                className="text-rose-400"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                          <div className="flex items-center gap-3">
+                            <GoalRing value={g.progress} size={60} />
+                            <div className="flex-1 min-w-0">
+                              <p dir="auto" className="text-sm font-bold truncate">{g.title}</p>
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-[11px]" style={{ color: currentTheme.muted }}>
+                                {g.deadline && (
+                                  <span className="font-bold" style={{ color: n < 0 && !done ? '#f43f5e' : 'var(--accent)' }}>{done ? '✓' : t.daysLeft(n)}</span>
+                                )}
+                                {(Number(g.streak) || 0) > 0 && <span>🔥 {t.goalStreak(Number(g.streak))}</span>}
+                                {g.communityId && (
+                                  <button type="button" onClick={() => openGoalCommunity(g.communityId)} className="flex items-center gap-1 font-semibold" style={{ color: 'var(--accent)' }}>
+                                    <Users className="w-3 h-3" />{t.goalCommunity}
+                                  </button>
+                                )}
+                              </div>
                             </div>
+                            <button onClick={() => removeGoal(g)} className="text-rose-400 p-1 self-start" aria-label="delete">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
-                          <input
-                            type="range"
-                            min="0"
-                            max="100"
-                            value={g.progress}
-                            onChange={(e) => updateGoalProgress(g.id, e.target.value)}
-                            className="w-full cursor-pointer"
-                            style={{ accentColor: accentColor }}
-                          />
-                          {/* Deadline */}
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <div className="flex items-center gap-2 mt-3">
+                            <m.button
+                              type="button"
+                              whileTap={{ scale: 0.94 }}
+                              disabled={done}
+                              onClick={() => logGoalStep(g, 10)}
+                              className="flex-1 py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50"
+                              style={{ backgroundColor: 'var(--accent)' }}
+                            >
+                              {done ? '✓' : t.goalStep}
+                            </m.button>
+                            <button type="button" onClick={() => logGoalStep(g, -10)} disabled={(g.progress || 0) <= 0} className="w-10 py-2 rounded-xl text-sm font-bold border disabled:opacity-40" style={{ borderColor: currentTheme.border }} aria-label="undo">−</button>
+                            {!g.communityId && (
+                              <button type="button" onClick={() => setGoalShareFor(g)} className="px-3 py-2 rounded-xl text-xs font-bold border flex items-center gap-1" style={{ borderColor: currentTheme.border }}>
+                                <Globe className="w-3.5 h-3.5" />{t.goalShare}
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-[11px] mt-2.5">
                             <label className="flex items-center gap-1.5" style={{ color: currentTheme.muted }}>
                               <Clock className="w-3.5 h-3.5" />
                               <input
                                 type="date"
                                 value={g.deadline || ''}
-                                onChange={(e) => updateGoalDeadline(g.id, e.target.value)}
+                                onChange={(e) => setGoalDeadlineFor(g, e.target.value)}
                                 aria-label={t.goalDeadline}
                                 className="bg-transparent outline-none text-[11px]"
                                 style={{ color: currentTheme.text }}
@@ -4823,18 +5329,10 @@ Write to them like a caring friend who read their journal, in the same language 
                                 style={{ color: currentTheme.text }}
                               />
                             </label>
-                            {g.deadline && (() => {
-                              const n = daysUntil(g.deadline);
-                              const late = n < 0 && (g.progress || 0) < 100;
-                              return (
-                                <span className="font-bold" style={{ color: late ? '#f43f5e' : 'var(--accent)' }}>
-                                  {(g.progress || 0) >= 100 ? '✓' : t.daysLeft(n)}
-                                </span>
-                              );
-                            })()}
                           </div>
                         </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -5057,6 +5555,9 @@ Write to them like a caring friend who read their journal, in the same language 
                           className="flex-1 min-w-0 bg-transparent outline-none text-sm font-semibold"
                           style={{ color: currentTheme.text }}
                         />
+                        <button type="button" onClick={() => setPostMode('post')} className="p-1 rounded-full opacity-60" aria-label="close goal">
+                          <X className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     )}
                     <textarea
@@ -5170,7 +5671,7 @@ Write to them like a caring friend who read their journal, in the same language 
                   <div className="flex items-center gap-2">
                     <button
                       type="submit"
-                      disabled={postUploadPct !== null || (postMode === 'goal' ? !postGoalTitle.trim() : (!postText.trim() && !postMedia.length && !diaryArtwork && !diaryPhoto))}
+                      disabled={postUploadPct !== null || ((postMode !== 'goal' || !postGoalTitle.trim()) && !postText.trim() && !postMedia.length && !diaryArtwork && !diaryPhoto)}
                       className="px-5 py-2 rounded-full text-white text-sm font-bold disabled:opacity-40"
                       style={{ backgroundColor: 'var(--accent)' }}
                     >
@@ -5203,7 +5704,7 @@ Write to them like a caring friend who read their journal, in the same language 
                       { id: 'private', icon: Lock, label: t.audiencePrivate }
                     ].map(opt => {
                       const AIcon = opt.icon;
-                      const off = opt.id === 'private' && (postMode === 'goal' || postMedia.length > 0);
+                      const off = opt.id === 'private' && ((postMode === 'goal' && !!postGoalTitle.trim()) || postMedia.length > 0);
                       return (
                         <button
                           key={opt.id}
@@ -5306,28 +5807,43 @@ Write to them like a caring friend who read their journal, in the same language 
                           {entry.photo && <img src={entry.photo} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-cover border" style={{ borderColor: currentTheme.border }} />}
                           {entry.artwork && <img src={entry.artwork} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-contain border bg-white" style={{ borderColor: currentTheme.border }} />}
 
-                          {isGoal && (
-                            <div className="mt-2 p-3 rounded-2xl border" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
-                              <div className="flex items-center justify-between gap-2">
-                                <span dir="auto" className="flex items-center gap-1.5 text-sm font-bold min-w-0">
-                                  <Target className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-                                  <span className="truncate">{entry.goalTitle}</span>
-                                </span>
-                                <span className="text-xs font-bold" style={{ color: 'var(--accent)' }}>{entry.goalProgress || 0}%</span>
+                          {isGoal && (() => {
+                            const linked = myGoalFor(entry.id);
+                            return (
+                              <div className="mt-2 p-3 rounded-2xl border" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
+                                <div className="flex items-center gap-3">
+                                  <GoalRing value={mineEntry && linked ? linked.progress : (entry.goalProgress || 0)} size={56} />
+                                  <div className="flex-1 min-w-0">
+                                    <p dir="auto" className="text-sm font-bold flex items-center gap-1.5 min-w-0">
+                                      <Target className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                                      <span className="truncate">{entry.goalTitle}</span>
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-2 mt-2">
+                                      <button type="button" onClick={() => openGoalCommunity(entry.id, entry)} className="px-3 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1" style={{ borderColor: currentTheme.border, backgroundColor: currentTheme.surface }}>
+                                        <Users className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />{t.goalCommunity}
+                                      </button>
+                                      {linked ? (
+                                        <m.button
+                                          type="button"
+                                          whileTap={{ scale: 0.92 }}
+                                          disabled={(linked.progress || 0) >= 100}
+                                          onClick={() => logGoalStep(linked, 10)}
+                                          className="px-3 py-1.5 rounded-full text-xs font-bold text-white disabled:opacity-50"
+                                          style={{ backgroundColor: 'var(--accent)' }}
+                                        >
+                                          {(linked.progress || 0) >= 100 ? '✓' : t.goalStep}
+                                        </m.button>
+                                      ) : !mineEntry && (
+                                        <button type="button" onClick={() => { setGoalJoinDeadline(''); setGoalJoinFor(entry); }} className="px-3 py-1.5 rounded-full text-xs font-bold text-white flex items-center gap-1" style={{ backgroundColor: 'var(--accent)' }}>
+                                          <Plus className="w-3.5 h-3.5" />{t.goalJoin}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
-                              <div className="h-2 rounded-full mt-2 overflow-hidden" style={{ backgroundColor: currentTheme.border }}>
-                                <div className="h-full rounded-full transition-all" style={{ width: `${entry.goalProgress || 0}%`, backgroundColor: 'var(--accent)' }} />
-                              </div>
-                              {mineEntry && (
-                                <input
-                                  type="range" min="0" max="100" step="5"
-                                  value={entry.goalProgress || 0}
-                                  onChange={(e) => updateGoalPostProgress(entry, e.target.value)}
-                                  className="w-full mt-2 accent-[var(--accent)]"
-                                />
-                              )}
-                            </div>
-                          )}
+                            );
+                          })()}
 
                           {/* Actions */}
                           <div className="flex items-center gap-6 mt-2.5" style={{ color: currentTheme.muted }}>
