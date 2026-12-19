@@ -302,6 +302,8 @@ const TRANSLATIONS = {
     goalJoinBtn: 'Add it',
     goalShare: 'Share',
     goalShareTitle: 'Where should this goal go?',
+    goalShareHint: 'Shared goals show in the feed so others can add them too.',
+    goalKeepPrivate: 'Just for me',
     goalNoDeadline: 'No deadline',
     goalMyProgress: 'My progress',
     goalJoinToComment: 'Add the goal to comment',
@@ -651,6 +653,8 @@ const TRANSLATIONS = {
     goalJoinBtn: 'أضيفه',
     goalShare: 'شارك',
     goalShareTitle: 'وين تبين تشاركين الهدف؟',
+    goalShareHint: 'الهدف المشارك يطلع في هواجيس ويقدر غيرك يضيفه عنده',
+    goalKeepPrivate: 'خليه لي بس',
     goalNoDeadline: 'بدون موعد',
     goalMyProgress: 'تقدمي',
     goalJoinToComment: 'أضيفي الهدف عشان تعلقين',
@@ -2890,14 +2894,17 @@ export default function App() {
   const addGoal = async (e) => {
     e.preventDefault();
     if (!newGoalTitle.trim() || !user) return;
-    await addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'goals'), {
+    const newGoal = {
       title: newGoalTitle.trim(),
       category: newGoalCategory,
       progress: 10,
       deadline: newGoalDeadline || '',
       workTime: newGoalWorkTime || '',
       createdAt: Date.now()
-    });
+    };
+    const goalRef = await addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'goals'), newGoal);
+    // Ask right away where it goes, so a new goal can reach friends or everyone.
+    if (!user.isAnonymous) setGoalShareFor({ id: goalRef.id, ...newGoal, fresh: true });
     setNewGoalTitle('');
     setNewGoalDeadline('');
     setNewGoalWorkTime('');
@@ -4677,6 +4684,9 @@ Write to them like a caring friend who read their journal, in the same language 
             onClick={(ev) => ev.stopPropagation()}
           >
             <p className="text-base font-bold text-center pb-1">{t.goalShareTitle}</p>
+            {goalShareFor.fresh && (
+              <p dir="auto" className="text-xs text-center pb-1" style={{ color: currentTheme.muted }}>{t.goalShareHint}</p>
+            )}
             {[{ id: 'public', icon: Globe, label: t.audiencePublic }, { id: 'friends', icon: Users, label: t.audienceFriends }].filter(opt => GOAL_PUBLIC_ENABLED || opt.id !== 'public').map(opt => {
               const AIcon = opt.icon;
               return (
@@ -4685,9 +4695,15 @@ Write to them like a caring friend who read their journal, in the same language 
                 </button>
               );
             })}
-            <button type="button" onClick={() => setGoalShareFor(null)} className="w-full py-2.5 text-sm font-semibold" style={{ color: currentTheme.muted }}>
-              {lang === 'ar' ? 'إلغاء' : 'Cancel'}
-            </button>
+            {goalShareFor.fresh ? (
+              <button type="button" onClick={() => setGoalShareFor(null)} className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-[15px] font-bold" style={{ backgroundColor: currentTheme.surface2 }}>
+                <Lock className="w-5 h-5" style={{ color: 'var(--accent)' }} /><span>{t.goalKeepPrivate}</span>
+              </button>
+            ) : (
+              <button type="button" onClick={() => setGoalShareFor(null)} className="w-full py-2.5 text-sm font-semibold" style={{ color: currentTheme.muted }}>
+                {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+              </button>
+            )}
           </m.div>
         </m.div>
       )}
