@@ -285,13 +285,13 @@ const TRANSLATIONS = {
     audiencePrivate: 'Only me',
     whereToPost: 'Where should this go?',
     profileFriends: (n) => (n === 1 ? '1 friend' : `${n} friends`),
-    profilePublicPosts: 'Public posts',
-    profilePostsLabel: 'Posts',
+    profilePublicPosts: 'Public diary',
+    profilePostsLabel: 'Entries',
     profileFriendsLabel: 'Friends',
     profileMessage: 'Message',
     profileEdit: 'Edit profile',
-    profileNoPostsHint: 'Public posts will show up here.',
-    profileNoPosts: 'No public posts yet.',
+    profileNoPostsHint: 'Public entries will show up here.',
+    profileNoPosts: 'No public entries yet.',
     profileIsFriend: 'Friends',
     profileAddFriend: 'Add friend',
     profileYou: 'This is you',
@@ -357,7 +357,7 @@ const TRANSLATIONS = {
     crisisSupport: 'Mental health support line: 920033360',
     crisisElsewhere: 'Outside Saudi Arabia, call your local emergency number.',
     reportedUser: 'Reported account',
-    reportedPost: 'Reported post',
+    reportedPost: 'Reported entry',
     feedFriendsOnly: 'Friends only',
     audiencePublic: 'Public',
     addMedia: 'Photo or video',
@@ -372,7 +372,7 @@ const TRANSLATIONS = {
     mediaLabel: '[photo or video]',
     offensiveBlocked: 'This has words that break our community rules. Please edit it and try again',
     audienceFriends: 'Friends only',
-    reportPost: 'Report post',
+    reportPost: 'Report entry',
     reportUser: 'Report',
     blockUser: 'Block',
     unblock: 'Unblock',
@@ -389,8 +389,8 @@ const TRANSLATIONS = {
     termsAgree: 'By creating an account you agree to the',
     termsLink: 'Terms of use',
     termsNote: 'No hateful, abusive or sexual content is allowed. You can report posts and block people at any time.',
-    feedMine: 'My posts',
-    composePlaceholder: 'New post',
+    feedMine: 'My diary',
+    composePlaceholder: 'New entry',
     goalTitlePlaceholder: 'Goal',
     goalModeBtn: 'Goal',
     postBtn: 'Post',
@@ -603,18 +603,18 @@ const TRANSLATIONS = {
     audiencePrivate: 'أنا بس',
     whereToPost: 'وين تبين تنشرينه؟',
     profileFriends: (n) => (n === 1 ? 'صديق واحد' : n === 2 ? 'صديقان' : n >= 3 && n <= 10 ? `${n} أصدقاء` : `${n} صديق`),
-    profilePublicPosts: 'المنشورات العامة',
-    profilePostsLabel: 'منشورات',
+    profilePublicPosts: 'اليوميات العامة',
+    profilePostsLabel: 'يوميات',
     profileFriendsLabel: 'أصدقاء',
     profileMessage: 'رسالة',
     profileEdit: 'تعديل الملف',
     profileNoPostsHint: 'لما ينشر شي عام بيطلع هنا.',
-    profileNoPosts: 'ما فيه منشورات عامة للحين.',
+    profileNoPosts: 'ما فيه يوميات عامة للحين.',
     profileIsFriend: 'أصدقاء',
     profileAddFriend: 'إضافة صديق',
     profileYou: 'هذا حسابك',
     mediaNotPrivate: 'الصور والمقاطع تنشر عام أو للأصدقاء',
-    goalNotPrivate: 'منشور الهدف يكون عام أو للأصدقاء',
+    goalNotPrivate: 'يومية الهدف تكون عامة أو للأصدقاء',
     privateOnlyYou: 'اللي تحفظه هنا تشوفه أنت بس.',
     feedAll: 'الكل',
     feedPublic: 'عام',
@@ -623,8 +623,8 @@ const TRANSLATIONS = {
     heirTitle: 'وريث الأثر',
     heirExplain: 'اختر صديق يستلم أثرك لو صار لك شي، ويقدر يطلبه من داخل التطبيق، وبعد التأكيد يتحول حسابك لحساب في الذاكرة ما أحد يقدر يدخل عليه',
     heirPick: 'اختر صديق',
-    heirScopePosts: 'المنشورات والأهداف',
-    heirScopeAll: 'المنشورات والأهداف واليوميات الخاصة',
+    heirScopePosts: 'اليوميات العامة والأهداف',
+    heirScopeAll: 'كل اليوميات والأهداف، حتى الخاصة',
     heirSave: 'حفظ الوريث',
     heirRemove: 'إزالة الوريث',
     heirSaved: 'انحفظ وريث أثرك',
@@ -666,7 +666,7 @@ const TRANSLATIONS = {
     deleteAsFounder: 'حذف',
     suspendAccount: 'إيقاف الحساب',
     dismissReport: 'تجاهل',
-    suspendConfirm: 'تبي توقف هالحساب؟ بينحذف ملفه العام ومنشوراته وما راح يقدر ينشر أو يعلق أو يرسل رسائل.',
+    suspendConfirm: 'تبي توقف هالحساب؟ بينحذف ملفه العام ويومياته وما راح يقدر ينشر أو يعلق أو يرسل رسائل.',
     suspendedTitle: 'هذا الحساب موقوف',
     suspendedBody: 'انوقف هذا الحساب لأنه خالف شروط استخدام لور.',
     coachDisclaimer: 'سند ذكاء اصطناعي ومو مختص. لو كنت بخطر اتصل بالطوارئ.',
@@ -675,14 +675,14 @@ const TRANSLATIONS = {
     crisisSupport: 'خط الاستشارات النفسية: 920033360',
     crisisElsewhere: 'لو كنت برا السعودية اتصل برقم الطوارئ عندك.',
     reportedUser: 'حساب مُبلّغ عنه',
-    reportedPost: 'منشور مُبلّغ عنه',
+    reportedPost: 'يومية مُبلّغ عنها',
     feedFriendsOnly: 'أصدقاء فقط',
     audiencePublic: 'عام',
     addMedia: 'صورة أو مقطع',
-    mediaTooMany: 'تقدر تحط ٤ صور بالكثير في المنشور',
+    mediaTooMany: 'تقدر تحط ٤ صور بالكثير في اليومية',
     mediaVideoTooLong: 'المقطع لازم يكون ٣٠ ثانية أو أقل',
     mediaVideoTooBig: 'المقطع كبير، جرّب مقطع أقصر أو بجودة أقل',
-    mediaMix: 'المنشور يكون صور أو مقطع واحد، مو الاثنين',
+    mediaMix: 'اليومية تكون صور أو مقطع واحد، مو الاثنين',
     mediaBadFile: 'هذا الملف ما ينضاف',
     mediaUploading: 'جاري الرفع',
     mediaNotReady: 'نشر الصور والمقاطع لسا ما تفعّل',
@@ -690,7 +690,7 @@ const TRANSLATIONS = {
     mediaLabel: '[صورة أو مقطع]',
     offensiveBlocked: 'فيه كلمات مسيئة تخالف قواعد المجتمع، عدّلها وجرّب مرة ثانية',
     audienceFriends: 'أصدقاء فقط',
-    reportPost: 'إبلاغ عن المنشور',
+    reportPost: 'إبلاغ عن اليومية',
     reportUser: 'إبلاغ',
     blockUser: 'بلوك',
     unblock: 'فك البلوك',
@@ -699,16 +699,16 @@ const TRANSLATIONS = {
     noBlocked: 'ما سويت بلوك لأحد',
     reportReasonPrompt: 'وش المشكلة فيه؟ (اختياري)',
     reportThanks: 'شكراً، وصلنا بلاغك وانخفى عنك',
-    blockConfirm: 'تبي تسوي بلوك لهالشخص؟ بينحذف من أصدقائك وما راح تشوف منشوراته ولا رسائله.',
+    blockConfirm: 'تبي تسوي بلوك لهالشخص؟ بينحذف من أصدقائك وما راح تشوف يومياته ولا رسائله.',
     removeFriendConfirm: 'تبي تحذف هالشخص من أصدقائك؟',
     blockedDone: 'تم البلوك',
     removedDone: 'انحذف من أصدقائك',
     accountRequired: 'سوّ حساب أو سجّل دخولك عشان تستخدم لور',
     termsAgree: 'لما تسوي حساب فأنت توافق على',
     termsLink: 'شروط الاستخدام',
-    termsNote: 'ممنوع أي محتوى مسيء أو فيه كراهية أو محتوى جنسي، وتقدر تبلغ عن أي منشور وتسوي بلوك لأي شخص.',
-    feedMine: 'منشوراتي',
-    composePlaceholder: 'منشور جديد',
+    termsNote: 'ممنوع أي محتوى مسيء أو فيه كراهية أو محتوى جنسي، وتقدر تبلغ عن أي يومية وتسوي بلوك لأي شخص.',
+    feedMine: 'يومياتي',
+    composePlaceholder: 'يومية جديدة',
     goalTitlePlaceholder: 'الهدف',
     goalModeBtn: 'هدف',
     postBtn: 'نشر',
@@ -813,7 +813,7 @@ const TRANSLATIONS = {
     attachVideoShort: '🎬 فيديو',
     attachFileShort: '📎 ملف',
     voiceNoteShort: '🎤 رسالة صوتية',
-    publicFriends: 'منشور',
+    publicFriends: 'تمت المشاركة',
     saveEntryBtn: 'حفظ اليومية',
     privateVaultTitle: 'هواجسي الخاصة',
     privateVaultEmpty: 'يومياتك الخاصة محفوظة لك وحدك، وما يقدر أحد غيرك يشوفها.',
@@ -2530,7 +2530,7 @@ export default function App() {
       showToast(lang === 'ar' ? 'انحفظت في يومياتك الخاصة 🔒' : 'Saved to your private journal 🔒');
     } else {
       await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'public_diaries'), payload);
-      showToast(lang === 'ar' ? 'انتشرت في المنشورات 🌍' : 'Published to Posts 🌍');
+      showToast(lang === 'ar' ? 'انتشرت في اليوميات 🌍' : 'Shared to the diary 🌍');
     }
 
     setDiaryTitle('');
@@ -2953,7 +2953,7 @@ export default function App() {
   // ---- Founder moderation (allowed by firestore.rules only for founders) ----
   const founderDeletePost = async (entry) => {
     if (!isFounder) return;
-    if (!window.confirm(lang === 'ar' ? 'حذف المنشور؟' : 'Delete this post?')) return;
+    if (!window.confirm(lang === 'ar' ? 'حذف اليومية؟' : 'Delete this entry?')) return;
     setPostMenuId(null);
     await deletePostMedia(entry, appId);
     await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', entry.id));
@@ -3003,7 +3003,7 @@ export default function App() {
 
   const deletePost = async (entry) => {
     if (!user || entry.authorUid !== user.uid) return;
-    if (!window.confirm(lang === 'ar' ? 'حذف المنشور؟' : 'Delete this post?')) return;
+    if (!window.confirm(lang === 'ar' ? 'حذف اليومية؟' : 'Delete this entry?')) return;
     await deletePostMedia(entry, appId);
     await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', entry.id));
   };
@@ -5145,7 +5145,7 @@ Write to them like a caring friend who read their journal, in the same language 
               )}
               </>)}
 
-              {/* Only me: هواجس saved for yourself, shown under منشوراتي */}
+              {/* Only me: هواجس saved for yourself, shown under يومياتي */}
               {!dmShowAdd && feedFilter === 'mine' && privateDiaries.length > 0 && (
               <div className="space-y-4">
                 <h3 className="font-bold text-lg flex items-center gap-2">
@@ -6016,7 +6016,7 @@ Write to them like a caring friend who read their journal, in the same language 
                             {r.postId && (
                               <button
                                 onClick={async () => {
-                                  if (!window.confirm(lang === 'ar' ? 'حذف المنشور؟' : 'Delete this post?')) return;
+                                  if (!window.confirm(lang === 'ar' ? 'حذف اليومية؟' : 'Delete this entry?')) return;
                                   await deletePostMedia({ id: r.postId, media: [{}] }, appId);
                                   await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'public_diaries', r.postId)).catch(console.error);
                                   await founderCloseReport(r);
