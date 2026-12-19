@@ -284,6 +284,11 @@ const TRANSLATIONS = {
     whereToPost: 'Where should this go?',
     profileFriends: (n) => (n === 1 ? '1 friend' : `${n} friends`),
     profilePublicPosts: 'Public posts',
+    profilePostsLabel: 'Posts',
+    profileFriendsLabel: 'Friends',
+    profileMessage: 'Message',
+    profileEdit: 'Edit profile',
+    profileNoPostsHint: 'Public posts will show up here.',
     profileNoPosts: 'No public posts yet.',
     profileIsFriend: 'Friends',
     profileAddFriend: 'Add friend',
@@ -594,6 +599,11 @@ const TRANSLATIONS = {
     whereToPost: 'وين تبين تنشرينه؟',
     profileFriends: (n) => (n === 1 ? 'صديق واحد' : n === 2 ? 'صديقان' : n >= 3 && n <= 10 ? `${n} أصدقاء` : `${n} صديق`),
     profilePublicPosts: 'المنشورات العامة',
+    profilePostsLabel: 'منشورات',
+    profileFriendsLabel: 'أصدقاء',
+    profileMessage: 'رسالة',
+    profileEdit: 'تعديل الملف',
+    profileNoPostsHint: 'لما ينشر شي عام بيطلع هنا.',
     profileNoPosts: 'ما فيه منشورات عامة للحين.',
     profileIsFriend: 'أصدقاء',
     profileAddFriend: 'إضافة صديق',
@@ -3451,11 +3461,10 @@ Write to them like a caring friend who read their journal, in the same language 
         where('authorUid', '==', uid),
         where('audience', '==', 'public')
       ));
-      const posts = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }))
         .filter(p => !hiddenPostIds.includes(p.id))
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-        .slice(0, 50);
-      setProfileView(v => (v && v.uid === uid ? { ...v, posts, loading: false } : v));
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      setProfileView(v => (v && v.uid === uid ? { ...v, posts: all.slice(0, 50), postCount: all.length, loading: false } : v));
     } catch (err) {
       console.error('Profile posts error:', err);
       setProfileView(v => (v && v.uid === uid ? { ...v, loading: false } : v));
@@ -4721,89 +4730,162 @@ Write to them like a caring friend who read their journal, in the same language 
               )}
               </AnimatePresence>
 
-              {/* Someone's profile: their card, friend count (number only) and public posts */}
+              {/* Someone's profile: a full page like the big apps. Friend count is a number only. */}
               <AnimatePresence>
               {profileView && (() => {
                 const pv = profileView;
                 const isMe = pv.uid === user?.uid;
-                const isFriend = friends.some(f => (f.uid || f.id) === pv.uid);
+                const friendObj = friends.find(f => (f.uid || f.id) === pv.uid);
                 const blocked = blockedUidSet.has(pv.uid);
+                const postCount = typeof pv.postCount === 'number' ? pv.postCount : pv.posts.length;
+                const statCell = (num, label) => (
+                  <div className="flex-1 text-center">
+                    <p className="text-lg font-extrabold leading-tight">{num}</p>
+                    <p className="text-xs" style={{ color: currentTheme.muted }}>{label}</p>
+                  </div>
+                );
                 return (
                   <m.div
-                    key="profile-sheet"
-                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
-                    className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/40"
-                    onClick={() => setProfileView(null)}
+                    key="profile-page"
+                    initial={{ x: isRTL ? '-100%' : '100%' }} animate={{ x: 0 }} exit={{ x: isRTL ? '-100%' : '100%' }}
+                    transition={{ type: 'spring', damping: 34, stiffness: 330 }}
+                    className="lore-profile-page fixed inset-0 z-[120] overflow-y-auto overscroll-contain"
+                    style={{ backgroundColor: currentTheme.bg, color: currentTheme.text }}
                   >
-                    <m.div
-                      initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-                      transition={{ type: 'spring', damping: 32, stiffness: 320 }}
-                      className="w-full sm:max-w-md max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl pb-[calc(1rem+env(safe-area-inset-bottom))]"
-                      style={{ backgroundColor: currentTheme.surface, color: currentTheme.text }}
-                      onClick={(ev) => ev.stopPropagation()}
+                    {/* Header */}
+                    <div
+                      className="sticky top-0 z-10 flex items-center gap-3 px-3 pb-2 border-b backdrop-blur-md"
+                      style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))', backgroundColor: `color-mix(in srgb, ${currentTheme.bg} 88%, transparent)`, borderColor: currentTheme.border }}
                     >
-                      <div className="sticky top-0 flex justify-end p-3" style={{ backgroundColor: currentTheme.surface }}>
-                        <button type="button" onClick={() => setProfileView(null)} className="p-2 rounded-full" style={{ backgroundColor: currentTheme.surface2 }} aria-label="close">
-                          <X className="w-4 h-4" />
-                        </button>
+                      <button type="button" onClick={() => setProfileView(null)} className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: currentTheme.surface2 }} aria-label="back">
+                        <ChevronRight className={`w-5 h-5 ${isRTL ? '' : 'rotate-180'}`} />
+                      </button>
+                      <div className="min-w-0">
+                        <p dir="auto" className="font-bold truncate leading-tight">{pv.displayName}</p>
+                        {!pv.loading && <p className="text-xs" style={{ color: currentTheme.muted }}>{postCount} {t.profilePostsLabel}</p>}
                       </div>
-                      <div className="px-5 -mt-6 flex flex-col items-center text-center gap-2">
-                        {renderDmAvatar({ avatar: pv.avatar, displayName: pv.displayName }, 80)}
-                        <p dir="auto" className="text-lg font-bold">{pv.displayName}</p>
-                        {pv.bio && <p dir="auto" className="text-sm whitespace-pre-wrap break-words" style={{ color: currentTheme.muted }}>{pv.bio}</p>}
-                        {typeof pv.friendsCount === 'number' && (
-                          <p className="text-sm font-semibold flex items-center gap-1.5">
-                            <Users className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-                            <span>{t.profileFriends(pv.friendsCount)}</span>
-                          </p>
-                        )}
-                        {isMe ? (
-                          <span className="text-xs px-3 py-1.5 rounded-full" style={{ backgroundColor: currentTheme.surface2, color: currentTheme.muted }}>{t.profileYou}</span>
-                        ) : isFriend ? (
-                          <span className="text-xs px-3 py-1.5 rounded-full flex items-center gap-1" style={{ backgroundColor: currentTheme.surface2 }}>
-                            <Check className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />{t.profileIsFriend}
-                          </span>
-                        ) : !blocked && (
-                          <button
-                            type="button"
-                            onClick={() => sendFriendRequestTo({ uid: pv.uid, displayName: pv.displayName })}
-                            className="text-sm font-bold px-4 py-2 rounded-full text-white flex items-center gap-1.5"
-                            style={{ backgroundColor: 'var(--accent)' }}
-                          >
-                            <UserPlus className="w-4 h-4" />{t.profileAddFriend}
-                          </button>
-                        )}
+                    </div>
+
+                    <div className="max-w-xl mx-auto pb-[calc(2rem+env(safe-area-inset-bottom))]">
+                      {/* Cover + avatar */}
+                      <div className="h-28" style={{ background: 'linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 35%, #fff))' }} />
+                      <div className="px-4">
+                        <div className="flex items-end justify-between -mt-12">
+                          <div className="rounded-full p-1" style={{ backgroundColor: currentTheme.bg }}>
+                            {renderDmAvatar({ avatar: pv.avatar, displayName: pv.displayName }, 92)}
+                          </div>
+                        </div>
+                        <p dir="auto" className="text-xl font-extrabold mt-2">{pv.displayName}</p>
+                        {pv.bio && <p dir="auto" className="text-[15px] mt-1 whitespace-pre-wrap break-words">{pv.bio}</p>}
+
+                        {/* Stats */}
+                        <div className="flex mt-4 py-3 rounded-2xl border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                          {statCell(pv.loading ? '–' : postCount, t.profilePostsLabel)}
+                          <div className="w-px" style={{ backgroundColor: currentTheme.border }} />
+                          {statCell(typeof pv.friendsCount === 'number' ? pv.friendsCount : '–', t.profileFriendsLabel)}
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex gap-2 mt-3">
+                          {isMe ? (
+                            <button type="button" onClick={() => { setProfileView(null); setActiveTab('profile'); }} className="flex-1 py-2.5 rounded-xl text-sm font-bold border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                              {t.profileEdit}
+                            </button>
+                          ) : blocked ? null : (
+                            <>
+                              {friendObj ? (
+                                <span className="flex-1 py-2.5 rounded-xl text-sm font-bold border flex items-center justify-center gap-1.5" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                                  <Check className="w-4 h-4" style={{ color: 'var(--accent)' }} />{t.profileIsFriend}
+                                </span>
+                              ) : (
+                                <m.button
+                                  type="button"
+                                  whileTap={{ scale: 0.97 }}
+                                  onClick={() => sendFriendRequestTo({ uid: pv.uid, displayName: pv.displayName })}
+                                  className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-1.5"
+                                  style={{ backgroundColor: 'var(--accent)' }}
+                                >
+                                  <UserPlus className="w-4 h-4" />{t.profileAddFriend}
+                                </m.button>
+                              )}
+                              {friendObj && (
+                                <button
+                                  type="button"
+                                  onClick={() => { setProfileView(null); setActiveTab('messages'); setSelectedChatFriend(friendObj); }}
+                                  className="flex-1 py-2.5 rounded-xl text-sm font-bold border flex items-center justify-center gap-1.5"
+                                  style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
+                                >
+                                  <MessageCircle className="w-4 h-4" />{t.profileMessage}
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
                       </div>
-                      <div className="px-4 mt-5">
-                        <p className="text-sm font-bold mb-2">{t.profilePublicPosts}</p>
+
+                      {/* Public posts */}
+                      <div className="px-4 mt-6">
+                        <p className="text-sm font-bold mb-2 flex items-center gap-1.5">
+                          <Globe className="w-4 h-4" style={{ color: 'var(--accent)' }} />{t.profilePublicPosts}
+                        </p>
                         {pv.loading ? (
-                          <p className="text-sm py-6 text-center" style={{ color: currentTheme.muted }}>…</p>
+                          <div className="space-y-2">
+                            {[0, 1].map(i => <div key={i} className="h-20 rounded-3xl animate-pulse" style={{ backgroundColor: currentTheme.surface2 }} />)}
+                          </div>
                         ) : pv.posts.length === 0 ? (
-                          <p className="text-sm py-6 text-center" style={{ color: currentTheme.muted }}>{t.profileNoPosts}</p>
+                          <div className="rounded-3xl border py-10 px-6 flex flex-col items-center text-center gap-2" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                            <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ backgroundColor: currentTheme.surface2 }}>
+                              <PenTool className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+                            </div>
+                            <p className="font-bold text-sm">{t.profileNoPosts}</p>
+                            <p className="text-xs" style={{ color: currentTheme.muted }}>{t.profileNoPostsHint}</p>
+                          </div>
                         ) : (
-                          <div className="rounded-3xl border overflow-hidden" style={{ borderColor: currentTheme.border }}>
-                            {pv.posts.map((p, i) => (
-                              <div key={p.id} className="px-4 py-3" style={{ borderTop: i ? `1px solid ${currentTheme.border}` : 'none' }}>
-                                <p className="text-xs" style={{ color: currentTheme.muted }}>{p.createdAt ? formatDmListTime(p.createdAt) : ''}</p>
-                                {p.kind === 'goal' ? (
-                                  <p dir="auto" className="text-sm font-bold mt-0.5 flex items-center gap-1.5">
-                                    <Target className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-                                    <span className="truncate">{p.goalTitle}</span>
-                                    <span className="ms-auto text-xs" style={{ color: 'var(--accent)' }}>{p.goalProgress || 0}%</span>
-                                  </p>
-                                ) : (p.kind !== 'post' && p.title) ? (
-                                  <p dir="auto" className="font-semibold text-sm mt-0.5">{p.title}</p>
-                                ) : null}
-                                {p.body && <p dir="auto" className="text-[15px] leading-relaxed mt-0.5 whitespace-pre-wrap break-words">{p.body}</p>}
-                                {renderPostMedia(p.media, true)}
-                                {p.photo && <img src={p.photo} alt="" className="mt-2 rounded-2xl max-h-64 w-full object-cover border" style={{ borderColor: currentTheme.border }} />}
-                                {p.artwork && <img src={p.artwork} alt="" className="mt-2 rounded-2xl max-h-64 w-full object-contain border bg-white" style={{ borderColor: currentTheme.border }} />}
-                              </div>
-                            ))}
+                          <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                            {pv.posts.map((p, i) => {
+                              const likeN = Array.isArray(p.likes) ? p.likes.length : 0;
+                              const commentN = Array.isArray(p.comments) ? p.comments.length : 0;
+                              return (
+                                <div key={p.id} className="px-4 py-3.5 flex gap-3" style={{ borderTop: i ? `1px solid ${currentTheme.border}` : 'none' }}>
+                                  {renderDmAvatar({ avatar: pv.avatar, displayName: pv.displayName }, 40)}
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-1.5 text-sm">
+                                      <span dir="auto" className="font-bold truncate">{pv.displayName}</span>
+                                      <span className="text-xs shrink-0" style={{ color: currentTheme.muted }}>· {p.createdAt ? formatDmListTime(p.createdAt) : ''}</span>
+                                      <Globe className="w-3 h-3 shrink-0" style={{ color: currentTheme.muted }} />
+                                    </div>
+                                    {p.kind === 'goal' ? (
+                                      <div className="mt-2 p-3 rounded-2xl border" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
+                                        <div className="flex items-center justify-between gap-2">
+                                          <span dir="auto" className="flex items-center gap-1.5 text-sm font-bold min-w-0">
+                                            <Target className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                                            <span className="truncate">{p.goalTitle}</span>
+                                          </span>
+                                          <span className="text-xs font-bold" style={{ color: 'var(--accent)' }}>{p.goalProgress || 0}%</span>
+                                        </div>
+                                        <div className="h-2 rounded-full mt-2 overflow-hidden" style={{ backgroundColor: currentTheme.border }}>
+                                          <div className="h-full rounded-full" style={{ width: `${p.goalProgress || 0}%`, backgroundColor: 'var(--accent)' }} />
+                                        </div>
+                                      </div>
+                                    ) : (p.kind !== 'post' && p.title) ? (
+                                      <p dir="auto" className="font-semibold text-sm mt-0.5">{p.title}</p>
+                                    ) : null}
+                                    {p.body && <p dir="auto" className="text-[15px] leading-relaxed mt-0.5 whitespace-pre-wrap break-words">{p.body}</p>}
+                                    {renderPostMedia(p.media)}
+                                    {p.photo && <img src={p.photo} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-cover border" style={{ borderColor: currentTheme.border }} />}
+                                    {p.artwork && <img src={p.artwork} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-contain border bg-white" style={{ borderColor: currentTheme.border }} />}
+                                    <div className="flex items-center gap-6 mt-2.5 text-xs" style={{ color: currentTheme.muted }}>
+                                      <span className="flex items-center gap-1.5"><MessageCircle className="w-[17px] h-[17px]" />{commentN || ''}</span>
+                                      <span className="flex items-center gap-1.5"><Heart className="w-[17px] h-[17px]" />{likeN || ''}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         )}
                       </div>
-                    </m.div>
+                    </div>
                   </m.div>
                 );
               })()}

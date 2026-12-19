@@ -137,6 +137,7 @@ html.lore-chat-open, html.lore-chat-open body { background-color: #bcd6ea; }
 .cat-chat-head.pt-3 { padding-top: calc(0.5rem + env(safe-area-inset-top, 0px)); }
 /* Keep the conversation above every bar of the app. */
 .lore-glass > .lore-main:has(.cat-chat) { z-index: 60; }
+.lore-glass > .lore-main:has(.lore-profile-page) { z-index: 60; }
 /* With the keyboard up the home bar is hidden, so no extra space under the box. */
 .lore-keyboard-open .cat-chat .lore-chat-compose { padding-bottom: 0.6rem; }
 /* iPhone zooms in on text boxes smaller than 16px; keep the chat box at 16px. */
