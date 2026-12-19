@@ -1382,25 +1382,172 @@ const catVariantFor = (uid = '') => {
 // asleep) are drawn by ProfileFx, inside the header or over the whole profile.
 const COVER_URL_RE = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/posts\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/;
 const COVER_EFFECTS = ['none', 'rain', 'snow', 'sea'];
+// Snow and sea drawn on a canvas, so they look real: flakes at different depths
+// that drift and sway, and layered waves with foam and sparkles. Pauses when the
+// app is hidden; phones set to Reduce Motion get one still frame.
+function LiveCanvas({ kind, full = false }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return undefined;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return undefined;
+    const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let w = 0, h = 0, raf = 0, t = 0, last = performance.now();
+
+    // One soft flake, drawn once and reused at any size.
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 64;
+    const sg = sprite.getContext('2d');
+    const grad = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.35, 'rgba(255,255,255,0.95)');
+    grad.addColorStop(0.6, full ? 'rgba(200,214,232,0.45)' : 'rgba(255,255,255,0.35)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    sg.fillStyle = grad;
+    sg.fillRect(0, 0, 64, 64);
+
+    let flakes = [];
+    const newFlake = (anywhere) => {
+      const z = Math.random();
+      const r = 0.7 + z * z * 3.6;
+      return {
+        z, r,
+        x: Math.random() * w,
+        y: anywhere ? Math.random() * h : -r * 4,
+        vy: 10 + z * 34 + Math.random() * 6,
+        sway: 5 + z * 16,
+        ph: Math.random() * Math.PI * 2,
+        sp: 0.35 + Math.random() * 0.7,
+        a: 0.35 + z * 0.6
+      };
+    };
+    const sparkles = Array.from({ length: full ? 26 : 16 }, () => ({ x: Math.random(), y: Math.random(), ph: Math.random() * 6.3 }));
+
+    const resize = () => {
+      const r = cv.getBoundingClientRect();
+      w = Math.max(1, r.width); h = Math.max(1, r.height);
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (kind === 'snow') {
+        const n = Math.max(30, Math.min(full ? 170 : 90, Math.round((w * h) / (full ? 4200 : 2200))));
+        flakes = Array.from({ length: n }, () => newFlake(true));
+      }
+    };
+    resize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    ro?.observe(cv);
+
+    const drawSnow = (dt) => {
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.y += f.vy * dt;
+        f.ph += f.sp * dt;
+        const x = f.x + Math.sin(f.ph) * f.sway + Math.sin(t * 0.15) * 8 * f.z;
+        if (f.y > h + f.r * 4) { flakes[i] = newFlake(false); continue; }
+        const size = f.r * 4;
+        ctx.globalAlpha = f.a;
+        ctx.drawImage(sprite, x - size / 2, f.y - size / 2, size, size);
+      }
+      ctx.globalAlpha = 1;
+      if (full) {
+        // A soft drift of settled snow along the bottom.
+        const base = h - 6;
+        const g = ctx.createLinearGradient(0, base - 26, 0, h);
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(1, 'rgba(255,255,255,0.9)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 12) ctx.lineTo(x, base - 10 - Math.sin(x / 60) * 6 - Math.sin(x / 23) * 3);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+    };
+
+    const layers = [
+      { amp: 7, len: 90, speed: 0.35, y: 0.0, top: 'rgba(120,200,235,0.55)', bot: 'rgba(40,120,190,0.65)' },
+      { amp: 9, len: 70, speed: -0.5, y: 0.22, top: 'rgba(70,165,220,0.7)', bot: 'rgba(25,95,165,0.8)' },
+      { amp: 11, len: 55, speed: 0.7, y: 0.45, top: 'rgba(40,135,200,0.85)', bot: 'rgba(15,70,135,0.92)', foam: true },
+      { amp: 13, len: 44, speed: -0.95, y: 0.68, top: 'rgba(25,110,180,0.95)', bot: 'rgba(10,50,105,1)', foam: true }
+    ];
+    const waveY = (L, x, top) => top
+      + L.amp * (0.6 * Math.sin(x / L.len + t * L.speed)
+        + 0.3 * Math.sin(x / (L.len * 0.53) - t * L.speed * 1.35)
+        + 0.35 * Math.sin(x / (L.len * 2.1) + t * L.speed * 0.6));
+    const drawSea = () => {
+      ctx.clearRect(0, 0, w, h);
+      const seaTop = full ? h * 0.8 : h * 0.42;
+      const seaH = h - seaTop;
+      layers.forEach((L) => {
+        const top = seaTop + L.y * seaH;
+        const g = ctx.createLinearGradient(0, top - L.amp, 0, h);
+        g.addColorStop(0, L.top);
+        g.addColorStop(1, L.bot);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w + 6; x += 6) ctx.lineTo(x, waveY(L, x, top));
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+        if (L.foam) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          for (let x = 0; x <= w + 6; x += 6) {
+            const y = waveY(L, x, top);
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      });
+      // Sun glints that twinkle on the water.
+      const L = layers[1];
+      sparkles.forEach((sp) => {
+        const x = sp.x * w;
+        const y = waveY(L, x, seaTop + L.y * seaH) + 4 + sp.y * seaH * 0.5;
+        const a = Math.pow(Math.max(0, Math.sin(t * 2.2 + sp.ph)), 8);
+        if (a < 0.02) return;
+        ctx.fillStyle = `rgba(255,255,255,${(0.9 * a).toFixed(3)})`;
+        ctx.fillRect(x - 3, y - 0.6, 6, 1.2);
+        ctx.fillRect(x - 0.6, y - 2, 1.2, 4);
+      });
+    };
+
+    const frame = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!document.hidden) {
+        t += dt;
+        if (kind === 'snow') drawSnow(dt); else drawSea();
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    if (reduce) {
+      if (kind === 'snow') drawSnow(0); else drawSea();
+    } else {
+      raf = requestAnimationFrame(frame);
+    }
+    return () => { cancelAnimationFrame(raf); ro?.disconnect(); };
+  }, [kind, full]);
+  return <canvas ref={ref} className="lore-live-canvas" aria-hidden="true" />;
+}
+
 function ProfileFx({ effect, sleeping, full = false }) {
   const fx = COVER_EFFECTS.includes(effect) ? effect : 'none';
   if (fx === 'none' && !sleeping) return null;
-  const count = fx === 'rain' ? (full ? 70 : 34) : fx === 'snow' ? (full ? 50 : 26) : 0;
+  const count = fx === 'rain' ? (full ? 70 : 34) : 0;
   const drops = Array.from({ length: count }, (_, i) => i);
   return (
     <div className={`lore-fx lore-fx-${fx} ${full ? 'lore-fx-full' : ''}`} aria-hidden="true">
       {fx === 'rain' && drops.map(i => (
         <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDuration: `${(full ? 0.8 : 0.55) + ((i * 7) % 5) * 0.09}s`, animationDelay: `${-((i * 13) % 10) / 10}s` }} />
       ))}
-      {fx === 'snow' && drops.map(i => (
-        <i key={i} style={{ left: `${(i * 41) % 100}%`, width: 4 + (i % 3) * 2, height: 4 + (i % 3) * 2, animationDuration: `${(full ? 8 : 4) + (i % 5)}s`, animationDelay: `${-((i * 17) % 80) / 10}s` }} />
-      ))}
-      {fx === 'sea' && (
-        <>
-          <svg className="lore-wave lore-wave-back" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30 V60 H0 Z" /></svg>
-          <svg className="lore-wave lore-wave-front" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30 V60 H0 Z" /></svg>
-        </>
-      )}
+      {(fx === 'snow' || fx === 'sea') && <LiveCanvas kind={fx} full={full} />}
       {sleeping && (
         <>
           <span className="lore-zzz">Zzz</span>
@@ -1416,8 +1563,8 @@ function ProfileCover({ cover, effect, sleeping, height = 144, withFx = true }) 
   const img = typeof cover === 'string' && COVER_URL_RE.test(cover) ? cover : '';
   const fx = COVER_EFFECTS.includes(effect) ? effect : 'none';
   const base = fx === 'rain' ? 'linear-gradient(180deg, #4b5d78, #8a9bb3)'
-    : fx === 'snow' ? 'linear-gradient(180deg, #b8c9de, #eef3f9)'
-    : fx === 'sea' ? 'linear-gradient(180deg, #8fd3f4, #4aa3d8)'
+    : fx === 'snow' ? 'linear-gradient(180deg, #7f93ae 0%, #a9b9cf 55%, #d9e2ee 100%)'
+    : fx === 'sea' ? 'linear-gradient(180deg, #bfe6fb 0%, #8fd0f2 45%, #6cb8e6 100%)'
     : sleeping ? 'linear-gradient(180deg, #1f2547, #3d3f78)'
     : 'linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 35%, #fff))';
   return (
