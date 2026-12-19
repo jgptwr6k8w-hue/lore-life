@@ -4162,6 +4162,178 @@ Write to them like a caring friend who read their journal, in the same language 
       {/* ==================================================================== */}
       {/* LIVE THEME & COLOR CUSTOMIZER DRAWER                                 */}
       {/* ==================================================================== */}
+      {/* Someone's profile: a full page like the big apps. Friend count is a number only. */}
+      <AnimatePresence>
+      {profileView && (() => {
+        const pv = profileView;
+        const isMe = pv.uid === user?.uid;
+        const friendObj = friends.find(f => (f.uid || f.id) === pv.uid);
+        const blocked = blockedUidSet.has(pv.uid);
+        const postCount = typeof pv.postCount === 'number' ? pv.postCount : pv.posts.length;
+        const statCell = (num, label) => (
+          <div className="flex-1 text-center">
+            <p className="text-lg font-extrabold leading-tight">{num}</p>
+            <p className="text-xs" style={{ color: currentTheme.muted }}>{label}</p>
+          </div>
+        );
+        return (
+          <m.div
+            key="profile-page"
+            initial={{ x: isRTL ? '-100%' : '100%' }} animate={{ x: 0 }} exit={{ x: isRTL ? '-100%' : '100%' }}
+            transition={{ type: 'spring', damping: 34, stiffness: 330 }}
+            className="lore-profile-page fixed inset-0 z-[120] overflow-y-auto overscroll-contain"
+            style={{ backgroundColor: currentTheme.bg, color: currentTheme.text }}
+          >
+            {/* Live effect over the whole profile: rain, snow, sea, sheep */}
+            <ProfileFx effect={pv.coverEffect} sleeping={pv.sleeping} full />
+            {/* Header */}
+            <div
+              className="sticky top-0 z-10 flex items-center gap-3 px-3 pb-2 border-b backdrop-blur-md"
+              style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))', backgroundColor: `color-mix(in srgb, ${currentTheme.bg} 88%, transparent)`, borderColor: currentTheme.border }}
+            >
+              <button type="button" onClick={() => setProfileView(null)} className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: currentTheme.surface2 }} aria-label="back">
+                <ChevronRight className={`w-5 h-5 ${isRTL ? '' : 'rotate-180'}`} />
+              </button>
+              <div className="min-w-0">
+                <p dir="auto" className="font-bold truncate leading-tight">{pv.displayName}{isVerifiedCode(pv.friendCode) && <VerifiedBadge size={15} />}</p>
+                {!pv.loading && <p className="text-xs" style={{ color: currentTheme.muted }}>{postCount} {t.profilePostsLabel}</p>}
+              </div>
+            </div>
+
+            <div className="relative z-[1] max-w-xl mx-auto pb-[calc(2rem+env(safe-area-inset-bottom))]">
+              {/* Cover + avatar */}
+              <ProfileCover cover={pv.cover} effect={pv.coverEffect} sleeping={pv.sleeping} height={170} />
+              <div className="px-4 relative z-[2]">
+                <div className="flex items-end justify-between -mt-12">
+                  <div className="rounded-full p-1 shadow-md" style={{ backgroundColor: currentTheme.bg }}>
+                    {renderDmAvatar({ avatar: pv.avatar, displayName: pv.displayName }, 92)}
+                  </div>
+                </div>
+                <p dir="auto" className="text-xl font-extrabold mt-2">{pv.displayName}{isVerifiedCode(pv.friendCode) && <VerifiedBadge size={20} />}</p>
+                {pv.bio && <p dir="auto" className="text-[15px] mt-1 whitespace-pre-wrap break-words">{pv.bio}</p>}
+
+                {/* Stats */}
+                <div className="flex mt-4 py-3 rounded-2xl border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                  {statCell(pv.loading ? '–' : postCount, t.profilePostsLabel)}
+                  <div className="w-px" style={{ backgroundColor: currentTheme.border }} />
+                  {statCell(typeof pv.friendsCount === 'number' ? pv.friendsCount : '–', t.profileFriendsLabel)}
+                </div>
+
+                {/* Actions */}
+                <div className="flex gap-2 mt-3">
+                  {isMe ? (
+                    <button type="button" onClick={() => { setProfileView(null); setActiveTab('profile'); }} className="flex-1 py-2.5 rounded-xl text-sm font-bold border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                      {t.profileEdit}
+                    </button>
+                  ) : blocked ? null : (
+                    <>
+                      {friendObj ? (
+                        <span className="flex-1 py-2.5 rounded-xl text-sm font-bold border flex items-center justify-center gap-1.5" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                          <Check className="w-4 h-4" style={{ color: 'var(--accent)' }} />{t.profileIsFriend}
+                        </span>
+                      ) : (
+                        <m.button
+                          type="button"
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => sendFriendRequestTo({ uid: pv.uid, displayName: pv.displayName })}
+                          className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-1.5"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        >
+                          <UserPlus className="w-4 h-4" />{t.profileAddFriend}
+                        </m.button>
+                      )}
+                      {friendObj && (
+                        <button
+                          type="button"
+                          onClick={() => { setProfileView(null); setActiveTab('messages'); setSelectedChatFriend(friendObj); }}
+                          className="flex-1 py-2.5 rounded-xl text-sm font-bold border flex items-center justify-center gap-1.5"
+                          style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
+                        >
+                          <MessageCircle className="w-4 h-4" />{t.profileMessage}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Public posts */}
+              <div className="px-4 mt-6">
+                <p className="text-sm font-bold mb-2 flex items-center gap-1.5">
+                  <Globe className="w-4 h-4" style={{ color: 'var(--accent)' }} />{t.profilePublicPosts}
+                </p>
+                {pv.loading ? (
+                  <div className="space-y-2">
+                    {[0, 1].map(i => <div key={i} className="h-20 rounded-3xl animate-pulse" style={{ backgroundColor: currentTheme.surface2 }} />)}
+                  </div>
+                ) : pv.posts.length === 0 ? (
+                  <div className="rounded-3xl border py-10 px-6 flex flex-col items-center text-center gap-2" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                    <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ backgroundColor: currentTheme.surface2 }}>
+                      <PenTool className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+                    </div>
+                    <p className="font-bold text-sm">{t.profileNoPosts}</p>
+                    <p className="text-xs" style={{ color: currentTheme.muted }}>{t.profileNoPostsHint}</p>
+                  </div>
+                ) : (
+                  <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
+                    {pv.posts.slice(0, pv.shown || 20).map((p, i) => {
+                      const likeN = Array.isArray(p.likes) ? p.likes.length : 0;
+                      const commentN = Array.isArray(p.comments) ? p.comments.length : 0;
+                      return (
+                        <div key={p.id} className="px-4 py-3.5 flex gap-3" style={{ borderTop: i ? `1px solid ${currentTheme.border}` : 'none' }}>
+                          {renderDmAvatar({ avatar: pv.avatar, displayName: pv.displayName }, 40)}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 text-sm">
+                              <span dir="auto" className="font-bold truncate">{pv.displayName}{isVerifiedCode(pv.friendCode) && <VerifiedBadge size={15} />}</span>
+                              <span className="text-xs shrink-0" style={{ color: currentTheme.muted }}>· {p.createdAt ? formatDmListTime(p.createdAt) : ''}</span>
+                              <Globe className="w-3 h-3 shrink-0" style={{ color: currentTheme.muted }} />
+                            </div>
+                            {p.kind === 'goal' ? (
+                              <div className="mt-2 p-3 rounded-2xl border" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span dir="auto" className="flex items-center gap-1.5 text-sm font-bold min-w-0">
+                                    <Target className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+                                    <span className="truncate">{p.goalTitle}</span>
+                                  </span>
+                                  <span className="text-xs font-bold" style={{ color: 'var(--accent)' }}>{p.goalProgress || 0}%</span>
+                                </div>
+                                <div className="h-2 rounded-full mt-2 overflow-hidden" style={{ backgroundColor: currentTheme.border }}>
+                                  <div className="h-full rounded-full" style={{ width: `${p.goalProgress || 0}%`, backgroundColor: 'var(--accent)' }} />
+                                </div>
+                              </div>
+                            ) : (p.kind !== 'post' && p.title) ? (
+                              <p dir="auto" className="font-semibold text-sm mt-0.5">{p.title}</p>
+                            ) : null}
+                            {p.body && <p dir="auto" className="text-[15px] leading-relaxed mt-0.5 whitespace-pre-wrap break-words">{p.body}</p>}
+                            {renderPostMedia(p.media)}
+                            {p.photo && <img src={p.photo} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-cover border" style={{ borderColor: currentTheme.border }} />}
+                            {p.artwork && <img src={p.artwork} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-contain border bg-white" style={{ borderColor: currentTheme.border }} />}
+                            <div className="flex items-center gap-6 mt-2.5 text-xs" style={{ color: currentTheme.muted }}>
+                              <span className="flex items-center gap-1.5"><MessageCircle className="w-[17px] h-[17px]" />{commentN || ''}</span>
+                              <span className="flex items-center gap-1.5"><Heart className="w-[17px] h-[17px]" />{likeN || ''}</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {!pv.loading && pv.posts.length > (pv.shown || 20) && (
+                  <button
+                    type="button"
+                    onClick={() => setProfileView(v => (v ? { ...v, shown: (v.shown || 20) + 20 } : v))}
+                    className="w-full mt-3 py-3 rounded-2xl text-sm font-bold border"
+                    style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: 'var(--accent)' }}
+                  >
+                    {t.showMore || (lang === 'ar' ? 'عرض المزيد' : 'Show more')}
+                  </button>
+                )}
+              </div>
+            </div>
+          </m.div>
+        );
+      })()}
+      </AnimatePresence>
       <AnimatePresence>
       {themeDrawerOpen && (
         <m.div
@@ -5025,178 +5197,6 @@ Write to them like a caring friend who read their journal, in the same language 
               )}
               </AnimatePresence>
 
-              {/* Someone's profile: a full page like the big apps. Friend count is a number only. */}
-              <AnimatePresence>
-              {profileView && (() => {
-                const pv = profileView;
-                const isMe = pv.uid === user?.uid;
-                const friendObj = friends.find(f => (f.uid || f.id) === pv.uid);
-                const blocked = blockedUidSet.has(pv.uid);
-                const postCount = typeof pv.postCount === 'number' ? pv.postCount : pv.posts.length;
-                const statCell = (num, label) => (
-                  <div className="flex-1 text-center">
-                    <p className="text-lg font-extrabold leading-tight">{num}</p>
-                    <p className="text-xs" style={{ color: currentTheme.muted }}>{label}</p>
-                  </div>
-                );
-                return (
-                  <m.div
-                    key="profile-page"
-                    initial={{ x: isRTL ? '-100%' : '100%' }} animate={{ x: 0 }} exit={{ x: isRTL ? '-100%' : '100%' }}
-                    transition={{ type: 'spring', damping: 34, stiffness: 330 }}
-                    className="lore-profile-page fixed inset-0 z-[120] overflow-y-auto overscroll-contain"
-                    style={{ backgroundColor: currentTheme.bg, color: currentTheme.text }}
-                  >
-                    {/* Live effect over the whole profile: rain, snow, sea, sheep */}
-                    <ProfileFx effect={pv.coverEffect} sleeping={pv.sleeping} full />
-                    {/* Header */}
-                    <div
-                      className="sticky top-0 z-10 flex items-center gap-3 px-3 pb-2 border-b backdrop-blur-md"
-                      style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))', backgroundColor: `color-mix(in srgb, ${currentTheme.bg} 88%, transparent)`, borderColor: currentTheme.border }}
-                    >
-                      <button type="button" onClick={() => setProfileView(null)} className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: currentTheme.surface2 }} aria-label="back">
-                        <ChevronRight className={`w-5 h-5 ${isRTL ? '' : 'rotate-180'}`} />
-                      </button>
-                      <div className="min-w-0">
-                        <p dir="auto" className="font-bold truncate leading-tight">{pv.displayName}{isVerifiedCode(pv.friendCode) && <VerifiedBadge size={15} />}</p>
-                        {!pv.loading && <p className="text-xs" style={{ color: currentTheme.muted }}>{postCount} {t.profilePostsLabel}</p>}
-                      </div>
-                    </div>
-
-                    <div className="relative z-[1] max-w-xl mx-auto pb-[calc(2rem+env(safe-area-inset-bottom))]">
-                      {/* Cover + avatar */}
-                      <ProfileCover cover={pv.cover} effect={pv.coverEffect} sleeping={pv.sleeping} height={170} />
-                      <div className="px-4 relative z-[2]">
-                        <div className="flex items-end justify-between -mt-12">
-                          <div className="rounded-full p-1 shadow-md" style={{ backgroundColor: currentTheme.bg }}>
-                            {renderDmAvatar({ avatar: pv.avatar, displayName: pv.displayName }, 92)}
-                          </div>
-                        </div>
-                        <p dir="auto" className="text-xl font-extrabold mt-2">{pv.displayName}{isVerifiedCode(pv.friendCode) && <VerifiedBadge size={20} />}</p>
-                        {pv.bio && <p dir="auto" className="text-[15px] mt-1 whitespace-pre-wrap break-words">{pv.bio}</p>}
-
-                        {/* Stats */}
-                        <div className="flex mt-4 py-3 rounded-2xl border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                          {statCell(pv.loading ? '–' : postCount, t.profilePostsLabel)}
-                          <div className="w-px" style={{ backgroundColor: currentTheme.border }} />
-                          {statCell(typeof pv.friendsCount === 'number' ? pv.friendsCount : '–', t.profileFriendsLabel)}
-                        </div>
-
-                        {/* Actions */}
-                        <div className="flex gap-2 mt-3">
-                          {isMe ? (
-                            <button type="button" onClick={() => { setProfileView(null); setActiveTab('profile'); }} className="flex-1 py-2.5 rounded-xl text-sm font-bold border" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                              {t.profileEdit}
-                            </button>
-                          ) : blocked ? null : (
-                            <>
-                              {friendObj ? (
-                                <span className="flex-1 py-2.5 rounded-xl text-sm font-bold border flex items-center justify-center gap-1.5" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                                  <Check className="w-4 h-4" style={{ color: 'var(--accent)' }} />{t.profileIsFriend}
-                                </span>
-                              ) : (
-                                <m.button
-                                  type="button"
-                                  whileTap={{ scale: 0.97 }}
-                                  onClick={() => sendFriendRequestTo({ uid: pv.uid, displayName: pv.displayName })}
-                                  className="flex-1 py-2.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-1.5"
-                                  style={{ backgroundColor: 'var(--accent)' }}
-                                >
-                                  <UserPlus className="w-4 h-4" />{t.profileAddFriend}
-                                </m.button>
-                              )}
-                              {friendObj && (
-                                <button
-                                  type="button"
-                                  onClick={() => { setProfileView(null); setActiveTab('messages'); setSelectedChatFriend(friendObj); }}
-                                  className="flex-1 py-2.5 rounded-xl text-sm font-bold border flex items-center justify-center gap-1.5"
-                                  style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}
-                                >
-                                  <MessageCircle className="w-4 h-4" />{t.profileMessage}
-                                </button>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Public posts */}
-                      <div className="px-4 mt-6">
-                        <p className="text-sm font-bold mb-2 flex items-center gap-1.5">
-                          <Globe className="w-4 h-4" style={{ color: 'var(--accent)' }} />{t.profilePublicPosts}
-                        </p>
-                        {pv.loading ? (
-                          <div className="space-y-2">
-                            {[0, 1].map(i => <div key={i} className="h-20 rounded-3xl animate-pulse" style={{ backgroundColor: currentTheme.surface2 }} />)}
-                          </div>
-                        ) : pv.posts.length === 0 ? (
-                          <div className="rounded-3xl border py-10 px-6 flex flex-col items-center text-center gap-2" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                            <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ backgroundColor: currentTheme.surface2 }}>
-                              <PenTool className="w-5 h-5" style={{ color: 'var(--accent)' }} />
-                            </div>
-                            <p className="font-bold text-sm">{t.profileNoPosts}</p>
-                            <p className="text-xs" style={{ color: currentTheme.muted }}>{t.profileNoPostsHint}</p>
-                          </div>
-                        ) : (
-                          <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                            {pv.posts.slice(0, pv.shown || 20).map((p, i) => {
-                              const likeN = Array.isArray(p.likes) ? p.likes.length : 0;
-                              const commentN = Array.isArray(p.comments) ? p.comments.length : 0;
-                              return (
-                                <div key={p.id} className="px-4 py-3.5 flex gap-3" style={{ borderTop: i ? `1px solid ${currentTheme.border}` : 'none' }}>
-                                  {renderDmAvatar({ avatar: pv.avatar, displayName: pv.displayName }, 40)}
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-1.5 text-sm">
-                                      <span dir="auto" className="font-bold truncate">{pv.displayName}{isVerifiedCode(pv.friendCode) && <VerifiedBadge size={15} />}</span>
-                                      <span className="text-xs shrink-0" style={{ color: currentTheme.muted }}>· {p.createdAt ? formatDmListTime(p.createdAt) : ''}</span>
-                                      <Globe className="w-3 h-3 shrink-0" style={{ color: currentTheme.muted }} />
-                                    </div>
-                                    {p.kind === 'goal' ? (
-                                      <div className="mt-2 p-3 rounded-2xl border" style={{ backgroundColor: currentTheme.surface2, borderColor: currentTheme.border }}>
-                                        <div className="flex items-center justify-between gap-2">
-                                          <span dir="auto" className="flex items-center gap-1.5 text-sm font-bold min-w-0">
-                                            <Target className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-                                            <span className="truncate">{p.goalTitle}</span>
-                                          </span>
-                                          <span className="text-xs font-bold" style={{ color: 'var(--accent)' }}>{p.goalProgress || 0}%</span>
-                                        </div>
-                                        <div className="h-2 rounded-full mt-2 overflow-hidden" style={{ backgroundColor: currentTheme.border }}>
-                                          <div className="h-full rounded-full" style={{ width: `${p.goalProgress || 0}%`, backgroundColor: 'var(--accent)' }} />
-                                        </div>
-                                      </div>
-                                    ) : (p.kind !== 'post' && p.title) ? (
-                                      <p dir="auto" className="font-semibold text-sm mt-0.5">{p.title}</p>
-                                    ) : null}
-                                    {p.body && <p dir="auto" className="text-[15px] leading-relaxed mt-0.5 whitespace-pre-wrap break-words">{p.body}</p>}
-                                    {renderPostMedia(p.media)}
-                                    {p.photo && <img src={p.photo} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-cover border" style={{ borderColor: currentTheme.border }} />}
-                                    {p.artwork && <img src={p.artwork} alt="" className="mt-2 rounded-2xl max-h-80 w-full object-contain border bg-white" style={{ borderColor: currentTheme.border }} />}
-                                    <div className="flex items-center gap-6 mt-2.5 text-xs" style={{ color: currentTheme.muted }}>
-                                      <span className="flex items-center gap-1.5"><MessageCircle className="w-[17px] h-[17px]" />{commentN || ''}</span>
-                                      <span className="flex items-center gap-1.5"><Heart className="w-[17px] h-[17px]" />{likeN || ''}</span>
-                                    </div>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                        {!pv.loading && pv.posts.length > (pv.shown || 20) && (
-                          <button
-                            type="button"
-                            onClick={() => setProfileView(v => (v ? { ...v, shown: (v.shown || 20) + 20 } : v))}
-                            className="w-full mt-3 py-3 rounded-2xl text-sm font-bold border"
-                            style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: 'var(--accent)' }}
-                          >
-                            {t.showMore || (lang === 'ar' ? 'عرض المزيد' : 'Show more')}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </m.div>
-                );
-              })()}
-              </AnimatePresence>
 
               {/* Feed */}
               {feedPosts.length > 0 && <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
@@ -5328,10 +5328,12 @@ Write to them like a caring friend who read their journal, in the same language 
                             <div className="mt-3 space-y-2.5">
                               {comments.map(c => (
                                 <div key={c.id} className="flex gap-2">
-                                  {renderDmAvatar({ displayName: c.authorName }, 28)}
+                                  <button type="button" onClick={() => c.authorUid && openUserProfile(c.authorUid, { authorName: c.authorName })} className="self-start shrink-0" aria-label={c.authorName}>
+                                    {renderDmAvatar({ displayName: c.authorName, avatar: userDirectory.find(d => d.id === c.authorUid)?.avatar }, 28)}
+                                  </button>
                                   <div className="flex-1 min-w-0 px-3 py-2 rounded-2xl" style={{ backgroundColor: currentTheme.surface2 }}>
                                     <div className="flex items-center gap-2">
-                                      <p className="text-xs font-bold flex-1 min-w-0 truncate">{c.authorName}</p>
+                                      <button type="button" onClick={() => c.authorUid && openUserProfile(c.authorUid, { authorName: c.authorName })} className="text-xs font-bold flex-1 min-w-0 truncate text-start">{c.authorName}</button>
                                       {isFounder && (
                                         <button onClick={() => founderDeleteComment(entry, c.id)} className="p-0.5 text-rose-500 opacity-70" aria-label="delete comment">
                                           <Trash2 className="w-3 h-3" />
@@ -5476,11 +5478,13 @@ Write to them like a caring friend who read their journal, in the same language 
                   <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
                     {people.map((u, idx) => (
                       <div key={`p-${u.uid}`} className="flex items-center gap-3 px-4 py-3" style={{ borderTop: idx ? `1px solid ${currentTheme.border}` : 'none' }}>
+                        <button type="button" onClick={() => openUserProfile(u.uid, { authorName: u.displayName, authorAvatar: u.avatar })} className="flex-1 min-w-0 flex items-center gap-3 text-start">
                         {renderDmAvatar(u, 44)}
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-sm truncate">{u.displayName}{isVerifiedCode(u.friendCode) && <VerifiedBadge size={14} />}</p>
                           <p className="text-[11px] font-mono truncate" style={{ color: 'var(--accent)' }}>@{u.friendCode}</p>
                         </div>
+                        </button>
                         <button
                           onClick={() => sendFriendRequestTo(u)}
                           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white"
@@ -5548,7 +5552,15 @@ Write to them like a caring friend who read their journal, in the same language 
                             className="w-full flex items-center gap-3 px-4 py-3 text-start transition-colors"
                             style={{ borderTop: idx ? `1px solid ${currentTheme.border}` : 'none' }}
                           >
-                            {renderDmAvatar(f, 52)}
+                            <span
+                              role="button"
+                              tabIndex={0}
+                              aria-label={f.displayName}
+                              onClick={(e) => { e.stopPropagation(); openUserProfile(f.uid, { authorName: f.displayName, authorAvatar: f.avatar }); }}
+                              className="shrink-0"
+                            >
+                              {renderDmAvatar(f, 52)}
+                            </span>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between gap-2">
                                 <span className={`${unread ? 'font-extrabold' : 'font-semibold'} text-sm truncate`}>{f.displayName}{isVerifiedCode(f.friendCode) && <VerifiedBadge size={14} />}</span>
@@ -5590,10 +5602,14 @@ Write to them like a caring friend who read their journal, in the same language 
                 <button onClick={() => { setSelectedChatFriend(null); setDmPanel(null); setChatMenuOpen(false); }} className="cat-pill w-10 h-10 flex items-center justify-center shrink-0" aria-label="back">
                   <ChevronRight className={`w-5 h-5 ${isRTL ? '' : 'rotate-180'}`} />
                 </button>
-                <div className="cat-pill flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5">
+                <button
+                  type="button"
+                  onClick={() => openUserProfile(selectedChatFriend.uid, { authorName: selectedChatFriend.displayName, authorAvatar: selectedChatFriend.avatar })}
+                  className="cat-pill flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5 text-start"
+                >
                   <CatFace size={30} variant={catVariantFor(selectedChatFriend.uid)} />
                   <span className="font-bold text-sm truncate">{selectedChatFriend.displayName}{isVerifiedCode(selectedChatFriend.friendCode) && <VerifiedBadge size={15} />}</span>
-                </div>
+                </button>
                 <div className="cat-pill px-3 py-2 text-xs font-bold shrink-0">
                   {new Date().toLocaleDateString(dmLocale, { day: 'numeric', month: 'short' })}
                 </div>
@@ -6363,7 +6379,7 @@ Write to them like a caring friend who read their journal, in the same language 
                       <p className="text-xs font-bold text-rose-400">{t.incomingRequests} ({friendRequests.length})</p>
                       {friendRequests.map(req => (
                         <div key={req.id} className="flex items-center justify-between p-2.5 rounded-xl" style={{ backgroundColor: currentTheme.surface2 }}>
-                          <span className="text-xs font-semibold">{req.fromName} (@{req.fromCode})</span>
+                          <button type="button" onClick={() => openUserProfile(req.fromUid, { authorName: req.fromName, authorAvatar: req.fromAvatar })} className="text-xs font-semibold text-start">{req.fromName} (@{req.fromCode})</button>
                           <button
                             onClick={() => handleAcceptFriendRequest(req)}
                             className="px-3 py-1 rounded-lg text-xs font-bold text-white bg-emerald-500"
