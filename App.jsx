@@ -3508,6 +3508,14 @@ Write to them like a caring friend who read their journal, in the same language 
     setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'user_directory', user.uid), { friendsCount: friends.length }, { merge: true }).catch(() => {});
   }, [user, friends.length, userDirectory]);
 
+  // While a profile page is open, the feed behind it stays still.
+  useEffect(() => {
+    if (!profileView) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [!!profileView]);
+
   // Leaving the chats tab for هواجيس closes the add-friends panel.
   useEffect(() => {
     if (activeTab === 'timeline') setDmShowAdd(false);
@@ -3537,7 +3545,7 @@ Write to them like a caring friend who read their journal, in the same language 
       const all = snap.docs.map(d => ({ id: d.id, ...d.data() }))
         .filter(p => !hiddenPostIds.includes(p.id))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      setProfileView(v => (v && v.uid === uid ? { ...v, posts: all.slice(0, 50), postCount: all.length, loading: false } : v));
+      setProfileView(v => (v && v.uid === uid ? { ...v, posts: all, postCount: all.length, shown: 20, loading: false } : v));
     } catch (err) {
       console.error('Profile posts error:', err);
       setProfileView(v => (v && v.uid === uid ? { ...v, loading: false } : v));
@@ -4915,7 +4923,7 @@ Write to them like a caring friend who read their journal, in the same language 
                           </div>
                         ) : (
                           <div className="rounded-3xl border overflow-hidden" style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border }}>
-                            {pv.posts.map((p, i) => {
+                            {pv.posts.slice(0, pv.shown || 20).map((p, i) => {
                               const likeN = Array.isArray(p.likes) ? p.likes.length : 0;
                               const commentN = Array.isArray(p.comments) ? p.comments.length : 0;
                               return (
@@ -4956,6 +4964,16 @@ Write to them like a caring friend who read their journal, in the same language 
                               );
                             })}
                           </div>
+                        )}
+                        {!pv.loading && pv.posts.length > (pv.shown || 20) && (
+                          <button
+                            type="button"
+                            onClick={() => setProfileView(v => (v ? { ...v, shown: (v.shown || 20) + 20 } : v))}
+                            className="w-full mt-3 py-3 rounded-2xl text-sm font-bold border"
+                            style={{ backgroundColor: currentTheme.surface, borderColor: currentTheme.border, color: 'var(--accent)' }}
+                          >
+                            {t.showMore || (lang === 'ar' ? 'عرض المزيد' : 'Show more')}
+                          </button>
                         )}
                       </div>
                     </div>
