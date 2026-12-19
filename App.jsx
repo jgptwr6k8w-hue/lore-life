@@ -101,7 +101,8 @@ import {
   Flag,
   Ban,
   MoreHorizontal,
-  UserMinus
+  UserMinus,
+  BadgeCheck
 } from 'lucide-react';
 
 // Removes Markdown symbols so سند's replies read like normal human text.
@@ -1410,6 +1411,20 @@ const renderSticker = (st, size) => {
   }
   return <span style={{ fontSize: Math.round(size * 0.8), lineHeight: 1 }}>{st}</span>;
 };
+
+// Verified accounts (blue check next to the name). Usernames are stored upper-case.
+const VERIFIED_USERNAMES = ['RAHAF'];
+const isVerifiedCode = (code) => !!code && VERIFIED_USERNAMES.includes(String(code).toUpperCase());
+function VerifiedBadge({ size = 16, className = '' }) {
+  return (
+    <BadgeCheck
+      aria-label="verified"
+      className={`inline-block shrink-0 align-[-0.15em] ms-1 ${className}`}
+      style={{ width: size, height: size, color: '#ffffff', fill: '#1d9bf0' }}
+      strokeWidth={2.4}
+    />
+  );
+}
 
 export default function App() {
   // Auth & User State
@@ -3530,6 +3545,7 @@ Write to them like a caring friend who read their journal, in the same language 
       displayName: card.displayName || entry?.authorName || '',
       avatar: card.avatar || entry?.authorAvatar || '',
       bio: card.bio || '',
+      friendCode: card.friendCode || entry?.authorCode || '',
       friendsCount: typeof card.friendsCount === 'number' ? card.friendsCount : null,
       posts: [],
       loading: true
@@ -3788,7 +3804,7 @@ Write to them like a caring friend who read their journal, in the same language 
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold truncate">{profile.displayName}</p>
+              <p className="text-xs font-semibold truncate">{profile.displayName}{isVerifiedCode(profile.friendCode) && <VerifiedBadge size={13} />}</p>
               <p className="text-[11px] font-mono truncate" style={{ color: 'var(--accent)' }}>
                 @{profile.friendCode}
               </p>
@@ -4842,7 +4858,7 @@ Write to them like a caring friend who read their journal, in the same language 
                         <ChevronRight className={`w-5 h-5 ${isRTL ? '' : 'rotate-180'}`} />
                       </button>
                       <div className="min-w-0">
-                        <p dir="auto" className="font-bold truncate leading-tight">{pv.displayName}</p>
+                        <p dir="auto" className="font-bold truncate leading-tight">{pv.displayName}{isVerifiedCode(pv.friendCode) && <VerifiedBadge size={15} />}</p>
                         {!pv.loading && <p className="text-xs" style={{ color: currentTheme.muted }}>{postCount} {t.profilePostsLabel}</p>}
                       </div>
                     </div>
@@ -4856,7 +4872,7 @@ Write to them like a caring friend who read their journal, in the same language 
                             {renderDmAvatar({ avatar: pv.avatar, displayName: pv.displayName }, 92)}
                           </div>
                         </div>
-                        <p dir="auto" className="text-xl font-extrabold mt-2">{pv.displayName}</p>
+                        <p dir="auto" className="text-xl font-extrabold mt-2">{pv.displayName}{isVerifiedCode(pv.friendCode) && <VerifiedBadge size={20} />}</p>
                         {pv.bio && <p dir="auto" className="text-[15px] mt-1 whitespace-pre-wrap break-words">{pv.bio}</p>}
 
                         {/* Stats */}
@@ -4931,7 +4947,7 @@ Write to them like a caring friend who read their journal, in the same language 
                                   {renderDmAvatar({ avatar: pv.avatar, displayName: pv.displayName }, 40)}
                                   <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-1.5 text-sm">
-                                      <span dir="auto" className="font-bold truncate">{pv.displayName}</span>
+                                      <span dir="auto" className="font-bold truncate">{pv.displayName}{isVerifiedCode(pv.friendCode) && <VerifiedBadge size={15} />}</span>
                                       <span className="text-xs shrink-0" style={{ color: currentTheme.muted }}>· {p.createdAt ? formatDmListTime(p.createdAt) : ''}</span>
                                       <Globe className="w-3 h-3 shrink-0" style={{ color: currentTheme.muted }} />
                                     </div>
@@ -5006,7 +5022,7 @@ Write to them like a caring friend who read their journal, in the same language 
                         </button>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 text-sm">
-                            <button type="button" onClick={() => openUserProfile(entry.authorUid, entry)} className="font-bold truncate text-start">{entry.authorName}</button>
+                            <button type="button" onClick={() => openUserProfile(entry.authorUid, entry)} className="font-bold truncate text-start">{entry.authorName}{isVerifiedCode((entry.authorCode || (entry.authorUid === user?.uid ? profile.friendCode : ''))) && <VerifiedBadge size={15} />}</button>
                             <span className="text-xs shrink-0" style={{ color: currentTheme.muted }}>
                               · {entry.createdAt ? formatDmListTime(entry.createdAt) : ''}
                             </span>
@@ -5262,7 +5278,7 @@ Write to them like a caring friend who read their journal, in the same language 
                       <div key={`p-${u.uid}`} className="flex items-center gap-3 px-4 py-3" style={{ borderTop: idx ? `1px solid ${currentTheme.border}` : 'none' }}>
                         {renderDmAvatar(u, 44)}
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-sm truncate">{u.displayName}</p>
+                          <p className="font-semibold text-sm truncate">{u.displayName}{isVerifiedCode(u.friendCode) && <VerifiedBadge size={14} />}</p>
                           <p className="text-[11px] font-mono truncate" style={{ color: 'var(--accent)' }}>@{u.friendCode}</p>
                         </div>
                         <button
@@ -5335,7 +5351,7 @@ Write to them like a caring friend who read their journal, in the same language 
                             {renderDmAvatar(f, 52)}
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between gap-2">
-                                <span className={`${unread ? 'font-extrabold' : 'font-semibold'} text-sm truncate`}>{f.displayName}</span>
+                                <span className={`${unread ? 'font-extrabold' : 'font-semibold'} text-sm truncate`}>{f.displayName}{isVerifiedCode(f.friendCode) && <VerifiedBadge size={14} />}</span>
                                 {last?.createdAt && (
                                   <span className={`text-[11px] shrink-0 ${unread ? 'font-bold' : ''}`} style={{ color: unread ? 'var(--accent)' : currentTheme.muted }}>
                                     {formatDmListTime(last.createdAt)}
@@ -5376,7 +5392,7 @@ Write to them like a caring friend who read their journal, in the same language 
                 </button>
                 <div className="cat-pill flex-1 min-w-0 flex items-center gap-2 px-3 py-1.5">
                   <CatFace size={30} variant={catVariantFor(selectedChatFriend.uid)} />
-                  <span className="font-bold text-sm truncate">{selectedChatFriend.displayName}</span>
+                  <span className="font-bold text-sm truncate">{selectedChatFriend.displayName}{isVerifiedCode(selectedChatFriend.friendCode) && <VerifiedBadge size={15} />}</span>
                 </div>
                 <div className="cat-pill px-3 py-2 text-xs font-bold shrink-0">
                   {new Date().toLocaleDateString(dmLocale, { day: 'numeric', month: 'short' })}
@@ -5410,7 +5426,7 @@ Write to them like a caring friend who read their journal, in the same language 
                 {activeChatMessages.length === 0 && (
                   <div className="h-full flex flex-col items-center justify-center text-center gap-2">
                     <CatFace size={96} variant={catVariantFor(selectedChatFriend.uid)} />
-                    <p className="font-bold mt-2">{selectedChatFriend.displayName}</p>
+                    <p className="font-bold mt-2">{selectedChatFriend.displayName}{isVerifiedCode(selectedChatFriend.friendCode) && <VerifiedBadge size={16} />}</p>
                   </div>
                 )}
                 {activeChatMessages.map((m, i) => {
@@ -5667,7 +5683,7 @@ Write to them like a caring friend who read their journal, in the same language 
                   )}
 
                   <div className="min-w-0 space-y-1.5">
-                    <p className="text-lg font-bold truncate">{profile.displayName}</p>
+                    <p className="text-lg font-bold truncate">{profile.displayName}{isVerifiedCode(profile.friendCode) && <VerifiedBadge size={18} />}</p>
                     <p dir="ltr" className="text-sm font-semibold truncate text-start" style={{ color: currentTheme.muted }}>
                       @{profile.friendCode}
                     </p>
